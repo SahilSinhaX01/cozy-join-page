@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   BarChart3,
@@ -282,8 +282,8 @@ function Dashboard() {
       {/* Bottom Nav */}
       <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur-xl">
         <div className="mx-auto flex w-full max-w-[1200px] items-center justify-around px-2 py-2">
-          <BottomTab icon={<HomeIcon className="h-5 w-5" />} label="Home" active />
-          <BottomTab icon={<BarChart3 className="h-5 w-5" />} label="Insights" />
+          <BottomTab to="/dashboard" icon={<HomeIcon className="h-5 w-5" />} label="Home" active />
+          <BottomTab to="/insights" icon={<BarChart3 className="h-5 w-5" />} label="Insights" />
           <BottomTab icon={<Target className="h-5 w-5" />} label="Goals" />
           <BottomTab icon={<Medal className="h-5 w-5" />} label="Badges" />
           <BottomTab icon={<User className="h-5 w-5" />} label="Profile" />
