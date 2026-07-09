@@ -1,5 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import { useMemo, useState } from "react";
 import {
   Bolt,
@@ -12,7 +13,25 @@ import {
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { BottomNav } from "@/components/BottomNav";
-import { DailyQuests, DEFAULT_QUESTS } from "@/components/DailyQuests";
+import { DailyQuests, type Quest } from "@/components/DailyQuests";
+import {
+  getCoderAccounts,
+  getHeatmap,
+  getPlatformStats,
+} from "@/lib/coding-sync.functions";
+import {
+  computeXP,
+  currentStreak,
+  formatXP,
+  githubContributions,
+  lastNValues,
+  longestStreak,
+  platformSolved,
+  todayCount,
+  totalProblemsSolved,
+  type HeatmapDay,
+  type PlatformStat,
+} from "@/lib/coder-metrics";
 
 export const Route = createFileRoute("/_authenticated/goals")({
   head: () => ({
@@ -30,12 +49,42 @@ export const Route = createFileRoute("/_authenticated/goals")({
 });
 
 
+const DAILY_TARGET = 3;
 
+function streakGoalFor(streak: number): number {
+  const ladder = [7, 14, 30, 60, 90, 180, 365];
+  for (const g of ladder) if (streak < g) return g;
+  return Math.ceil(streak / 100) * 100;
+}
 
 function GoalsPage() {
   const { user } = Route.useRouteContext();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+
+  const accountsFn = useServerFn(getCoderAccounts);
+  const statsFn = useServerFn(getPlatformStats);
+  const heatmapFn = useServerFn(getHeatmap);
+
+  const accountsQuery = useQuery({
+    queryKey: ["coder", "accounts", user.id],
+    queryFn: () => accountsFn(),
+  });
+  const statsQuery = useQuery({
+    queryKey: ["coder", "stats", user.id],
+    queryFn: () => statsFn() as Promise<PlatformStat[]>,
+  });
+  const heatmapQuery = useQuery({
+    queryKey: ["coder", "heatmap", user.id],
+    queryFn: () => heatmapFn() as Promise<HeatmapDay[]>,
+  });
+
+  const stats = statsQuery.data ?? [];
+  const heatmap = heatmapQuery.data ?? [];
+  const accounts = accountsQuery.data;
+  const anyLinked = Boolean(
+    accounts?.leetcode_handle || accounts?.codeforces_handle || accounts?.github_handle,
+  );
 
   async function handleSignOut() {
     await queryClient.cancelQueries();
@@ -46,21 +95,32 @@ function GoalsPage() {
 
   const avatarUrl = user?.user_metadata?.avatar_url as string | undefined;
 
-  const streak = 14;
-  const streakGoal = 30;
-  const streakPct = Math.round((streak / streakGoal) * 100);
+  const streak = currentStreak(heatmap);
+  const streakGoal = streakGoalFor(streak);
+  const streakPct = Math.min(100, Math.round((streak / streakGoal) * 100));
+  const today = todayCount(heatmap);
+  const bestStreak = longestStreak(heatmap);
+  const xp = computeXP(stats);
+  const xpLabel = formatXP(xp);
+  const totalSolved = totalProblemsSolved(stats);
+  const ghToday = 0; // per-platform per-day not stored; kept as placeholder
+  void ghToday;
 
-  // Deterministic heatmap intensities (0-4) for 90 cells
-  const heatmap = useMemo(() => {
-    const arr: number[] = [];
-    for (let i = 0; i < 91; i++) {
-      // pseudo-random but stable
-      const v = Math.floor(Math.abs(Math.sin(i * 12.9898) * 4.7)) % 5;
-      arr.push(v);
-    }
-    return arr;
-  }, []);
-  const total = heatmap.reduce((sum, v) => sum + v, 0);
+  // Real 91-day heatmap intensities bucketed 0-4 based on relative activity.
+  const heatmap91 = useMemo<number[]>(() => {
+    const values = lastNValues(heatmap, 91);
+    const max = Math.max(...values, 1);
+    return values.map((v) => {
+      if (v <= 0) return 0;
+      const pct = v / max;
+      if (pct >= 0.75) return 4;
+      if (pct >= 0.5) return 3;
+      if (pct >= 0.25) return 2;
+      return 1;
+    });
+  }, [heatmap]);
+  const totalHits = lastNValues(heatmap, 91).reduce((a, b) => a + b, 0);
+
 
   const heatColor = [
     "bg-slate-100",
@@ -70,10 +130,65 @@ function GoalsPage() {
     "bg-[#0b1220]",
   ];
 
+  // Derive daily quests from real numbers. Users can still toggle for personal tracking.
+  const derivedQuests: Quest[] = useMemo(() => {
+    const list: Quest[] = [
+      {
+        id: "solve-today",
+        title: "Solve a problem today",
+        status: today >= 1 ? "done" : "todo",
+        difficulty: "EASY",
+        xp: 80,
+        tag: "Warm-up",
+      },
+      {
+        id: "daily-target",
+        title: `Hit today's target · ${Math.min(today, DAILY_TARGET)} / ${DAILY_TARGET}`,
+        status: today >= DAILY_TARGET ? "done" : "todo",
+        difficulty: "MEDIUM",
+        xp: 250,
+        tag: "Daily Ritual",
+      },
+      {
+        id: "keep-streak",
+        title: streak > 0 ? `Extend ${streak}-day streak` : "Start a new streak",
+        status: today >= 1 ? "done" : "todo",
+        difficulty: "MEDIUM",
+        xp: 150,
+        tag: "Consistency",
+      },
+    ];
+    if (accounts?.github_handle) {
+      list.push({
+        id: "github-push",
+        title: "Ship a GitHub commit",
+        status: githubContributions(stats) > 0 && today >= 1 ? "done" : "todo",
+        difficulty: "EASY",
+        xp: 100,
+        tag: "Craftsmanship",
+      });
+    }
+    if (accounts?.codeforces_handle && platformSolved(stats, "codeforces") > 0) {
+      list.push({
+        id: "cf-round",
+        title: "Solve a Codeforces problem",
+        status: today >= 1 && platformSolved(stats, "codeforces") > 0 ? "done" : "todo",
+        difficulty: "HARD",
+        xp: 300,
+        tag: "Competitive",
+      });
+    }
+    return list;
+  }, [today, streak, accounts, stats]);
+
+  const derivedCompleted = derivedQuests.filter((q) => q.status === "done").length;
   const [questCounts, setQuestCounts] = useState({
-    completed: DEFAULT_QUESTS.filter((q) => q.status === "done").length,
-    total: DEFAULT_QUESTS.length,
+    completed: derivedCompleted,
+    total: derivedQuests.length,
   });
+
+
+
 
   return (
     <div className="min-h-dvh bg-[#fafaf9] pb-32 font-body text-[#0b1220]">
@@ -232,9 +347,9 @@ function GoalsPage() {
                 </p>
                 <div className="mt-1 flex items-baseline gap-1.5">
                   <span className="font-display text-2xl font-black tabular-nums text-[#0b1220]">
-                    {total}
+                    {totalHits}
                   </span>
-                  <span className="text-[10px] font-bold text-emerald-600">+12%</span>
+                  <span className="text-[10px] font-bold text-slate-400">90D</span>
                 </div>
               </div>
               <div className="rounded-3xl border border-white bg-white/70 p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04),inset_0_1px_0_rgba(255,255,255,0.9)]">
@@ -243,11 +358,12 @@ function GoalsPage() {
                 </p>
                 <div className="mt-1 flex items-baseline gap-1.5">
                   <span className="font-display text-2xl font-black tabular-nums text-[#0b1220]">
-                    24
+                    {bestStreak}
                   </span>
                   <span className="text-[10px] font-bold text-slate-400">DAYS</span>
                 </div>
               </div>
+
             </div>
 
             {/* Heatmap */}
@@ -271,7 +387,7 @@ function GoalsPage() {
                     role="img"
                     aria-label="Contribution heatmap for last 90 days"
                   >
-                    {heatmap.map((v, i) => (
+                    {heatmap91.map((v, i) => (
                       <div
                         key={i}
                         className={`aspect-square w-full rounded-[3px] ${heatColor[v]} ${
@@ -279,6 +395,7 @@ function GoalsPage() {
                         }`}
                       />
                     ))}
+
                   </div>
                 </div>
               </div>
