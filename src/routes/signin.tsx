@@ -16,7 +16,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable";
 import { toast } from "sonner";
-import { authErrorInfo, friendlyAuthError, validateEmail, type AuthErrorInfo } from "@/lib/auth-errors";
+import { authErrorInfo, validateEmail, type AuthErrorInfo } from "@/lib/auth-errors";
 
 const SIGNIN_TOAST_ID = "signin-error";
 
