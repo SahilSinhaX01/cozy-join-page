@@ -87,12 +87,17 @@ function SignInPage() {
     });
     setLoading(false);
     if (error) {
-      const msg = friendlyAuthError(error.message);
-      setFormError(msg);
-      toast.error(msg);
+      const info = authErrorInfo(error.message);
+      setFormError(info.description);
+      showAuthErrorToast(info, {
+        onReset: handleForgot,
+        navigate: (to) => navigate({ to }),
+      });
       return;
     }
-    toast.success("Welcome back!");
+    toast.success("Welcome back!", {
+      description: "Redirecting you to your dashboard…",
+    });
     navigate({ to: "/dashboard" });
   }
 
@@ -104,9 +109,12 @@ function SignInPage() {
     });
     if (result.error) {
       setGoogleLoading(false);
-      const msg = friendlyAuthError(result.error.message ?? "Google sign-in failed.");
-      setFormError(msg);
-      toast.error(msg);
+      const info = authErrorInfo(result.error.message ?? "Google sign-in failed.");
+      setFormError(info.description);
+      showAuthErrorToast(info, {
+        onReset: handleForgot,
+        navigate: (to) => navigate({ to }),
+      });
       return;
     }
     if (result.redirected) return;
