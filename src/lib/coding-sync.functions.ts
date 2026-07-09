@@ -249,3 +249,27 @@ export const getContestHistory = createServerFn({ method: "GET" })
     if (error) throw error;
     return data ?? [];
   });
+
+export type SyncRun = {
+  id: string;
+  platform: "leetcode" | "codeforces" | "github";
+  handle: string;
+  ok: boolean;
+  duration_ms: number;
+  error: string | null;
+  started_at: string;
+};
+
+export const getSyncHistory = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { data, error } = await context.supabase
+      .from("sync_runs")
+      .select("id, platform, handle, ok, duration_ms, error, started_at")
+      .eq("user_id", context.userId)
+      .order("started_at", { ascending: false })
+      .limit(50);
+    if (error) throw error;
+    return (data ?? []) as SyncRun[];
+  });
+
