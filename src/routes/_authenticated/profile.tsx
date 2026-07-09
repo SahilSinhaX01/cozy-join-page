@@ -27,6 +27,7 @@ import {
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { BottomNav } from "@/components/BottomNav";
+import { SyncHistory } from "@/components/SyncHistory";
 import { EditProfileModal, type ProfileValues } from "@/components/EditProfileModal";
 import { LinkAccountsModal } from "@/components/LinkAccountsModal";
 import {
