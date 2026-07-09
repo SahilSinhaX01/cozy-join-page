@@ -225,12 +225,16 @@ function BadgesPage() {
   });
   const accountsQuery = useQuery({
     queryKey: ["coder", "accounts", user.id],
-    queryFn: () => accountsFn() as Promise<Array<{ platform: string; handle: string }>>,
+    queryFn: () => accountsFn() as Promise<AccountsRow>,
   });
 
   const stats = statsQuery.data ?? [];
   const heatmap = heatmapQuery.data ?? [];
-  const linkedAccounts = accountsQuery.data ?? [];
+  const accounts = accountsQuery.data ?? null;
+  const linkedCount =
+    (accounts?.leetcode_handle ? 1 : 0) +
+    (accounts?.codeforces_handle ? 1 : 0) +
+    (accounts?.github_handle ? 1 : 0);
 
   async function handleSignOut() {
     await queryClient.cancelQueries();
