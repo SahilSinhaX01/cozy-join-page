@@ -1,26 +1,32 @@
-import { useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import { Bell, BellRing, Heart } from "lucide-react";
 import {
-  getFavorite,
-  isFavorite,
+  listFavorites,
   requestNotificationPermission,
   setReminder,
   subscribeFavorites,
   toggleFavorite,
+  type EventFavorite,
 } from "@/lib/event-favorites";
-import { useSyncExternalStore } from "react";
+
+const EMPTY_FAVORITES: EventFavorite[] = [];
 
 function useFavoriteState(eventId: string) {
-  return useSyncExternalStore(
+  // Subscribe to the whole (cached, stable) favorites list, then derive
+  // this event's state via useMemo — returning a fresh object from the
+  // snapshot function would cause an infinite re-render loop.
+  const favorites = useSyncExternalStore(
     subscribeFavorites,
-    () => ({
-      saved: isFavorite(eventId),
-      remindAt: getFavorite(eventId)?.remindAt,
-    }),
-    () => ({ saved: false, remindAt: undefined as number | undefined }),
+    listFavorites,
+    () => EMPTY_FAVORITES,
   );
+  return useMemo(() => {
+    const fav = favorites.find((f) => f.eventId === eventId);
+    return { saved: Boolean(fav), remindAt: fav?.remindAt };
+  }, [favorites, eventId]);
 }
+
 
 export function FavoriteToggleButton({
   eventId,
