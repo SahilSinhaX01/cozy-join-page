@@ -97,10 +97,10 @@ function Insights() {
         </div>
       </nav>
 
-      <main className="mx-auto w-full max-w-[1200px] space-y-4 px-5 pt-6">
+      <main className="mx-auto w-full max-w-[1200px] space-y-4 px-5 pt-5">
         {/* Header */}
-        <header className="mb-2">
-          <h2 className="font-display text-[28px] font-black leading-tight tracking-tight text-[#0b1220]">
+        <header>
+          <h2 className="font-display text-[26px] font-black leading-tight tracking-tight text-[#0b1220]">
             Performance Insights
           </h2>
           <p className="mt-1 text-sm text-slate-600">
@@ -110,7 +110,7 @@ function Insights() {
 
         {/* Weekly Activity */}
         <section className="rounded-3xl border border-slate-200/70 bg-gradient-to-b from-white to-slate-50/60 p-5 ring-1 ring-slate-900/[0.03] shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_1px_2px_rgba(15,23,42,0.04),0_12px_28px_-18px_rgba(15,23,42,0.25)]">
-          <div className="flex items-start justify-between">
+          <div className="flex items-start justify-between gap-4">
             <div>
               <span className="text-[10px] font-semibold uppercase tracking-[0.25em] text-indigo-700">
                 Velocity
