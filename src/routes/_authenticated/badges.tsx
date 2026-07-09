@@ -751,7 +751,12 @@ function BadgesPage() {
 
       <BottomNav active="badges" />
 
-      <BadgeDrawer badge={selected} onClose={() => setSelected(null)} />
+      <BadgeDrawer
+        badge={selected}
+        onClose={() => setSelected(null)}
+        context={{ streak, best, xp }}
+      />
+
     </div>
   );
 }
