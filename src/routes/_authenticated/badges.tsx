@@ -407,6 +407,8 @@ function BadgesPage() {
       </main>
 
       <BottomNav active="badges" />
+
+      <BadgeDrawer badge={selected} onClose={() => setSelected(null)} />
     </div>
   );
 }
