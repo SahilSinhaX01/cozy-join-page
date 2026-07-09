@@ -13,6 +13,7 @@ import {
   Trophy,
 } from "lucide-react";
 import { BottomNav } from "@/components/BottomNav";
+import { EVENTS, type CodingEvent, type EventCategory } from "@/lib/events-data";
 
 export const Route = createFileRoute("/_authenticated/events")({
   head: () => ({
