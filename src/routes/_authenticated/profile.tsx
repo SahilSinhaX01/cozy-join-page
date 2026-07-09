@@ -595,11 +595,16 @@ function MiniStat({
 }) {
   const toneMap = { indigo: "text-indigo-700", emerald: "text-emerald-700", orange: "text-orange-600" } as const;
   return (
-    <div className={`${INSET_TILE} p-4 text-center`}>
-      <div className={`font-display text-2xl font-black tabular-nums ${toneMap[tone]}`}>{value}</div>
-      <div className="mt-1 inline-flex items-center gap-1 text-[9px] font-semibold uppercase tracking-widest text-slate-600">
+    <div className={`${INSET_TILE} flex min-w-0 flex-col items-center p-3 text-center`}>
+      <div
+        className={`w-full truncate font-display text-xl font-black leading-tight tabular-nums ${toneMap[tone]}`}
+        title={value}
+      >
+        {value}
+      </div>
+      <div className="mt-1 inline-flex w-full items-center justify-center gap-1 truncate text-[9px] font-semibold uppercase tracking-wider text-slate-600">
         {icon}
-        {label}
+        <span className="truncate">{label}</span>
       </div>
     </div>
   );
