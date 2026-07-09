@@ -111,10 +111,6 @@ function EventsPage() {
     (from ? 1 : 0) +
     (to ? 1 : 0);
 
-
-  const featured = filtered.filter((e) => e.featured);
-  const rest = filtered.filter((e) => !e.featured);
-
   return (
     <div className="min-h-dvh bg-slate-50 pb-28 font-body text-[#0b1220]">
       <nav className="sticky top-0 z-20 border-b border-slate-200/70 bg-white/90 backdrop-blur-xl">
