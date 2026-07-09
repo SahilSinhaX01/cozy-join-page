@@ -497,9 +497,9 @@ function TrophyTile({
   return (
     <button
       type="button"
-      className={`${INSET_TILE} flex flex-col items-center gap-2 p-4 transition hover:-translate-y-0.5`}
+      className={`${INSET_TILE} flex flex-col items-center gap-2 p-4 transition hover:-translate-y-0.5 hover:shadow-md active:translate-y-0 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white`}
     >
-      <div className={`flex h-14 w-14 items-center justify-center rounded-2xl border ${tone}`}>
+      <div className={`flex h-14 w-14 items-center justify-center rounded-2xl border transition group-active:scale-95 ${tone}`}>
         {icon}
       </div>
       <span className="text-[10px] font-bold uppercase tracking-wider text-slate-700">{label}</span>
