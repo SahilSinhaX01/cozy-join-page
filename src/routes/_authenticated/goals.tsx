@@ -347,9 +347,9 @@ function GoalsPage() {
                 </p>
                 <div className="mt-1 flex items-baseline gap-1.5">
                   <span className="font-display text-2xl font-black tabular-nums text-[#0b1220]">
-                    {total}
+                    {totalHits}
                   </span>
-                  <span className="text-[10px] font-bold text-emerald-600">+12%</span>
+                  <span className="text-[10px] font-bold text-slate-400">90D</span>
                 </div>
               </div>
               <div className="rounded-3xl border border-white bg-white/70 p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04),inset_0_1px_0_rgba(255,255,255,0.9)]">
@@ -358,11 +358,12 @@ function GoalsPage() {
                 </p>
                 <div className="mt-1 flex items-baseline gap-1.5">
                   <span className="font-display text-2xl font-black tabular-nums text-[#0b1220]">
-                    24
+                    {bestStreak}
                   </span>
                   <span className="text-[10px] font-bold text-slate-400">DAYS</span>
                 </div>
               </div>
+
             </div>
 
             {/* Heatmap */}
