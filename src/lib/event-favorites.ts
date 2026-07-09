@@ -28,11 +28,17 @@ function read(): Record<string, EventFavorite> {
 function write(next: Record<string, EventFavorite>) {
   if (typeof window === "undefined") return;
   window.localStorage.setItem(KEY, JSON.stringify(next));
+  cachedList = null;
   window.dispatchEvent(new CustomEvent(EVENT));
 }
 
+// Cache the snapshot so useSyncExternalStore gets a stable reference between
+// notifications — otherwise a fresh array each call triggers infinite renders.
+let cachedList: EventFavorite[] | null = null;
 export function listFavorites(): EventFavorite[] {
-  return Object.values(read()).sort((a, b) => b.savedAt - a.savedAt);
+  if (cachedList) return cachedList;
+  cachedList = Object.values(read()).sort((a, b) => b.savedAt - a.savedAt);
+  return cachedList;
 }
 
 export function isFavorite(eventId: string): boolean {
@@ -78,7 +84,10 @@ export function markNotified(eventId: string) {
 
 export function subscribeFavorites(cb: () => void): () => void {
   if (typeof window === "undefined") return () => {};
-  const handler = () => cb();
+  const handler = () => {
+    cachedList = null;
+    cb();
+  };
   window.addEventListener(EVENT, handler);
   window.addEventListener("storage", handler);
   return () => {
