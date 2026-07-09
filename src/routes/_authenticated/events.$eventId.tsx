@@ -104,14 +104,18 @@ function EventDetailPage() {
               </h1>
             </div>
           </div>
-          <a
-            href={event.url}
-            target="_blank"
-            rel="noreferrer noopener"
-            className="hidden items-center gap-1.5 rounded-2xl border border-slate-200/70 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-xs hover:text-[#0b1220] sm:inline-flex"
-          >
-            <ExternalLink className="h-3.5 w-3.5" /> Official page
-          </a>
+          <div className="flex items-center gap-2">
+            <FavoriteToggleButton eventId={event.id} />
+            <ReminderPicker eventId={event.id} />
+            <a
+              href={event.url}
+              target="_blank"
+              rel="noreferrer noopener"
+              className="hidden items-center gap-1.5 rounded-2xl border border-slate-200/70 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-xs hover:text-[#0b1220] sm:inline-flex"
+            >
+              <ExternalLink className="h-3.5 w-3.5" /> Official page
+            </a>
+          </div>
         </div>
       </nav>
 
