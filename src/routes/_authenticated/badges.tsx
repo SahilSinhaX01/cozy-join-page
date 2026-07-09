@@ -26,6 +26,7 @@ import type { LucideIcon } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { BottomNav } from "@/components/BottomNav";
 import { BadgesCollection } from "@/components/BadgesCollection";
+import { BadgeTimeline } from "@/components/BadgeTimeline";
 import { getHeatmap, getPlatformStats } from "@/lib/coding-sync.functions";
 import {
   computeXP,
