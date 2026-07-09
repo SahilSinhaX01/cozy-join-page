@@ -1,5 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
 import {
   BadgeCheck,
   Bolt,
@@ -12,6 +13,7 @@ import {
   HelpCircle,
   LogOut,
   MapPin,
+  Pencil,
   Ruler,
   Settings,
   Share2,
@@ -21,6 +23,7 @@ import {
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { BottomNav } from "@/components/BottomNav";
+import { EditProfileModal, type ProfileValues } from "@/components/EditProfileModal";
 
 export const Route = createFileRoute("/_authenticated/profile")({
   head: () => ({
@@ -39,10 +42,66 @@ const SURFACE =
 const INSET_TILE =
   "rounded-2xl border border-slate-200/70 bg-gradient-to-b from-slate-50 to-white shadow-[inset_0_1px_0_rgba(255,255,255,0.9),inset_0_-1px_0_rgba(15,23,42,0.04),0_1px_2px_rgba(15,23,42,0.03)]";
 
+type ProfileRow = {
+  id: string;
+  full_name: string | null;
+  bio: string | null;
+  avatar_url: string | null;
+};
+
+async function loadProfile(userId: string): Promise<ProfileValues> {
+  const { data } = await supabase
+    .from("profiles" as never)
+    .select("id, full_name, bio, avatar_url")
+    .eq("id", userId)
+    .maybeSingle<ProfileRow>();
+
+  let displayUrl: string | null = null;
+  const stored = data?.avatar_url ?? null;
+  if (stored) {
+    if (/^https?:\/\//.test(stored)) {
+      displayUrl = stored;
+    } else {
+      const { data: signed } = await supabase.storage
+        .from("avatars")
+        .createSignedUrl(stored, 60 * 60 * 24 * 365);
+      displayUrl = signed?.signedUrl ?? null;
+    }
+  }
+  return {
+    full_name: data?.full_name ?? "",
+    bio: data?.bio ?? "",
+    avatar_url: stored,
+    avatar_display_url: displayUrl,
+  };
+}
+
 function Profile() {
   const { user } = Route.useRouteContext();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const [editOpen, setEditOpen] = useState(false);
+
+  const fallbackName =
+    (user?.user_metadata?.full_name as string | undefined) ??
+    user?.email?.split("@")[0] ??
+    "CodeMaster_99";
+  const authAvatar = user?.user_metadata?.avatar_url as string | undefined;
+
+  const profileQuery = useQuery({
+    queryKey: ["profile", user.id],
+    queryFn: () => loadProfile(user.id),
+  });
+
+  const profile: ProfileValues = profileQuery.data ?? {
+    full_name: "",
+    bio: "",
+    avatar_url: null,
+    avatar_display_url: null,
+  };
+
+  const displayName = profile.full_name || fallbackName;
+  const avatarUrl = profile.avatar_display_url ?? authAvatar ?? null;
 
   async function handleSignOut() {
     await queryClient.cancelQueries();
@@ -51,11 +110,6 @@ function Profile() {
     navigate({ to: "/signin", replace: true });
   }
 
-  const displayName =
-    (user?.user_metadata?.full_name as string | undefined) ??
-    user?.email?.split("@")[0] ??
-    "CodeMaster_99";
-  const avatarUrl = user?.user_metadata?.avatar_url as string | undefined;
 
   return (
     <div className="min-h-dvh bg-[#fafaf9] pb-32 font-body text-[#0b1220]">
@@ -112,9 +166,13 @@ function Profile() {
             </span>
 
             <h2 className="mt-3 font-display text-[22px] font-black leading-tight">{displayName}</h2>
-            <p className="mt-1 text-[10px] font-semibold uppercase tracking-[0.25em] text-slate-300">
-              Senior Dev Ops Specialist
-            </p>
+            {profile.bio ? (
+              <p className="mt-2 max-w-sm text-[13px] leading-snug text-slate-300">{profile.bio}</p>
+            ) : (
+              <p className="mt-1 text-[10px] font-semibold uppercase tracking-[0.25em] text-slate-300">
+                Senior Dev Ops Specialist
+              </p>
+            )}
 
             <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-[11px] font-medium text-slate-200">
@@ -124,6 +182,15 @@ function Profile() {
                 <MapPin className="h-3.5 w-3.5" /> San Francisco, CA
               </span>
             </div>
+
+            <button
+              type="button"
+              onClick={() => setEditOpen(true)}
+              className="mt-5 inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/10 px-4 py-2 text-[11px] font-bold uppercase tracking-wider text-white backdrop-blur transition hover:bg-white/15 active:translate-y-0.5"
+            >
+              <Pencil className="h-3.5 w-3.5" /> Edit Profile
+            </button>
+
           </div>
         </section>
 
@@ -304,6 +371,17 @@ function Profile() {
       </main>
 
       <BottomNav active="profile" />
+
+      <EditProfileModal
+        open={editOpen}
+        onClose={() => setEditOpen(false)}
+        userId={user.id}
+        initial={profile}
+        onSaved={(next) => {
+          queryClient.setQueryData(["profile", user.id], next);
+        }}
+      />
+
     </div>
   );
 }
