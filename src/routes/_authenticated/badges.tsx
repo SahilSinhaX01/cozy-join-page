@@ -897,12 +897,16 @@ function BadgeEmpty() {
 }
 
 
+type BadgeDrawerContext = { streak: number; best: number; xp: number };
+
 function BadgeDrawer({
   badge,
   onClose,
+  context,
 }: {
   badge: BadgeItem | null;
   onClose: () => void;
+  context: BadgeDrawerContext;
 }) {
   const open = !!badge;
   return (
@@ -935,12 +939,15 @@ function BadgeDrawer({
             <div className="h-1.5 w-10 rounded-full bg-slate-200" />
           </div>
 
-          {badge && <BadgeDrawerContent badge={badge} onClose={onClose} />}
+          {badge && (
+            <BadgeDrawerContent badge={badge} onClose={onClose} context={context} />
+          )}
         </div>
       </div>
     </div>
   );
 }
+
 
 function BadgeDrawerContent({
   badge,
