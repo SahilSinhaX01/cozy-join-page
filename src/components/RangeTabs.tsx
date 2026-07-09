@@ -28,7 +28,7 @@ export function RangeTabs({ value }: { value: RangeValue }) {
             onClick={() =>
               navigate({
                 to: ".",
-                search: (prev) => ({ ...prev, range: opt }),
+                search: (prev: Record<string, unknown>) => ({ ...prev, range: opt }),
                 replace: true,
               })
             }
