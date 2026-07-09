@@ -14,6 +14,13 @@ export type BadgeMetric = {
 
 export type BadgePlatform = "leetcode" | "codeforces" | "github" | "cross";
 
+export type BadgeTierBreakdown = {
+  label: string;
+  target: number;
+  done: boolean;
+  current: number;
+};
+
 export type BadgeItem = {
   name: string;
   icon: LucideIcon;
@@ -27,6 +34,10 @@ export type BadgeItem = {
   category: string;
   metric?: BadgeMetric;
   platforms?: BadgePlatform[];
+  /** Numeric current value against tiers, for trophy breakdown. */
+  value?: number;
+  /** Tier progression (bronze/silver/gold-style) with done state. */
+  tiers?: BadgeTierBreakdown[];
 };
 
 const TONE: Record<BadgeTone, { tile: string; bar: string; accent: string }> = {
