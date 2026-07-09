@@ -455,7 +455,7 @@ function Profile() {
           </div>
           <div className={`${SURFACE} divide-y divide-slate-100 overflow-hidden`}>
             <ActionRow icon={<Link2 className="h-5 w-5" />} iconTone="bg-indigo-50 text-indigo-700" title="Linked Accounts" subtitle="Manage LeetCode, Codeforces, GitHub" onClick={() => setLinkOpen(true)} />
-            <ActionRow icon={<Settings className="h-5 w-5" />} iconTone="bg-slate-100 text-slate-700" title="Preferences" subtitle="Notifications, Theme, Privacy" />
+            <ActionRow icon={<Settings className="h-5 w-5" />} iconTone="bg-slate-100 text-slate-700" title="Preferences" subtitle="Notifications, Theme, Privacy" onClick={() => setPrefsOpen(true)} />
             <ActionRow icon={<HelpCircle className="h-5 w-5" />} iconTone="bg-slate-100 text-slate-700" title="Support" subtitle="Guides, FAQs, Contact" />
             <button
               onClick={handleSignOut}
