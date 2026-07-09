@@ -72,8 +72,11 @@ function VerifyEmailPage() {
       return;
     }
     toast.success("Verification email sent.");
-    setCooldown(30);
+    setCooldown(RESEND_COOLDOWN);
   }
+
+  const disabled = resending || cooldown > 0;
+  const progress = cooldown > 0 ? ((RESEND_COOLDOWN - cooldown) / RESEND_COOLDOWN) * 100 : 100;
 
   return (
     <main className="relative h-dvh w-full overflow-hidden bg-background font-body text-on-surface">
