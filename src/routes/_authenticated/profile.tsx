@@ -120,6 +120,7 @@ function Profile() {
   const queryClient = useQueryClient();
   const [editOpen, setEditOpen] = useState(false);
   const [linkOpen, setLinkOpen] = useState(false);
+  const [prefsOpen, setPrefsOpen] = useState(false);
 
   const fallbackName =
     (user?.user_metadata?.full_name as string | undefined) ?? user?.email?.split("@")[0] ?? "Coder";
