@@ -21,7 +21,7 @@ export type AccountsRow = {
   codeforces_handle: string | null;
   github_handle: string | null;
   last_synced_at: string | null;
-  last_sync_status: Record<string, { ok: boolean; error?: string }> | null;
+  last_sync_status: Record<string, { ok: boolean; error?: string; at?: string }> | null;
 };
 
 export const getCoderAccounts = createServerFn({ method: "GET" })
