@@ -191,49 +191,64 @@ function Dashboard() {
         </section>
 
         {/* Stat Grid */}
-        <section className="grid grid-cols-2 gap-3">
-          <StatCard
-            label="Total Solved"
-            value="128"
-            icon={<Sparkles className="h-5 w-5" />}
-            footer={
-              <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-600">
-                <TrendingUp className="h-3 w-3" /> +3 today
-              </span>
-            }
-          />
-          <StatCard
-            label="Current Streak"
-            value="14"
-            unit="Days"
-            icon={<Flame className="h-5 w-5" />}
-            footer={
-              <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-600">
-                Top 5% of devs
-              </span>
-            }
-          />
-          <StatCard
-            label="Longest Streak"
-            value="22"
-            icon={<Medal className="h-5 w-5" />}
-            footer={
-              <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-600">
-                Personal best · June
-              </span>
-            }
-          />
-          <StatCard
-            label="Daily Target"
-            value="5"
-            icon={<Crosshair className="h-5 w-5" />}
-            footer={
-              <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-600">
-                Set via profile
-              </span>
-            }
-          />
+        <section>
+          <div className="mb-3 flex items-center justify-between">
+            <h3 className="font-display text-lg font-extrabold text-[#0b1220]">Your Stats</h3>
+            <RangeTabs value={range} />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <StatCard
+              id="solved"
+              focus={focus}
+              label="Total Solved"
+              value="128"
+              icon={<Sparkles className="h-5 w-5" />}
+              footer={
+                <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-600">
+                  <TrendingUp className="h-3 w-3" /> +3 today
+                </span>
+              }
+            />
+            <StatCard
+              id="streak"
+              focus={focus}
+              label="Current Streak"
+              value="14"
+              unit="Days"
+              icon={<Flame className="h-5 w-5" />}
+              footer={
+                <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-600">
+                  Top 5% of devs
+                </span>
+              }
+            />
+            <StatCard
+              id="longest"
+              focus={focus}
+              label="Longest Streak"
+              value="22"
+              icon={<Medal className="h-5 w-5" />}
+              footer={
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-600">
+                  Personal best · June
+                </span>
+              }
+            />
+            <StatCard
+              id="target"
+              focus={focus}
+              label="Daily Target"
+              value="5"
+              icon={<Crosshair className="h-5 w-5" />}
+              footer={
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-600">
+                  Set via profile
+                </span>
+              }
+            />
+          </div>
         </section>
+
 
         {/* Recent Activity */}
         <section>
