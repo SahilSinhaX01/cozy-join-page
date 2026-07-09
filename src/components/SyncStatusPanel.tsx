@@ -172,6 +172,8 @@ export function SyncStatusPanel({ userId }: Props) {
       <ul className="space-y-2">
         {rows.map((r) => {
           const isBusy = busy === r.id;
+          const isPollingRow = pending[r.id] !== undefined;
+          const showSpinner = isBusy || isPollingRow;
           const tone =
             r.state === "ok"
               ? "border-emerald-200 bg-emerald-50/60"
