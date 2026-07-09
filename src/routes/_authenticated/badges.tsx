@@ -449,6 +449,19 @@ function BadgesPage() {
     [badges],
   );
 
+  const [platformFilter, setPlatformFilter] = useState<BadgePlatform | "all">("all");
+  const [sortOrder, setSortOrder] = useState<"desc" | "asc">("desc");
+
+  const displayedBadges = useMemo(() => {
+    const filtered =
+      platformFilter === "all"
+        ? badges
+        : badges.filter((b) => b.platforms?.includes(platformFilter));
+    return [...filtered].sort((a, b) =>
+      sortOrder === "desc" ? b.progress - a.progress : a.progress - b.progress,
+    );
+  }, [badges, platformFilter, sortOrder]);
+
   const [selected, setSelected] = useState<BadgeItem | null>(null);
   useEffect(() => {
     if (!selected) return;
