@@ -816,28 +816,130 @@ function MiniStat({
   unit,
   icon,
   footer,
+  loading,
 }: {
   label: string;
   value: string;
   unit?: string;
   icon: React.ReactNode;
   footer: React.ReactNode;
+  loading?: boolean;
 }) {
   return (
-    <div className={`${SURFACE} p-4`}>
+    <div className={`${SURFACE} p-4`} aria-busy={loading || undefined}>
       <div className="flex items-start justify-between">
         <p className="text-[10px] font-semibold uppercase tracking-widest text-slate-600">{label}</p>
         <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-50 text-indigo-700">
           {icon}
         </div>
       </div>
-      <div className="mt-3 flex items-baseline gap-1.5">
-        <span className="font-display text-3xl font-black tabular-nums text-[#0b1220]">{value}</span>
-        {unit && (
-          <span className="text-xs font-semibold uppercase tracking-wider text-slate-600">{unit}</span>
-        )}
+      {loading ? (
+        <>
+          <div className="mt-3 h-8 w-20 animate-pulse rounded-lg bg-slate-200" />
+          <div className="mt-3 h-3 w-28 animate-pulse rounded-full bg-slate-100" />
+        </>
+      ) : (
+        <>
+          <div className="mt-3 flex items-baseline gap-1.5">
+            <span className="font-display text-3xl font-black tabular-nums text-[#0b1220]">{value}</span>
+            {unit && (
+              <span className="text-xs font-semibold uppercase tracking-wider text-slate-600">{unit}</span>
+            )}
+          </div>
+          <div className="mt-2">{footer}</div>
+        </>
+      )}
+    </div>
+  );
+}
+
+function ErrorBanner({
+  message,
+  onRetry,
+  retrying,
+}: {
+  message: string;
+  onRetry: () => void;
+  retrying: boolean;
+}) {
+  return (
+    <div
+      role="alert"
+      className="flex items-start gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-rose-900 shadow-[inset_0_1px_0_rgba(255,255,255,0.7)]"
+    >
+      <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl bg-rose-100 text-rose-700">
+        <AlertTriangle className="h-5 w-5" />
       </div>
-      <div className="mt-2">{footer}</div>
+      <div className="min-w-0 flex-1">
+        <p className="font-display text-sm font-extrabold">We couldn't load your trophy stats</p>
+        <p className="mt-0.5 text-xs text-rose-800/80 break-words">{message}</p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={onRetry}
+            disabled={retrying}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-rose-900 px-3 py-1.5 text-[11px] font-bold uppercase tracking-widest text-white shadow-sm transition hover:bg-rose-950 disabled:opacity-60"
+          >
+            <RotateCw className={`h-3.5 w-3.5 ${retrying ? "animate-spin" : ""}`} />
+            {retrying ? "Retrying" : "Try again"}
+          </button>
+          <a
+            href="mailto:support@gitfit.app"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-rose-300 bg-white px-3 py-1.5 text-[11px] font-semibold uppercase tracking-widest text-rose-800 hover:bg-rose-50"
+          >
+            Contact support
+          </a>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function NoAccountsBanner({ onLink }: { onLink: () => void }) {
+  return (
+    <div className="flex items-start gap-3 rounded-2xl border border-indigo-200 bg-indigo-50/70 p-4 text-indigo-950 shadow-[inset_0_1px_0_rgba(255,255,255,0.7)]">
+      <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl bg-indigo-100 text-indigo-700">
+        <Link2 className="h-5 w-5" />
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="font-display text-sm font-extrabold">Link a coding account to unlock trophies</p>
+        <p className="mt-0.5 text-xs text-indigo-900/70">
+          Connect LeetCode, Codeforces, or GitHub so your solved problems, streaks, and contributions start counting toward badges.
+        </p>
+        <button
+          type="button"
+          onClick={onLink}
+          className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-[#0b1220] px-3 py-1.5 text-[11px] font-bold uppercase tracking-widest text-white shadow-sm transition hover:-translate-y-0.5"
+        >
+          <Link2 className="h-3.5 w-3.5" />
+          Link an account
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function NoStatsBanner({ onRetry, retrying }: { onRetry: () => void; retrying: boolean }) {
+  return (
+    <div className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-amber-950 shadow-[inset_0_1px_0_rgba(255,255,255,0.7)]">
+      <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
+        <Inbox className="h-5 w-5" />
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="font-display text-sm font-extrabold">Waiting on your first sync</p>
+        <p className="mt-0.5 text-xs text-amber-900/70">
+          Your accounts are linked but we haven't pulled any stats yet. Run a sync from the Sync Status panel below, or try again.
+        </p>
+        <button
+          type="button"
+          onClick={onRetry}
+          disabled={retrying}
+          className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-amber-900 px-3 py-1.5 text-[11px] font-bold uppercase tracking-widest text-white shadow-sm transition hover:bg-amber-950 disabled:opacity-60"
+        >
+          <RotateCw className={`h-3.5 w-3.5 ${retrying ? "animate-spin" : ""}`} />
+          {retrying ? "Checking" : "Check again"}
+        </button>
+      </div>
     </div>
   );
 }
