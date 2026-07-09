@@ -166,9 +166,13 @@ function Profile() {
             </span>
 
             <h2 className="mt-3 font-display text-[22px] font-black leading-tight">{displayName}</h2>
-            <p className="mt-1 text-[10px] font-semibold uppercase tracking-[0.25em] text-slate-300">
-              Senior Dev Ops Specialist
-            </p>
+            {profile.bio ? (
+              <p className="mt-2 max-w-sm text-[13px] leading-snug text-slate-300">{profile.bio}</p>
+            ) : (
+              <p className="mt-1 text-[10px] font-semibold uppercase tracking-[0.25em] text-slate-300">
+                Senior Dev Ops Specialist
+              </p>
+            )}
 
             <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-[11px] font-medium text-slate-200">
@@ -178,6 +182,15 @@ function Profile() {
                 <MapPin className="h-3.5 w-3.5" /> San Francisco, CA
               </span>
             </div>
+
+            <button
+              type="button"
+              onClick={() => setEditOpen(true)}
+              className="mt-5 inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/10 px-4 py-2 text-[11px] font-bold uppercase tracking-wider text-white backdrop-blur transition hover:bg-white/15 active:translate-y-0.5"
+            >
+              <Pencil className="h-3.5 w-3.5" /> Edit Profile
+            </button>
+
           </div>
         </section>
 
