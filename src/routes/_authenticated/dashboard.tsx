@@ -166,18 +166,6 @@ function Dashboard() {
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <button
-              onClick={() => syncMutation.mutate()}
-              disabled={!anyLinked || syncMutation.isPending}
-              aria-label="Sync platforms"
-              className="flex h-11 w-11 items-center justify-center rounded-2xl border border-slate-200/70 bg-white text-slate-700 shadow-xs transition hover:text-[#0b1220] disabled:opacity-50"
-            >
-              {syncMutation.isPending ? (
-                <Loader2 className="h-5 w-5 animate-spin" />
-              ) : (
-                <RefreshCw className="h-5 w-5" />
-              )}
-            </button>
             <Link
               to="/events"
               aria-label="Upcoming hackathons & events"
