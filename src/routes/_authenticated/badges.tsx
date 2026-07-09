@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate, useSearch } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 import {
@@ -6,6 +6,7 @@ import {
   Filter,
   Flame,
   Grid3x3,
+  Inbox,
   LogOut,
   Lock,
   Moon,
