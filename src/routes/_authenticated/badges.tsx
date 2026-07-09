@@ -185,6 +185,13 @@ function buildBadge(spec: TierSpec): BadgeItem {
       label: t.label,
       done: !gated && spec.value >= t.target,
     })),
+    value: spec.value,
+    tiers: spec.tiers.map((t) => ({
+      label: t.label,
+      target: t.target,
+      done: !gated && spec.value >= t.target,
+      current: Math.min(spec.value, t.target),
+    })),
   };
 }
 
