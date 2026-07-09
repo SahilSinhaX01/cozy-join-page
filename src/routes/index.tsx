@@ -343,6 +343,10 @@ function Field({
   trailing,
   value,
   onChange,
+  onBlur,
+  error,
+  hint,
+  autoComplete,
 }: {
   id: string;
   label: string;
@@ -352,7 +356,12 @@ function Field({
   trailing?: React.ReactNode;
   value?: string;
   onChange?: (v: string) => void;
+  onBlur?: () => void;
+  error?: string;
+  hint?: string;
+  autoComplete?: string;
 }) {
+  const describedBy = error ? `${id}-error` : hint ? `${id}-hint` : undefined;
   return (
     <div className="space-y-1.5">
       <label
@@ -362,7 +371,11 @@ function Field({
         {label}
       </label>
       <div className="group relative">
-        <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-outline transition-colors group-focus-within:text-primary">
+        <span
+          className={`pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 transition-colors ${
+            error ? "text-error" : "text-outline group-focus-within:text-primary"
+          }`}
+        >
           {icon}
         </span>
         <input
@@ -371,7 +384,15 @@ function Field({
           placeholder={placeholder}
           value={value}
           onChange={(e) => onChange?.(e.target.value)}
-          className="w-full rounded-lg border-2 border-outline-variant bg-surface py-3 pl-12 pr-12 font-body text-base text-on-surface placeholder:text-outline/70 focus:border-primary focus:outline-none focus:ring-0"
+          onBlur={onBlur}
+          autoComplete={autoComplete}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={describedBy}
+          className={`w-full rounded-lg border-2 bg-surface py-3 pl-12 pr-12 font-body text-base text-on-surface placeholder:text-outline/70 focus:outline-none focus:ring-0 ${
+            error
+              ? "border-error focus:border-error"
+              : "border-outline-variant focus:border-primary"
+          }`}
         />
         {trailing && (
           <span className="absolute right-4 top-1/2 -translate-y-1/2">
@@ -379,6 +400,20 @@ function Field({
           </span>
         )}
       </div>
+      {error ? (
+        <p
+          id={`${id}-error`}
+          role="alert"
+          className="flex items-center gap-1 pl-1 font-body text-xs font-medium text-error"
+        >
+          <AlertCircle className="h-3.5 w-3.5" />
+          {error}
+        </p>
+      ) : hint ? (
+        <p id={`${id}-hint`} className="pl-1 font-body text-xs text-on-surface-variant">
+          {hint}
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -388,16 +423,19 @@ function SocialButton({
   icon,
   label,
   onClick,
+  disabled,
 }: {
   icon: React.ReactNode;
   label: string;
   onClick?: () => void;
+  disabled?: boolean;
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className="flex items-center justify-center gap-2 rounded-lg border-2 border-outline-variant bg-surface-container-lowest px-3 py-3 font-body text-sm font-semibold text-on-surface transition-all hover:bg-surface-container active:scale-[0.98]"
+      disabled={disabled}
+      className="flex items-center justify-center gap-2 rounded-lg border-2 border-outline-variant bg-surface-container-lowest px-3 py-3 font-body text-sm font-semibold text-on-surface transition-all hover:bg-surface-container active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
     >
       {icon}
       {label}
