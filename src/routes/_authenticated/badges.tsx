@@ -100,16 +100,25 @@ function BadgesPage() {
   const totalAch = 48;
   const pct = Math.round((unlocked / totalAch) * 100);
 
+  // Demo state hook: /badges?state=loading or /badges?state=empty
+  const rawSearch = useSearch({ strict: false }) as { state?: string };
+  const demoState = rawSearch?.state;
+  const loading = demoState === "loading";
+  const forceEmpty = demoState === "empty";
+
   const badges: BadgeItem[] = useMemo(
-    () => [
-      { name: "Array Master", icon: Grid3x3, tone: "indigo", progress: 100, status: "Completed" },
-      { name: "Recursion Pro", icon: RotateCw, tone: "locked", progress: 15, status: "Progress · 15%" },
-      { name: "7-Day Warrior", icon: Flame, tone: "orange", progress: 66, status: "2 / 3 Battles" },
-      { name: "Contest Winner", icon: Trophy, tone: "locked", progress: 0, status: "Locked", locked: true },
-      { name: "Bug Squasher", icon: Bug, tone: "emerald", progress: 33, status: "1 / 3 Fixed" },
-      { name: "Night Owl", icon: Moon, tone: "slate", progress: 80, status: "4 / 5 Nights" },
-    ],
-    [],
+    () =>
+      forceEmpty
+        ? []
+        : [
+            { name: "Array Master", icon: Grid3x3, tone: "indigo", progress: 100, status: "Completed" },
+            { name: "Recursion Pro", icon: RotateCw, tone: "locked", progress: 15, status: "Progress · 15%" },
+            { name: "7-Day Warrior", icon: Flame, tone: "orange", progress: 66, status: "2 / 3 Battles" },
+            { name: "Contest Winner", icon: Trophy, tone: "locked", progress: 0, status: "Locked", locked: true },
+            { name: "Bug Squasher", icon: Bug, tone: "emerald", progress: 33, status: "1 / 3 Fixed" },
+            { name: "Night Owl", icon: Moon, tone: "slate", progress: 80, status: "4 / 5 Nights" },
+          ],
+    [forceEmpty],
   );
 
   return (
