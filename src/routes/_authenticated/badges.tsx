@@ -27,6 +27,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { BottomNav } from "@/components/BottomNav";
 import { BadgesCollection } from "@/components/BadgesCollection";
 import { BadgeTimeline } from "@/components/BadgeTimeline";
+import { SyncStatusPanel } from "@/components/SyncStatusPanel";
 import { getHeatmap, getPlatformStats } from "@/lib/coding-sync.functions";
 import {
   computeXP,
