@@ -32,19 +32,47 @@ function VerifyEmailPage() {
   const [cooldown, setCooldown] = useState(RESEND_COOLDOWN);
 
   // If the user arrives here already signed in (e.g. clicked the link in
-  // the same browser), forward them to the dashboard.
+  // the same browser), forward them to the dashboard. Also poll periodically
+  // so that confirming the email in another tab/device unlocks this screen
+  // without a manual refresh.
   useEffect(() => {
-    supabase.auth.getUser().then(({ data }) => {
+    let cancelled = false;
+
+    async function check() {
+      // refreshSession picks up a newly-confirmed email on the server side.
+      await supabase.auth.refreshSession().catch(() => {});
+      const { data } = await supabase.auth.getUser();
+      if (cancelled) return;
       if (data.user?.email_confirmed_at) {
         navigate({ to: "/dashboard" });
       }
-    });
+    }
+
+    check();
+    const interval = setInterval(check, 4000);
+
     const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === "SIGNED_IN" && session?.user.email_confirmed_at) {
+      if (
+        (event === "SIGNED_IN" || event === "USER_UPDATED" || event === "TOKEN_REFRESHED") &&
+        session?.user.email_confirmed_at
+      ) {
         navigate({ to: "/dashboard" });
       }
     });
-    return () => sub.subscription.unsubscribe();
+
+    const onVisible = () => {
+      if (document.visibilityState === "visible") check();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("focus", onVisible);
+
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+      sub.subscription.unsubscribe();
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("focus", onVisible);
+    };
   }, [navigate]);
 
   useEffect(() => {
