@@ -34,6 +34,7 @@ import {
   getCoderAccounts,
   getPlatformStats,
   syncAllPlatforms,
+  syncPlatform,
 } from "@/lib/coding-sync.functions";
 
 export const Route = createFileRoute("/_authenticated/profile")({
