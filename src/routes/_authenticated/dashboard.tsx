@@ -72,13 +72,13 @@ function Dashboard() {
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-slate-200 bg-white text-slate-700">
+            <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-slate-200/70 bg-white text-slate-700 shadow-[0_1px_2px_rgba(15,23,42,0.05)]">
               <Bolt className="h-5 w-5" />
             </div>
             <button
               onClick={handleSignOut}
               aria-label="Sign out"
-              className="flex h-11 w-11 items-center justify-center rounded-2xl border border-slate-200 bg-white text-slate-600 transition hover:text-[#0b1220]"
+              className="flex h-11 w-11 items-center justify-center rounded-2xl border border-slate-200/70 bg-white text-slate-600 shadow-[0_1px_2px_rgba(15,23,42,0.05)] transition hover:text-[#0b1220]"
             >
               <LogOut className="h-5 w-5" />
             </button>
@@ -88,7 +88,7 @@ function Dashboard() {
 
       <main className="mx-auto w-full max-w-[1200px] space-y-4 px-5 pt-5">
         {/* Hero Active Status — refined dark surface */}
-        <section className="relative overflow-hidden rounded-3xl border border-slate-800 bg-slate-900 p-6 text-white shadow-[0_10px_30px_-15px_rgba(15,23,42,0.35)]">
+        <section className="relative overflow-hidden rounded-3xl border border-slate-800/60 bg-gradient-to-br from-slate-900 via-slate-900 to-[#0b1220] p-6 text-white shadow-[0_1px_2px_rgba(15,23,42,0.06),0_20px_50px_-20px_rgba(15,23,42,0.35),inset_0_1px_0_rgba(255,255,255,0.06)]">
           <div className="pointer-events-none absolute inset-0 opacity-[0.05] [background-image:radial-gradient(rgba(255,255,255,0.9)_1px,transparent_1px)] [background-size:14px_14px]" />
           <div className="relative">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-[10px] font-semibold uppercase tracking-widest text-slate-200">
@@ -120,7 +120,7 @@ function Dashboard() {
         </section>
 
         {/* Today's Goal */}
-        <section className="rounded-3xl border border-slate-200 bg-white p-5">
+        <section className="rounded-3xl border border-slate-200/70 bg-gradient-to-b from-white to-slate-50/60 p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_8px_24px_-12px_rgba(15,23,42,0.08)]">
           <div className="flex items-start justify-between">
             <div className="flex items-center gap-3">
               <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-900 text-white">
@@ -170,7 +170,7 @@ function Dashboard() {
         </section>
 
         {/* Next Reward */}
-        <section className="rounded-3xl border border-slate-200 bg-white p-5">
+        <section className="rounded-3xl border border-slate-200/70 bg-gradient-to-b from-white to-slate-50/60 p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_8px_24px_-12px_rgba(15,23,42,0.08)]">
           <p className="text-[10px] font-semibold uppercase tracking-[0.25em] text-slate-600">Next Reward</p>
           <div className="mt-1 flex items-end justify-between">
             <h3 className="font-display text-3xl font-black text-[#0b1220]">Level 12</h3>
@@ -245,7 +245,7 @@ function Dashboard() {
               See all
             </button>
           </div>
-          <ul className="divide-y divide-slate-200 rounded-3xl border border-slate-200 bg-white">
+          <ul className="divide-y divide-slate-100 rounded-3xl border border-slate-200/70 bg-gradient-to-b from-white to-slate-50/60 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_8px_24px_-12px_rgba(15,23,42,0.08)]">
             <ActivityItem
               icon={<CheckCircle2 className="h-5 w-5" />}
               title="Valid Anagram"
@@ -274,7 +274,7 @@ function Dashboard() {
       {/* Floating Action Button */}
       <button
         aria-label="Log a new commit"
-        className="fixed bottom-24 right-5 z-40 flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-900 text-white shadow-[0_10px_25px_-8px_rgba(15,23,42,0.45)] transition active:translate-y-0.5"
+        className="fixed bottom-24 right-5 z-40 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-b from-slate-800 to-[#0b1220] text-white shadow-[0_1px_2px_rgba(15,23,42,0.15),0_16px_32px_-12px_rgba(15,23,42,0.45),inset_0_1px_0_rgba(255,255,255,0.12)] transition active:translate-y-0.5"
       >
         <Plus className="h-7 w-7" strokeWidth={2.25} />
       </button>
@@ -316,7 +316,7 @@ function StatCard({
   footer: React.ReactNode;
 }) {
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-4">
+    <div className="rounded-2xl border border-slate-200/70 bg-gradient-to-b from-white to-slate-50/60 p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_6px_20px_-12px_rgba(15,23,42,0.10)] transition hover:-translate-y-0.5 hover:shadow-[0_1px_2px_rgba(15,23,42,0.05),0_12px_28px_-14px_rgba(15,23,42,0.14)]">
       <div className="flex items-start justify-between">
         <p className="text-[10px] font-semibold uppercase tracking-widest text-slate-600">{label}</p>
         <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-50 text-indigo-700">
