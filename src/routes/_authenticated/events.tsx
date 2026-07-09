@@ -173,30 +173,38 @@ function inferDifficulty(e: CodingEvent): "Beginner" | "Intermediate" | "Advance
 }
 
 function EventsPage() {
-  const { q, cat, mode, difficulty, from, to } = Route.useSearch();
+  const { q, cat, mode, difficulty, from, to, prize, duration, theme, sort, saved } =
+    Route.useSearch();
   const navigate = Route.useNavigate();
   type SearchState = z.infer<typeof searchSchema>;
   const setSearch = (patch: Partial<SearchState>) =>
     navigate({ search: (prev: SearchState) => ({ ...prev, ...patch }) });
+  const [advancedOpen, setAdvancedOpen] = useState(false);
 
   const favorites = useSyncExternalStore(
     subscribeFavorites,
     listFavorites,
     () => [],
   );
+  const savedIds = new Set(favorites.map((f) => f.eventId));
   const savedEvents = favorites
     .map((f) => EVENTS.find((e) => e.id === f.eventId))
     .filter(Boolean) as CodingEvent[];
 
   const fromTs = from ? Date.parse(from) : NaN;
   const toTs = to ? Date.parse(to) + 24 * 60 * 60 * 1000 - 1 : NaN;
+  const savedOnly = saved === "on";
 
   const filtered = useMemo(() => {
     const term = q.trim().toLowerCase();
-    return EVENTS.filter((e) => {
+    const list = EVENTS.filter((e) => {
       if (cat !== "All" && e.category !== cat) return false;
       if (mode !== "All" && e.mode !== mode) return false;
       if (difficulty !== "All" && inferDifficulty(e) !== difficulty) return false;
+      if (!matchPrize(e, prize)) return false;
+      if (duration !== "All" && classifyDuration(e) !== duration) return false;
+      if (!matchTheme(e, theme)) return false;
+      if (savedOnly && !savedIds.has(e.id)) return false;
       if (!Number.isNaN(fromTs) || !Number.isNaN(toTs)) {
         const eventTs = parseEventStart(e.starts).date.getTime();
         if (!Number.isNaN(fromTs) && eventTs < fromTs) return false;
@@ -209,7 +217,21 @@ function EventsPage() {
         e.tags.some((t) => t.toLowerCase().includes(term))
       );
     });
-  }, [q, cat, mode, difficulty, fromTs, toTs]);
+
+    const sorted = [...list];
+    if (sort === "prize") {
+      sorted.sort((a, b) => parsePrizeUsd(b.prize) - parsePrizeUsd(a.prize));
+    } else if (sort === "az") {
+      sorted.sort((a, b) => a.title.localeCompare(b.title));
+    } else if (sort === "latest") {
+      sorted.sort(
+        (a, b) => parseEventStart(a.starts).date.getTime() - parseEventStart(b.starts).date.getTime(),
+      );
+    } else {
+      sorted.sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0));
+    }
+    return sorted;
+  }, [q, cat, mode, difficulty, prize, duration, theme, sort, savedOnly, savedIds, fromTs, toTs]);
 
   const featured = filtered.filter((e) => e.featured);
   const rest = filtered.filter((e) => !e.featured);
@@ -217,6 +239,10 @@ function EventsPage() {
     (cat !== "All" ? 1 : 0) +
     (mode !== "All" ? 1 : 0) +
     (difficulty !== "All" ? 1 : 0) +
+    (prize !== "All" ? 1 : 0) +
+    (duration !== "All" ? 1 : 0) +
+    (theme !== "All" ? 1 : 0) +
+    (savedOnly ? 1 : 0) +
     (from ? 1 : 0) +
     (to ? 1 : 0);
 
