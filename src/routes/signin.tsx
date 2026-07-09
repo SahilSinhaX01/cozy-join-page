@@ -16,7 +16,30 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable";
 import { toast } from "sonner";
-import { friendlyAuthError, validateEmail } from "@/lib/auth-errors";
+import { authErrorInfo, validateEmail, type AuthErrorInfo } from "@/lib/auth-errors";
+
+const SIGNIN_TOAST_ID = "signin-error";
+
+function showAuthErrorToast(
+  info: AuthErrorInfo,
+  handlers: { onReset?: () => void; navigate: (to: string) => void },
+) {
+  let action: { label: string; onClick: () => void } | undefined;
+  if (info.hint === "reset" && handlers.onReset) {
+    action = { label: "Reset password", onClick: handlers.onReset };
+  } else if (info.hint === "verify") {
+    action = { label: "Resend email", onClick: () => handlers.navigate("/verify-email") };
+  } else if (info.hint === "signup") {
+    action = { label: "Sign up", onClick: () => handlers.navigate("/") };
+  }
+  toast.error(info.title, {
+    id: SIGNIN_TOAST_ID,
+    description: info.description,
+    duration: 6000,
+    action,
+    closeButton: true,
+  });
+}
 
 export const Route = createFileRoute("/signin")({
   head: () => ({
@@ -64,12 +87,17 @@ function SignInPage() {
     });
     setLoading(false);
     if (error) {
-      const msg = friendlyAuthError(error.message);
-      setFormError(msg);
-      toast.error(msg);
+      const info = authErrorInfo(error.message);
+      setFormError(info.description);
+      showAuthErrorToast(info, {
+        onReset: handleForgot,
+        navigate: (to) => navigate({ to }),
+      });
       return;
     }
-    toast.success("Welcome back!");
+    toast.success("Welcome back!", {
+      description: "Redirecting you to your dashboard…",
+    });
     navigate({ to: "/dashboard" });
   }
 
@@ -81,9 +109,12 @@ function SignInPage() {
     });
     if (result.error) {
       setGoogleLoading(false);
-      const msg = friendlyAuthError(result.error.message ?? "Google sign-in failed.");
-      setFormError(msg);
-      toast.error(msg);
+      const info = authErrorInfo(result.error.message ?? "Google sign-in failed.");
+      setFormError(info.description);
+      showAuthErrorToast(info, {
+        onReset: handleForgot,
+        navigate: (to) => navigate({ to }),
+      });
       return;
     }
     if (result.redirected) return;
@@ -97,7 +128,10 @@ function SignInPage() {
     if (emailErr) {
       setTouched((t) => ({ ...t, email: true }));
       setErrors((e) => ({ ...e, email: emailErr }));
-      toast.error("Enter your email above first.");
+      toast.error("Enter your email first", {
+        id: SIGNIN_TOAST_ID,
+        description: "We need to know where to send the reset link.",
+      });
       return;
     }
     setForgotLoading(true);
@@ -106,13 +140,17 @@ function SignInPage() {
     });
     setForgotLoading(false);
     if (error) {
-      const msg = friendlyAuthError(error.message);
-      setFormError(msg);
-      toast.error(msg);
+      const info = authErrorInfo(error.message);
+      setFormError(info.description);
+      showAuthErrorToast(info, { navigate: (to) => navigate({ to }) });
       return;
     }
-    toast.success("Password reset email sent. Check your inbox.");
+    toast.success("Check your inbox", {
+      description: `We sent a password reset link to ${email.trim()}.`,
+      duration: 6000,
+    });
   }
+
 
 
 
