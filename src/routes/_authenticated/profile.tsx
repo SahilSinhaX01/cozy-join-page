@@ -85,6 +85,13 @@ function Profile() {
   const queryClient = useQueryClient();
   const [editOpen, setEditOpen] = useState(false);
 
+  // Demo state hook: /profile?state=loading or /profile?state=empty
+  const rawSearch = useSearch({ strict: false }) as { state?: string };
+  const demoState: "loading" | "empty" | "default" =
+    rawSearch.state === "loading" ? "loading" : rawSearch.state === "empty" ? "empty" : "default";
+
+
+
   const fallbackName =
     (user?.user_metadata?.full_name as string | undefined) ??
     user?.email?.split("@")[0] ??
