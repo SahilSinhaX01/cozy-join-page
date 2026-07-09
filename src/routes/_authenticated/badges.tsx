@@ -633,6 +633,23 @@ function BadgesPage() {
           )}
 
         </section>
+
+        {/* Timeline */}
+        <section>
+          <div className="mb-3 flex items-center justify-between">
+            <div>
+              <h3 className="font-display text-lg font-extrabold text-[#0b1220]">Progress Timeline</h3>
+              <p className="text-xs text-slate-500">Recent stat changes and badge unlocks, newest first.</p>
+            </div>
+            <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-slate-700">
+              <Trophy className="h-4 w-4" />
+            </span>
+          </div>
+          <BadgeTimeline
+            userId={user.id}
+            refreshKey={`${statsQuery.dataUpdatedAt}-${heatmapQuery.dataUpdatedAt}`}
+          />
+        </section>
       </main>
 
       <BottomNav active="badges" />
