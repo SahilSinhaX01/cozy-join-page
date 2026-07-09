@@ -497,34 +497,52 @@ function BadgesPage() {
             </span>
           </div>
 
-          <div className={`${SURFACE} p-5`}>
-            <div className="flex items-start gap-4">
-              <div className="flex h-14 w-14 flex-shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500 to-indigo-700 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_16px_32px_-16px_rgba(79,70,229,0.6)]">
-                <Sparkles className="h-6 w-6" />
+          {activeQuest ? (
+            <button
+              type="button"
+              onClick={() => setSelected(activeQuest)}
+              className={`${SURFACE} w-full p-5 text-left transition hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.99]`}
+            >
+              <div className="flex items-start gap-4">
+                <div className={`flex h-14 w-14 flex-shrink-0 items-center justify-center rounded-2xl ${TONE[activeQuest.tone].tile}`}>
+                  <activeQuest.icon className="h-6 w-6" strokeWidth={2.2} />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <h4 className="font-display text-lg font-extrabold leading-tight text-[#0b1220]">
+                    {activeQuest.name}
+                  </h4>
+                  <p className="mt-1 text-sm text-slate-600">{activeQuest.description}</p>
+                </div>
               </div>
-              <div className="min-w-0 flex-1">
-                <h4 className="font-display text-lg font-extrabold leading-tight text-[#0b1220]">
-                  Algorithm Architect
-                </h4>
-                <p className="mt-1 text-sm text-slate-600">
-                  Complete 10 hard-level dynamic programming challenges to unlock this elite trophy.
+
+              <div className="mt-5">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-[10px] font-semibold uppercase tracking-[0.25em] text-slate-600">
+                    Progress
+                  </span>
+                  <span className="font-display text-sm font-black tabular-nums text-[#0b1220]">
+                    {activeQuest.progress}%
+                  </span>
+                </div>
+                <div className="mt-2 h-2 rounded-full bg-slate-100">
+                  <div
+                    className={`h-full rounded-full ${TONE[activeQuest.tone].bar}`}
+                    style={{ width: `${activeQuest.progress}%` }}
+                  />
+                </div>
+                <p className="mt-2 text-[11px] font-medium text-slate-600 tabular-nums">
+                  {activeQuest.status}
                 </p>
               </div>
+            </button>
+          ) : (
+            <div className={`${SURFACE} p-5 text-sm text-slate-600`}>
+              {badges.length === 0
+                ? "Link a coding account to start earning trophies."
+                : "Every unlocked trophy — nice work. New quests coming soon."}
             </div>
+          )}
 
-            <div className="mt-5">
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-[10px] font-semibold uppercase tracking-[0.25em] text-slate-600">
-                  Progress
-                </span>
-                <span className="font-display text-sm font-black tabular-nums text-[#0b1220]">80%</span>
-              </div>
-              <div className="mt-2 h-2 rounded-full bg-slate-100">
-                <div className="h-full w-[80%] rounded-full bg-indigo-600" />
-              </div>
-              <p className="mt-2 text-[11px] font-medium text-slate-600 tabular-nums">8 / 10 challenges solved</p>
-            </div>
-          </div>
         </section>
       </main>
 
