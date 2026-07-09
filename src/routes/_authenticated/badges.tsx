@@ -88,7 +88,7 @@ type BadgeItem = {
   reward: string;
   category: string;
   metric?: BadgeMetric;
-  platforms: BadgePlatform[];
+  platforms?: BadgePlatform[];
 };
 
 const TONE: Record<
