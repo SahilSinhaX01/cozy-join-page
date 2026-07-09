@@ -352,18 +352,13 @@ function BadgesPage() {
               Filters <Filter className="h-3.5 w-3.5" />
             </button>
           </div>
-          <div
-            className="grid grid-cols-2 gap-3"
-            aria-busy={loading}
-            aria-live="polite"
-          >
-            {loading
-              ? Array.from({ length: 6 }).map((_, i) => <BadgeSkeleton key={i} />)
-              : badges.map((b) => (
-                  <BadgeCard key={b.name} badge={b} onOpen={() => setSelected(b)} />
-                ))}
-          </div>
-          {!loading && badges.length === 0 && <BadgeEmpty />}
+          <BadgesCollection
+            badges={badges}
+            loading={loading}
+            skeletonCount={6}
+            onOpen={(b) => setSelected(b)}
+          />
+
         </section>
 
         {/* Active Quest */}
