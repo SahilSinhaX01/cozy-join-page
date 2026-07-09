@@ -3,6 +3,15 @@ import { Inbox, Lock } from "lucide-react";
 
 export type BadgeTone = "indigo" | "orange" | "emerald" | "slate" | "locked";
 
+export type BadgeMetric = {
+  source: string;
+  label: string;
+  detail: string;
+  current: number;
+  required: number;
+  unit: string;
+};
+
 export type BadgeItem = {
   name: string;
   icon: LucideIcon;
@@ -14,6 +23,7 @@ export type BadgeItem = {
   requirements: { label: string; done: boolean }[];
   reward: string;
   category: string;
+  metric: BadgeMetric;
 };
 
 const TONE: Record<BadgeTone, { tile: string; bar: string; accent: string }> = {
