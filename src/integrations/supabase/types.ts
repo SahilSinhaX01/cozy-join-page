@@ -14,6 +14,162 @@ export type Database = {
   }
   public: {
     Tables: {
+      coder_accounts: {
+        Row: {
+          codeforces_handle: string | null
+          created_at: string
+          github_handle: string | null
+          last_sync_status: Json | null
+          last_synced_at: string | null
+          leetcode_handle: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          codeforces_handle?: string | null
+          created_at?: string
+          github_handle?: string | null
+          last_sync_status?: Json | null
+          last_synced_at?: string | null
+          leetcode_handle?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          codeforces_handle?: string | null
+          created_at?: string
+          github_handle?: string | null
+          last_sync_status?: Json | null
+          last_synced_at?: string | null
+          leetcode_handle?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      contests: {
+        Row: {
+          external_id: string
+          id: string
+          name: string
+          new_rating: number | null
+          old_rating: number | null
+          participated_at: string
+          platform: string
+          rank: number | null
+          rating_change: number | null
+          user_id: string
+        }
+        Insert: {
+          external_id: string
+          id?: string
+          name: string
+          new_rating?: number | null
+          old_rating?: number | null
+          participated_at: string
+          platform: string
+          rank?: number | null
+          rating_change?: number | null
+          user_id: string
+        }
+        Update: {
+          external_id?: string
+          id?: string
+          name?: string
+          new_rating?: number | null
+          old_rating?: number | null
+          participated_at?: string
+          platform?: string
+          rank?: number | null
+          rating_change?: number | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      daily_activity: {
+        Row: {
+          codeforces_count: number
+          day: string
+          github_count: number
+          leetcode_count: number
+          total_count: number | null
+          user_id: string
+        }
+        Insert: {
+          codeforces_count?: number
+          day: string
+          github_count?: number
+          leetcode_count?: number
+          total_count?: number | null
+          user_id: string
+        }
+        Update: {
+          codeforces_count?: number
+          day?: string
+          github_count?: number
+          leetcode_count?: number
+          total_count?: number | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      platform_stats: {
+        Row: {
+          contests_count: number
+          current_streak: number
+          easy_solved: number
+          extra: Json
+          handle: string
+          hard_solved: number
+          id: string
+          longest_streak: number
+          max_rating: number | null
+          medium_solved: number
+          platform: string
+          rank: string | null
+          rating: number | null
+          synced_at: string
+          total_solved: number
+          user_id: string
+        }
+        Insert: {
+          contests_count?: number
+          current_streak?: number
+          easy_solved?: number
+          extra?: Json
+          handle: string
+          hard_solved?: number
+          id?: string
+          longest_streak?: number
+          max_rating?: number | null
+          medium_solved?: number
+          platform: string
+          rank?: string | null
+          rating?: number | null
+          synced_at?: string
+          total_solved?: number
+          user_id: string
+        }
+        Update: {
+          contests_count?: number
+          current_streak?: number
+          easy_solved?: number
+          extra?: Json
+          handle?: string
+          hard_solved?: number
+          id?: string
+          longest_streak?: number
+          max_rating?: number | null
+          medium_solved?: number
+          platform?: string
+          rank?: string | null
+          rating?: number | null
+          synced_at?: string
+          total_solved?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -38,6 +194,51 @@ export type Database = {
           full_name?: string | null
           id?: string
           updated_at?: string
+        }
+        Relationships: []
+      }
+      submissions: {
+        Row: {
+          created_at: string
+          difficulty: string | null
+          external_id: string
+          id: string
+          language: string | null
+          platform: string
+          solved_at: string
+          tags: string[]
+          title: string
+          url: string | null
+          user_id: string
+          verdict: string | null
+        }
+        Insert: {
+          created_at?: string
+          difficulty?: string | null
+          external_id: string
+          id?: string
+          language?: string | null
+          platform: string
+          solved_at: string
+          tags?: string[]
+          title: string
+          url?: string | null
+          user_id: string
+          verdict?: string | null
+        }
+        Update: {
+          created_at?: string
+          difficulty?: string | null
+          external_id?: string
+          id?: string
+          language?: string | null
+          platform?: string
+          solved_at?: string
+          tags?: string[]
+          title?: string
+          url?: string | null
+          user_id?: string
+          verdict?: string | null
         }
         Relationships: []
       }
