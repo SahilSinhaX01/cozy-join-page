@@ -1,0 +1,225 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+
+const handleSchema = z
+  .string()
+  .trim()
+  .max(40)
+  .regex(/^[A-Za-z0-9_-]+$/i, "Only letters, numbers, dashes and underscores")
+  .optional()
+  .or(z.literal(""));
+
+const saveSchema = z.object({
+  leetcode: handleSchema,
+  codeforces: handleSchema,
+  github: handleSchema,
+});
+
+export type AccountsRow = {
+  leetcode_handle: string | null;
+  codeforces_handle: string | null;
+  github_handle: string | null;
+  last_synced_at: string | null;
+  last_sync_status: Record<string, { ok: boolean; error?: string }> | null;
+};
+
+export const getCoderAccounts = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { data, error } = await context.supabase
+      .from("coder_accounts")
+      .select("leetcode_handle, codeforces_handle, github_handle, last_synced_at, last_sync_status")
+      .eq("user_id", context.userId)
+      .maybeSingle();
+    if (error) throw error;
+    return (data as AccountsRow | null) ?? {
+      leetcode_handle: null,
+      codeforces_handle: null,
+      github_handle: null,
+      last_synced_at: null,
+      last_sync_status: null,
+    };
+  });
+
+export const saveCoderAccounts = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => saveSchema.parse(input))
+  .handler(async ({ data, context }) => {
+    const payload = {
+      user_id: context.userId,
+      leetcode_handle: data.leetcode?.trim() || null,
+      codeforces_handle: data.codeforces?.trim() || null,
+      github_handle: data.github?.trim() || null,
+    };
+    const { error } = await context.supabase
+      .from("coder_accounts")
+      .upsert(payload, { onConflict: "user_id" });
+    if (error) throw error;
+    return { ok: true };
+  });
+
+export const syncAllPlatforms = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { supabase, userId } = context;
+    const { data: acc } = await supabase
+      .from("coder_accounts")
+      .select("leetcode_handle, codeforces_handle, github_handle, last_synced_at")
+      .eq("user_id", userId)
+      .maybeSingle();
+
+    if (!acc) return { ok: false, error: "No linked accounts. Link at least one handle first." };
+
+    // 60s rate limit
+    if (acc.last_synced_at) {
+      const diff = Date.now() - new Date(acc.last_synced_at).getTime();
+      if (diff < 60_000) {
+        return { ok: false, error: `Please wait ${Math.ceil((60_000 - diff) / 1000)}s before syncing again.` };
+      }
+    }
+
+    const [{ fetchLeetCode }, { fetchCodeforces }, { fetchGitHub }] = await Promise.all([
+      import("./platforms/leetcode.server"),
+      import("./platforms/codeforces.server"),
+      import("./platforms/github.server"),
+    ]);
+
+    const jobs = [
+      acc.leetcode_handle
+        ? fetchLeetCode(acc.leetcode_handle).then((r) => ({ platform: "leetcode" as const, handle: acc.leetcode_handle!, result: r }))
+        : null,
+      acc.codeforces_handle
+        ? fetchCodeforces(acc.codeforces_handle).then((r) => ({ platform: "codeforces" as const, handle: acc.codeforces_handle!, result: r }))
+        : null,
+      acc.github_handle
+        ? fetchGitHub(acc.github_handle).then((r) => ({ platform: "github" as const, handle: acc.github_handle!, result: r }))
+        : null,
+    ].filter(Boolean) as Array<Promise<{ platform: "leetcode" | "codeforces" | "github"; handle: string; result: import("./platforms/leetcode.server").PlatformFetchResult }>>;
+
+    const results = await Promise.all(jobs);
+    const status: Record<string, { ok: boolean; error?: string }> = {};
+
+    // Aggregate daily activity
+    const dailyMap = new Map<string, { leetcode: number; codeforces: number; github: number }>();
+
+    for (const { platform, handle, result } of results) {
+      status[platform] = { ok: result.ok, error: result.error };
+      if (!result.ok || !result.stats) continue;
+
+      // Upsert platform_stats
+      await supabase.from("platform_stats").upsert(
+        {
+          user_id: userId,
+          platform,
+          handle,
+          total_solved: result.stats.total_solved,
+          easy_solved: result.stats.easy_solved,
+          medium_solved: result.stats.medium_solved,
+          hard_solved: result.stats.hard_solved,
+          rating: result.stats.rating,
+          max_rating: result.stats.max_rating,
+          rank: result.stats.rank,
+          contests_count: result.stats.contests_count,
+          extra: result.stats.extra,
+          synced_at: new Date().toISOString(),
+        },
+        { onConflict: "user_id,platform" },
+      );
+
+      // Upsert submissions
+      if (result.submissions?.length) {
+        const rows = result.submissions.map((s) => ({ user_id: userId, platform, ...s }));
+        await supabase.from("submissions").upsert(rows, { onConflict: "user_id,platform,external_id" });
+      }
+
+      // Upsert contests
+      if (result.contests?.length) {
+        const rows = result.contests.map((c) => ({ user_id: userId, platform, ...c }));
+        await supabase.from("contests").upsert(rows, { onConflict: "user_id,platform,external_id" });
+      }
+
+      // Daily
+      if (result.daily?.length) {
+        for (const { day, count } of result.daily) {
+          if (!count) continue;
+          const cur = dailyMap.get(day) ?? { leetcode: 0, codeforces: 0, github: 0 };
+          cur[platform] = count;
+          dailyMap.set(day, cur);
+        }
+      }
+    }
+
+    if (dailyMap.size) {
+      const rows = Array.from(dailyMap.entries()).map(([day, v]) => ({
+        user_id: userId,
+        day,
+        leetcode_count: v.leetcode,
+        codeforces_count: v.codeforces,
+        github_count: v.github,
+      }));
+      // upsert in chunks of 500 to be safe
+      for (let i = 0; i < rows.length; i += 500) {
+        await supabase.from("daily_activity").upsert(rows.slice(i, i + 500), { onConflict: "user_id,day" });
+      }
+    }
+
+    await supabase
+      .from("coder_accounts")
+      .update({ last_synced_at: new Date().toISOString(), last_sync_status: status })
+      .eq("user_id", userId);
+
+    return { ok: true, status };
+  });
+
+export const getPlatformStats = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { data, error } = await context.supabase
+      .from("platform_stats")
+      .select("*")
+      .eq("user_id", context.userId);
+    if (error) throw error;
+    return data ?? [];
+  });
+
+export const getRecentSubmissions = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { data, error } = await context.supabase
+      .from("submissions")
+      .select("id, platform, title, url, difficulty, language, verdict, tags, solved_at")
+      .eq("user_id", context.userId)
+      .order("solved_at", { ascending: false })
+      .limit(50);
+    if (error) throw error;
+    return data ?? [];
+  });
+
+export const getHeatmap = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const since = new Date();
+    since.setDate(since.getDate() - 180);
+    const { data, error } = await context.supabase
+      .from("daily_activity")
+      .select("day, leetcode_count, codeforces_count, github_count, total_count")
+      .eq("user_id", context.userId)
+      .gte("day", since.toISOString().slice(0, 10))
+      .order("day", { ascending: true });
+    if (error) throw error;
+    return data ?? [];
+  });
+
+export const getContestHistory = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { data, error } = await context.supabase
+      .from("contests")
+      .select("id, platform, name, rank, old_rating, new_rating, rating_change, participated_at")
+      .eq("user_id", context.userId)
+      .order("participated_at", { ascending: false })
+      .limit(50);
+    if (error) throw error;
+    return data ?? [];
+  });
