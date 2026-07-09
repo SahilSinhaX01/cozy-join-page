@@ -142,7 +142,7 @@ function Profile() {
           <div className="flex items-center gap-2">
             <button
               aria-label="Share profile"
-              className="flex h-11 w-11 items-center justify-center rounded-2xl border border-slate-200/70 bg-white text-slate-700 shadow-xs transition hover:text-[#0b1220]"
+              className="flex h-11 w-11 items-center justify-center rounded-2xl border border-slate-200/70 bg-white text-slate-700 shadow-xs transition hover:-translate-y-0.5 hover:text-[#0b1220] active:translate-y-0 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white"
             >
               <Share2 className="h-5 w-5" />
             </button>
@@ -196,7 +196,7 @@ function Profile() {
             <button
               type="button"
               onClick={() => setEditOpen(true)}
-              className="mt-5 inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/10 px-4 py-2 text-[11px] font-bold uppercase tracking-wider text-white backdrop-blur transition hover:bg-white/15 active:translate-y-0.5"
+              className="mt-5 inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/10 px-4 py-2 text-[11px] font-bold uppercase tracking-wider text-white backdrop-blur transition hover:-translate-y-0.5 hover:bg-white/15 active:translate-y-0 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900"
             >
               <Pencil className="h-3.5 w-3.5" /> Edit Profile
             </button>
@@ -220,7 +220,7 @@ function Profile() {
               </div>
               <h3 className="font-display text-lg font-extrabold text-[#0b1220]">Developer Portfolio</h3>
             </div>
-            <button className="text-[11px] font-semibold uppercase tracking-wider text-indigo-700 transition hover:text-indigo-900">
+            <button className="rounded-md px-1 text-[11px] font-semibold uppercase tracking-wider text-indigo-700 transition hover:text-indigo-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white">
               Manage
             </button>
           </div>
@@ -288,7 +288,7 @@ function Profile() {
 
               <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-4">
                 <p className="text-[11px] font-medium text-slate-600">Last sync: 5 hours ago</p>
-                <button className="rounded-xl bg-indigo-600 px-4 py-2 text-[11px] font-bold uppercase tracking-wider text-white shadow-sm transition hover:bg-indigo-700 active:translate-y-0.5">
+                <button className="rounded-xl bg-indigo-600 px-4 py-2 text-[11px] font-bold uppercase tracking-wider text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-indigo-700 active:translate-y-0 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white">
                   Sync Now
                 </button>
               </div>
@@ -353,7 +353,7 @@ function Profile() {
             </div>
             <button
               onClick={() => navigate({ to: "/badges" })}
-              className="text-[11px] font-semibold uppercase tracking-wider text-slate-600 transition hover:text-[#0b1220]"
+              className="rounded-md px-1 text-[11px] font-semibold uppercase tracking-wider text-slate-600 transition hover:text-[#0b1220] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white"
             >
               See all
             </button>
@@ -387,7 +387,7 @@ function Profile() {
             />
             <button
               onClick={handleSignOut}
-              className="flex w-full items-center gap-3 p-4 text-left transition hover:bg-red-50/50"
+              className="flex w-full items-center gap-3 p-4 text-left transition hover:bg-red-50/50 active:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-red-500"
             >
               <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-red-50 text-red-600">
                 <LogOut className="h-5 w-5" />
@@ -497,9 +497,9 @@ function TrophyTile({
   return (
     <button
       type="button"
-      className={`${INSET_TILE} flex flex-col items-center gap-2 p-4 transition hover:-translate-y-0.5`}
+      className={`${INSET_TILE} flex flex-col items-center gap-2 p-4 transition hover:-translate-y-0.5 hover:shadow-md active:translate-y-0 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white`}
     >
-      <div className={`flex h-14 w-14 items-center justify-center rounded-2xl border ${tone}`}>
+      <div className={`flex h-14 w-14 items-center justify-center rounded-2xl border transition group-active:scale-95 ${tone}`}>
         {icon}
       </div>
       <span className="text-[10px] font-bold uppercase tracking-wider text-slate-700">{label}</span>
@@ -519,7 +519,7 @@ function ActionRow({
   subtitle: string;
 }) {
   return (
-    <button className="flex w-full items-center gap-3 p-4 text-left transition hover:bg-slate-50">
+    <button className="flex w-full items-center gap-3 p-4 text-left transition hover:bg-slate-50 active:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-500">
       <div className={`flex h-11 w-11 items-center justify-center rounded-xl ${iconTone}`}>
         {icon}
       </div>
@@ -527,7 +527,7 @@ function ActionRow({
         <p className="font-display text-sm font-extrabold text-[#0b1220]">{title}</p>
         <p className="mt-0.5 text-[11px] text-slate-600">{subtitle}</p>
       </div>
-      <ChevronRight className="h-5 w-5 text-slate-400" />
+      <ChevronRight className="h-5 w-5 text-slate-400 transition group-hover:translate-x-0.5" />
     </button>
   );
 }
@@ -582,7 +582,7 @@ function PortfolioEmpty() {
           Connect LeetCode, Codeforces, or GitHub to sync your progress.
         </p>
       </div>
-      <button className="mt-1 inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-[11px] font-bold uppercase tracking-wider text-white shadow-sm transition hover:bg-indigo-700 active:translate-y-0.5">
+      <button className="mt-1 inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-[11px] font-bold uppercase tracking-wider text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-indigo-700 active:translate-y-0 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white">
         <Plus className="h-3.5 w-3.5" /> Link account
       </button>
     </div>
@@ -620,7 +620,7 @@ function SkillMasteryEmpty() {
           Solve problems to start building your skill mastery profile.
         </p>
       </div>
-      <button className="mt-1 inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-[11px] font-bold uppercase tracking-wider text-white shadow-sm transition hover:bg-indigo-700 active:translate-y-0.5">
+      <button className="mt-1 inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-[11px] font-bold uppercase tracking-wider text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-indigo-700 active:translate-y-0 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white">
         <Plus className="h-3.5 w-3.5" /> Start a quest
       </button>
     </div>
