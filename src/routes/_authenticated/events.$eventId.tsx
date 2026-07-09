@@ -191,6 +191,7 @@ function EventDetailPage() {
               >
                 <ExternalLink className="h-4 w-4" /> Official page
               </a>
+              <AddToCalendarButton event={event} variant="dark" label />
             </div>
           </div>
         </section>
