@@ -417,6 +417,9 @@ function Profile() {
           </div>
         </section>
 
+        {/* Sync History */}
+        <SyncHistory userId={user.id} />
+
         {/* Quick Actions */}
         <section>
           <div className="mb-3 flex items-center gap-2">
