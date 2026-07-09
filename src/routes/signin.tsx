@@ -1,11 +1,13 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import {
+  AlertCircle,
   ArrowRight,
   Eye,
   EyeOff,
   Flame,
   Github,
+  Loader2,
   Lock,
   LogIn,
   User,
@@ -14,6 +16,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable";
 import { toast } from "sonner";
+import { friendlyAuthError, validateEmail } from "@/lib/auth-errors";
 
 export const Route = createFileRoute("/signin")({
   head: () => ({
@@ -32,19 +35,38 @@ function SignInPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
+  const [forgotLoading, setForgotLoading] = useState(false);
+  const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
+  const [touched, setTouched] = useState<{ email?: boolean; password?: boolean }>({});
+  const [formError, setFormError] = useState<string | null>(null);
   const navigate = useNavigate();
+
+  function validate() {
+    const next = {
+      email: validateEmail(email) ?? undefined,
+      password: !password ? "Password is required." : undefined,
+    };
+    setErrors(next);
+    return !next.email && !next.password;
+  }
 
   async function handleSignIn(e: React.FormEvent) {
     e.preventDefault();
-    if (!email || !password) {
-      toast.error("Enter your email and password.");
-      return;
-    }
+    setFormError(null);
+    setTouched({ email: true, password: true });
+    if (!validate()) return;
+
     setLoading(true);
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    const { error } = await supabase.auth.signInWithPassword({
+      email: email.trim(),
+      password,
+    });
     setLoading(false);
     if (error) {
-      toast.error(error.message);
+      const msg = friendlyAuthError(error.message);
+      setFormError(msg);
+      toast.error(msg);
       return;
     }
     toast.success("Welcome back!");
@@ -52,31 +74,46 @@ function SignInPage() {
   }
 
   async function handleGoogle() {
+    setFormError(null);
+    setGoogleLoading(true);
     const result = await lovable.auth.signInWithOAuth("google", {
       redirect_uri: window.location.origin,
     });
     if (result.error) {
-      toast.error(result.error.message ?? "Google sign-in failed.");
+      setGoogleLoading(false);
+      const msg = friendlyAuthError(result.error.message ?? "Google sign-in failed.");
+      setFormError(msg);
+      toast.error(msg);
       return;
     }
     if (result.redirected) return;
+    setGoogleLoading(false);
     navigate({ to: "/dashboard" });
   }
 
   async function handleForgot() {
-    if (!email) {
+    setFormError(null);
+    const emailErr = validateEmail(email);
+    if (emailErr) {
+      setTouched((t) => ({ ...t, email: true }));
+      setErrors((e) => ({ ...e, email: emailErr }));
       toast.error("Enter your email above first.");
       return;
     }
-    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    setForgotLoading(true);
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
       redirectTo: `${window.location.origin}/reset-password`,
     });
+    setForgotLoading(false);
     if (error) {
-      toast.error(error.message);
+      const msg = friendlyAuthError(error.message);
+      setFormError(msg);
+      toast.error(msg);
       return;
     }
-    toast.success("Password reset email sent.");
+    toast.success("Password reset email sent. Check your inbox.");
   }
+
 
 
   return (
