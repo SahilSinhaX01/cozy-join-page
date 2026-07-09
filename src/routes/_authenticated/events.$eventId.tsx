@@ -19,6 +19,7 @@ import {
   FavoriteToggleButton,
   ReminderPicker,
 } from "@/components/EventFavoriteControls";
+import { AddToCalendarButton } from "@/components/AddToCalendarButton";
 
 export const Route = createFileRoute("/_authenticated/events/$eventId")({
   loader: ({ params }) => {
@@ -105,6 +106,7 @@ function EventDetailPage() {
             </div>
           </div>
           <div className="flex items-center gap-2">
+            <AddToCalendarButton event={event} />
             <FavoriteToggleButton eventId={event.id} />
             <ReminderPicker eventId={event.id} />
             <a
@@ -189,6 +191,7 @@ function EventDetailPage() {
               >
                 <ExternalLink className="h-4 w-4" /> Official page
               </a>
+              <AddToCalendarButton event={event} variant="dark" label />
             </div>
           </div>
         </section>

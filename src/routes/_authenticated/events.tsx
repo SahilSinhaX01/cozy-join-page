@@ -17,6 +17,7 @@ import { BottomNav } from "@/components/BottomNav";
 import { EVENTS, type CodingEvent, type EventCategory } from "@/lib/events-data";
 import { listFavorites, subscribeFavorites } from "@/lib/event-favorites";
 import { FavoriteToggleButton } from "@/components/EventFavoriteControls";
+import { AddToCalendarButton } from "@/components/AddToCalendarButton";
 
 export const Route = createFileRoute("/_authenticated/events")({
   head: () => ({
@@ -302,6 +303,7 @@ function EventCard({
           </h4>
         </div>
         <div className="flex shrink-0 items-center gap-2">
+          <AddToCalendarButton event={event} />
           <FavoriteToggleButton eventId={event.id} />
           <ExternalLink className="h-4 w-4 text-slate-400 transition group-hover:text-[#0b1220]" />
         </div>
