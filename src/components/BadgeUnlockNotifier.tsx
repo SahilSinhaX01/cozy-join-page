@@ -9,6 +9,10 @@ import {
   computeBadgeDefs,
   unlockedBadgeNames,
 } from "@/lib/badges";
+import {
+  recordBadgeEarned,
+  recordSnapshotDiff,
+} from "@/lib/badge-timeline";
 
 const STORAGE_PREFIX = "gitfit:badges:unlocked:";
 
