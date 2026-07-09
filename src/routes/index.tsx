@@ -285,13 +285,16 @@ function Field({
 function SocialButton({
   icon,
   label,
+  onClick,
 }: {
   icon: React.ReactNode;
   label: string;
+  onClick?: () => void;
 }) {
   return (
     <button
       type="button"
+      onClick={onClick}
       className="flex items-center justify-center gap-2 rounded-lg border-2 border-outline-variant bg-surface-container-lowest px-3 py-3 font-body text-sm font-semibold text-on-surface transition-all hover:bg-surface-container active:scale-[0.98]"
     >
       {icon}
@@ -299,6 +302,7 @@ function SocialButton({
     </button>
   );
 }
+
 
 function StatCard({
   icon,
