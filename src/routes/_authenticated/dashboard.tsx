@@ -1,24 +1,42 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useQueryClient } from "@tanstack/react-query";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import {
   Bolt,
   CheckCircle2,
   CircleUser,
   Crosshair,
   Flame,
+  Link2,
+  Loader2,
   LogOut,
   Medal,
   Plus,
+  RefreshCw,
   Sparkles,
-  Star,
   Target,
-  Terminal,
-  TrendingUp,
   Trophy,
 } from "lucide-react";
+import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { BottomNav } from "@/components/BottomNav";
 import { RangeTabs, normalizeRange } from "@/components/RangeTabs";
+import {
+  getCoderAccounts,
+  getHeatmap,
+  getPlatformStats,
+  getRecentSubmissions,
+  syncAllPlatforms,
+} from "@/lib/coding-sync.functions";
+import {
+  currentStreak,
+  lastNValues,
+  longestStreak,
+  todayCount,
+  totalProblemsSolved,
+  type HeatmapDay,
+  type PlatformStat,
+} from "@/lib/coder-metrics";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({
@@ -31,6 +49,20 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
   component: Dashboard,
 });
 
+const DAILY_TARGET = 3;
+
+type SubmissionRow = {
+  id: string;
+  platform: "leetcode" | "codeforces" | "github";
+  title: string;
+  url: string | null;
+  difficulty: string | null;
+  language: string | null;
+  verdict: string | null;
+  tags: string[] | null;
+  solved_at: string;
+};
+
 function Dashboard() {
   const { user } = Route.useRouteContext();
   const navigate = useNavigate();
@@ -38,6 +70,59 @@ function Dashboard() {
   const search = Route.useSearch();
   const range = normalizeRange(search.range);
   const focus = search.focus ?? "";
+
+  const accountsFn = useServerFn(getCoderAccounts);
+  const statsFn = useServerFn(getPlatformStats);
+  const heatmapFn = useServerFn(getHeatmap);
+  const subsFn = useServerFn(getRecentSubmissions);
+  const syncFn = useServerFn(syncAllPlatforms);
+
+  const accountsQuery = useQuery({
+    queryKey: ["coder", "accounts", user.id],
+    queryFn: () => accountsFn(),
+  });
+  const statsQuery = useQuery({
+    queryKey: ["coder", "stats", user.id],
+    queryFn: () => statsFn() as Promise<PlatformStat[]>,
+  });
+  const heatmapQuery = useQuery({
+    queryKey: ["coder", "heatmap", user.id],
+    queryFn: () => heatmapFn() as Promise<HeatmapDay[]>,
+  });
+  const subsQuery = useQuery({
+    queryKey: ["coder", "subs", user.id],
+    queryFn: () => subsFn() as Promise<SubmissionRow[]>,
+  });
+
+  const accounts = accountsQuery.data;
+  const anyLinked = Boolean(
+    accounts?.leetcode_handle || accounts?.codeforces_handle || accounts?.github_handle,
+  );
+
+  const stats = statsQuery.data ?? [];
+  const heatmap = heatmapQuery.data ?? [];
+  const subs = subsQuery.data ?? [];
+
+  const totalSolved = totalProblemsSolved(stats);
+  const streakNow = currentStreak(heatmap);
+  const streakMax = longestStreak(heatmap);
+  const today = todayCount(heatmap);
+  const goalProgress = Math.min(today / DAILY_TARGET, 1);
+  const activity = lastNValues(heatmap, 7);
+  const activityMax = Math.max(...activity, 1);
+
+  const syncMutation = useMutation({
+    mutationFn: async () => {
+      const res = await syncFn({});
+      if (!res.ok) throw new Error(res.error || "Sync failed");
+      return res;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["coder"] });
+      toast.success("Synced platforms");
+    },
+    onError: (err) => toast.error(err instanceof Error ? err.message : "Sync failed"),
+  });
 
   async function handleSignOut() {
     await queryClient.cancelQueries();
@@ -52,8 +137,13 @@ function Dashboard() {
     "Dev";
   const avatarUrl = user?.user_metadata?.avatar_url as string | undefined;
 
-  const activity = [12, 20, 8, 32, 18, 40, 28];
-  const activityMax = Math.max(...activity);
+  const heroSubtitle = anyLinked
+    ? today > 0
+      ? `You've solved ${today} today. Keep the streak alive.`
+      : streakNow > 0
+      ? `Your ${streakNow}-day streak is heating up. Push 1 more to keep it alive.`
+      : "Log a solve today to start a fresh streak."
+    : "Link LeetCode, Codeforces or GitHub to start tracking.";
 
   return (
     <div className="min-h-dvh bg-[#fafaf9] pb-32 font-body text-[#0b1220]">
@@ -70,10 +160,24 @@ function Dashboard() {
             </div>
             <div className="flex flex-col leading-tight">
               <h1 className="font-display text-xl font-black tracking-tight text-[#0b1220]">GitFit</h1>
-              <span className="text-[10px] font-semibold uppercase tracking-widest text-slate-600">Lvl 12 · Dev</span>
+              <span className="text-[10px] font-semibold uppercase tracking-widest text-slate-600">
+                {totalSolved > 0 ? `${totalSolved} Solved` : "Ready to track"}
+              </span>
             </div>
           </div>
           <div className="flex items-center gap-2">
+            <button
+              onClick={() => syncMutation.mutate()}
+              disabled={!anyLinked || syncMutation.isPending}
+              aria-label="Sync platforms"
+              className="flex h-11 w-11 items-center justify-center rounded-2xl border border-slate-200/70 bg-white text-slate-700 shadow-xs transition hover:text-[#0b1220] disabled:opacity-50"
+            >
+              {syncMutation.isPending ? (
+                <Loader2 className="h-5 w-5 animate-spin" />
+              ) : (
+                <RefreshCw className="h-5 w-5" />
+              )}
+            </button>
             <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-slate-200/70 bg-white text-slate-700 shadow-xs">
               <Bolt className="h-5 w-5" />
             </div>
@@ -89,35 +193,46 @@ function Dashboard() {
       </nav>
 
       <main className="mx-auto w-full max-w-[1200px] space-y-4 px-5 pt-5">
-        {/* Hero Active Status — refined dark surface */}
+        {/* Hero Active Status */}
         <section className="relative overflow-hidden rounded-3xl border border-slate-800/60 bg-gradient-to-br from-slate-900 via-slate-900 to-[#0b1220] p-6 text-white shadow-xl shadow-slate-900/20">
           <div className="pointer-events-none absolute inset-0 opacity-[0.05] [background-image:radial-gradient(rgba(255,255,255,0.9)_1px,transparent_1px)] [background-size:14px_14px]" />
           <div className="relative">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-[10px] font-semibold uppercase tracking-widest text-slate-200">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-              Active Status
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                  anyLinked ? "bg-emerald-400" : "bg-amber-400"
+                }`}
+              />
+              {anyLinked ? "Active Status" : "Not Linked"}
             </span>
             <h2 className="mt-3 font-display text-[26px] font-black leading-tight">
               Hey {displayName}, ready to level up?
             </h2>
-            <p className="mt-1 text-sm text-slate-300">
-              Your streak is heating up. Push 1 more commit to keep it alive.
-            </p>
+            <p className="mt-1 text-sm text-slate-300">{heroSubtitle}</p>
 
-            {/* Milestone tile */}
+            {/* Streak tile */}
             <div className="mt-5 rounded-2xl border border-white/10 bg-white/5 p-4">
               <p className="text-center text-[10px] font-semibold uppercase tracking-[0.25em] text-slate-500">
-                Next Milestone
+                Current Streak
               </p>
               <div className="mt-2 flex items-center justify-center gap-4">
-                <TimeChunk value="08" label="HRS" />
+                <TimeChunk value={String(streakNow).padStart(2, "0")} label="DAYS" />
                 <div className="flex flex-col gap-1">
                   <span className="h-1.5 w-1.5 rounded-full bg-slate-500" />
                   <span className="h-1.5 w-1.5 rounded-full bg-slate-500" />
                 </div>
-                <TimeChunk value="42" label="MIN" />
+                <TimeChunk value={String(streakMax).padStart(2, "0")} label="BEST" />
               </div>
             </div>
+
+            {!anyLinked && (
+              <Link
+                to="/profile"
+                className="mt-4 inline-flex items-center gap-2 rounded-xl bg-white/10 px-3 py-2 text-[11px] font-bold uppercase tracking-wider text-white ring-1 ring-white/15 backdrop-blur transition hover:bg-white/15"
+              >
+                <Link2 className="h-3.5 w-3.5" /> Link accounts
+              </Link>
+            )}
           </div>
         </section>
 
@@ -136,19 +251,27 @@ function Dashboard() {
               </div>
             </div>
             <div className="text-right">
-              <p className="font-display text-2xl font-black leading-none text-[#0b1220] tabular-nums">2/3</p>
+              <p className="font-display text-2xl font-black leading-none text-[#0b1220] tabular-nums">
+                {today}/{DAILY_TARGET}
+              </p>
               <p className="mt-1 text-[10px] font-semibold uppercase tracking-wider text-slate-600">Problems</p>
             </div>
           </div>
 
           <div className="mt-4 h-2 rounded-full bg-slate-100">
-            <div className="h-full w-[66%] rounded-full bg-indigo-600" />
+            <div
+              className="h-full rounded-full bg-indigo-600 transition-all"
+              style={{ width: `${Math.round(goalProgress * 100)}%` }}
+            />
           </div>
           <div className="mt-2 flex items-center justify-between text-xs">
-            <span className="font-medium text-slate-600">66% Completed</span>
-            <button className="text-[11px] font-semibold uppercase tracking-wider text-slate-600 transition hover:text-[#0b1220]">
+            <span className="font-medium text-slate-600">{Math.round(goalProgress * 100)}% Completed</span>
+            <Link
+              to="/goals"
+              className="text-[11px] font-semibold uppercase tracking-wider text-slate-600 transition hover:text-[#0b1220]"
+            >
               View details
-            </button>
+            </Link>
           </div>
 
           {/* 7-day sparkline */}
@@ -160,36 +283,13 @@ function Dashboard() {
                     className={`w-full rounded-t-md ${
                       i === activity.length - 1 ? "bg-indigo-600" : "bg-slate-200"
                     }`}
-                    style={{ height: `${(v / activityMax) * 100}%` }}
+                    style={{ height: `${Math.max((v / activityMax) * 100, 4)}%` }}
                   />
                 </div>
               ))}
             </div>
             <p className="mt-2 text-right text-[10px] font-semibold uppercase tracking-widest text-slate-500">
               7D Activity
-            </p>
-          </div>
-        </section>
-
-        {/* Next Reward */}
-        <section className="rounded-3xl border border-slate-200/70 bg-gradient-to-b from-white to-slate-50/60 p-5 ring-1 ring-slate-900/[0.03] shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_1px_2px_rgba(15,23,42,0.04),0_12px_28px_-18px_rgba(15,23,42,0.25)]">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.25em] text-slate-600">Next Reward</p>
-          <div className="mt-1 flex items-end justify-between">
-            <h3 className="font-display text-3xl font-black text-[#0b1220]">Level 12</h3>
-            <span className="text-sm font-semibold text-slate-600 tabular-nums">85%</span>
-          </div>
-          <p className="mt-1 text-xs font-medium text-slate-600 tabular-nums">850 / 1000 XP</p>
-
-          <div className="mt-3 h-2 rounded-full bg-slate-100">
-            <div className="h-full w-[85%] rounded-full bg-indigo-600" />
-          </div>
-
-          <div className="mt-4 flex items-center gap-3 rounded-2xl border border-slate-200/70 bg-gradient-to-b from-slate-50 to-white p-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),inset_0_-1px_0_rgba(15,23,42,0.04)]">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-slate-700 border border-slate-200">
-              <Trophy className="h-5 w-5" />
-            </div>
-            <p className="text-sm text-slate-700">
-              Unlock <span className="font-semibold text-[#0b1220]">Gold Badge</span> at Level 15
             </p>
           </div>
         </section>
@@ -205,11 +305,11 @@ function Dashboard() {
               id="solved"
               focus={focus}
               label="Total Solved"
-              value="128"
+              value={String(totalSolved)}
               icon={<Sparkles className="h-5 w-5" />}
               footer={
-                <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-600">
-                  <TrendingUp className="h-3 w-3" /> +3 today
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-600">
+                  LC + CF combined
                 </span>
               }
             />
@@ -217,12 +317,12 @@ function Dashboard() {
               id="streak"
               focus={focus}
               label="Current Streak"
-              value="14"
+              value={String(streakNow)}
               unit="Days"
               icon={<Flame className="h-5 w-5" />}
               footer={
-                <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-600">
-                  Top 5% of devs
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-600">
+                  {streakNow > 0 ? "Keep it alive" : "Solve today to start"}
                 </span>
               }
             />
@@ -230,11 +330,11 @@ function Dashboard() {
               id="longest"
               focus={focus}
               label="Longest Streak"
-              value="22"
+              value={String(streakMax)}
               icon={<Medal className="h-5 w-5" />}
               footer={
                 <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-600">
-                  Personal best · June
+                  Personal best · last 180d
                 </span>
               }
             />
@@ -242,63 +342,114 @@ function Dashboard() {
               id="target"
               focus={focus}
               label="Daily Target"
-              value="5"
+              value={String(DAILY_TARGET)}
               icon={<Crosshair className="h-5 w-5" />}
               footer={
                 <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-600">
-                  Set via profile
+                  {today >= DAILY_TARGET ? "Hit today ✓" : `${DAILY_TARGET - today} to go`}
                 </span>
               }
             />
           </div>
         </section>
 
+        {/* Next Sync / Reward */}
+        <section className="rounded-3xl border border-slate-200/70 bg-gradient-to-b from-white to-slate-50/60 p-5 ring-1 ring-slate-900/[0.03] shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_1px_2px_rgba(15,23,42,0.04),0_12px_28px_-18px_rgba(15,23,42,0.25)]">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.25em] text-slate-600">
+            Last Synced
+          </p>
+          <div className="mt-1 flex items-end justify-between">
+            <h3 className="font-display text-lg font-black text-[#0b1220]">
+              {accounts?.last_synced_at ? formatRelative(accounts.last_synced_at) : "Never"}
+            </h3>
+            <button
+              onClick={() => syncMutation.mutate()}
+              disabled={!anyLinked || syncMutation.isPending}
+              className="inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-white shadow-xs transition hover:-translate-y-0.5 disabled:opacity-50"
+            >
+              {syncMutation.isPending ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <RefreshCw className="h-3.5 w-3.5" />
+              )}
+              Sync now
+            </button>
+          </div>
+
+          <div className="mt-4 flex items-center gap-3 rounded-2xl border border-slate-200/70 bg-gradient-to-b from-slate-50 to-white p-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),inset_0_-1px_0_rgba(15,23,42,0.04)]">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-slate-700 border border-slate-200">
+              <Trophy className="h-5 w-5" />
+            </div>
+            <p className="text-sm text-slate-700">
+              {stats.length > 0 ? (
+                <>
+                  Tracking <span className="font-semibold text-[#0b1220]">{stats.length}</span>{" "}
+                  platform{stats.length === 1 ? "" : "s"}
+                </>
+              ) : (
+                <>Link a platform to start earning rewards.</>
+              )}
+            </p>
+          </div>
+        </section>
 
         {/* Recent Activity */}
         <section>
           <div className="mb-3 flex items-center justify-between">
             <h3 className="font-display text-lg font-extrabold text-[#0b1220]">Recent Activity</h3>
-            <button className="text-[11px] font-semibold uppercase tracking-wider text-slate-600 transition hover:text-[#0b1220]">
+            <Link
+              to="/insights"
+              className="text-[11px] font-semibold uppercase tracking-wider text-slate-600 transition hover:text-[#0b1220]"
+            >
               See all
-            </button>
+            </Link>
           </div>
-          <ul className="divide-y divide-slate-100 rounded-3xl border border-slate-200/70 bg-gradient-to-b from-white to-slate-50/60 ring-1 ring-slate-900/[0.03] shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_1px_2px_rgba(15,23,42,0.04),0_12px_28px_-18px_rgba(15,23,42,0.25)]">
-            <ActivityItem
-              icon={<CheckCircle2 className="h-5 w-5" />}
-              title="Valid Anagram"
-              tag="EASY"
-              subtitle="2 hours ago · LeetCode"
-              xp="+15 XP"
-            />
-            <ActivityItem
-              icon={<Star className="h-5 w-5" />}
-              title="7-Day Streak Achieved"
-              tag="MILESTONE"
-              subtitle="1 day ago · Platform Reward"
-              xp="+100 XP"
-            />
-            <ActivityItem
-              icon={<Terminal className="h-5 w-5" />}
-              title="Two Sum · Refactored"
-              tag="MEDIUM"
-              subtitle="Yesterday · LeetCode"
-              xp="+25 XP"
-            />
-          </ul>
+          {subs.length === 0 ? (
+            <div className="rounded-3xl border border-dashed border-slate-200 bg-white/60 p-8 text-center">
+              <p className="text-sm text-slate-600">
+                {anyLinked
+                  ? "No submissions synced yet. Tap Sync to fetch your latest solves."
+                  : "Link a platform to see your recent solves here."}
+              </p>
+            </div>
+          ) : (
+            <ul className="divide-y divide-slate-100 rounded-3xl border border-slate-200/70 bg-gradient-to-b from-white to-slate-50/60 ring-1 ring-slate-900/[0.03] shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_1px_2px_rgba(15,23,42,0.04),0_12px_28px_-18px_rgba(15,23,42,0.25)]">
+              {subs.slice(0, 5).map((s) => (
+                <ActivityItem key={s.id} sub={s} />
+              ))}
+            </ul>
+          )}
         </section>
       </main>
 
       {/* Floating Action Button */}
       <button
-        aria-label="Log a new commit"
-        className="fixed bottom-24 right-5 z-40 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-b from-slate-800 to-[#0b1220] text-white shadow-lg shadow-slate-900/30 transition active:translate-y-0.5"
+        onClick={() => syncMutation.mutate()}
+        disabled={!anyLinked || syncMutation.isPending}
+        aria-label="Sync now"
+        className="fixed bottom-24 right-5 z-40 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-b from-slate-800 to-[#0b1220] text-white shadow-lg shadow-slate-900/30 transition active:translate-y-0.5 disabled:opacity-60"
       >
-        <Plus className="h-7 w-7" strokeWidth={2.25} />
+        {syncMutation.isPending ? (
+          <Loader2 className="h-6 w-6 animate-spin" />
+        ) : (
+          <Plus className="h-7 w-7" strokeWidth={2.25} />
+        )}
       </button>
 
       <BottomNav active="home" />
     </div>
   );
+}
+
+function formatRelative(iso: string): string {
+  const diff = Date.now() - new Date(iso).getTime();
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return "Just now";
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  const days = Math.floor(hrs / 24);
+  return `${days}d ago`;
 }
 
 function TimeChunk({ value, label }: { value: string; label: string }) {
@@ -368,36 +519,47 @@ function StatCard({
   );
 }
 
+const PLATFORM_LABEL: Record<SubmissionRow["platform"], string> = {
+  leetcode: "LeetCode",
+  codeforces: "Codeforces",
+  github: "GitHub",
+};
 
-function ActivityItem({
-  icon,
-  title,
-  tag,
-  subtitle,
-  xp,
-}: {
-  icon: React.ReactNode;
-  title: string;
-  tag: string;
-  subtitle: string;
-  xp: string;
-}) {
-  return (
-    <li className="flex items-center gap-3 p-4">
+function ActivityItem({ sub }: { sub: SubmissionRow }) {
+  const tag =
+    sub.difficulty?.toUpperCase() ??
+    (sub.platform === "github" ? "COMMIT" : sub.verdict?.toUpperCase() ?? "AC");
+  const subtitle = `${formatRelative(sub.solved_at)} · ${PLATFORM_LABEL[sub.platform]}`;
+  const content = (
+    <>
       <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-50 text-indigo-700">
-        {icon}
+        <CheckCircle2 className="h-5 w-5" />
       </div>
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
-          <p className="truncate text-sm font-semibold text-[#0b1220]">{title}</p>
+          <p className="truncate text-sm font-semibold text-[#0b1220]">{sub.title}</p>
           <span className="rounded-full border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[9px] font-semibold tracking-wider text-slate-600">
             {tag}
           </span>
         </div>
         <p className="mt-0.5 truncate text-[11px] text-slate-600">{subtitle}</p>
       </div>
-      <span className="font-display text-sm font-black text-[#0b1220] tabular-nums">{xp}</span>
+    </>
+  );
+  return (
+    <li>
+      {sub.url ? (
+        <a
+          href={sub.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex items-center gap-3 p-4 transition hover:bg-slate-50"
+        >
+          {content}
+        </a>
+      ) : (
+        <div className="flex items-center gap-3 p-4">{content}</div>
+      )}
     </li>
   );
 }
-
