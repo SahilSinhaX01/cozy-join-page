@@ -107,7 +107,7 @@ function GoalsPage() {
   void ghToday;
 
   // Real 91-day heatmap intensities bucketed 0-4 based on relative activity.
-  const heatmap91 = useMemo(() => {
+  const heatmap91 = useMemo<number[]>(() => {
     const values = lastNValues(heatmap, 91);
     const max = Math.max(...values, 1);
     return values.map((v) => {
@@ -119,8 +119,8 @@ function GoalsPage() {
       return 1;
     });
   }, [heatmap]);
-  const total = heatmap91.reduce((a, b) => a + b, 0);
   const totalHits = lastNValues(heatmap, 91).reduce((a, b) => a + b, 0);
+
 
   const heatColor = [
     "bg-slate-100",
