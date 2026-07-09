@@ -582,7 +582,38 @@ function BadgesPage() {
 
       <main className="mx-auto w-full max-w-[1200px] space-y-4 px-5 pt-5">
         {hasError && (
-          <ErrorBanner message={errorMessage} onRetry={handleRetry} retrying={statsQuery.isFetching || heatmapQuery.isFetching || accountsQuery.isFetching} />
+          <ErrorBanner
+            sources={[
+              {
+                key: "stats",
+                label: "Platform stats",
+                error: (statsQuery.error as Error | null)?.message ?? null,
+                retrying: statsQuery.isFetching,
+                failureCount: statsQuery.failureCount,
+                onRetry: () => statsQuery.refetch(),
+              },
+              {
+                key: "heatmap",
+                label: "Activity heatmap",
+                error: (heatmapQuery.error as Error | null)?.message ?? null,
+                retrying: heatmapQuery.isFetching,
+                failureCount: heatmapQuery.failureCount,
+                onRetry: () => heatmapQuery.refetch(),
+              },
+              {
+                key: "accounts",
+                label: "Linked accounts",
+                error: (accountsQuery.error as Error | null)?.message ?? null,
+                retrying: accountsQuery.isFetching,
+                failureCount: accountsQuery.failureCount,
+                onRetry: () => accountsQuery.refetch(),
+              },
+            ]}
+            fallbackMessage={errorMessage}
+            onRetryAll={handleRetry}
+            retryingAll={statsQuery.isFetching || heatmapQuery.isFetching || accountsQuery.isFetching}
+          />
+        )}
         )}
         {noAccountsLinked && (
           <NoAccountsBanner onLink={() => navigate({ to: "/profile" })} />
