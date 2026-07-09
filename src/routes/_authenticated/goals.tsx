@@ -1,13 +1,10 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import {
   Bolt,
-  ChevronRight,
-  CheckCheck,
   Flame,
   LogOut,
-  RefreshCw,
   Sparkles,
   Target,
   TrendingUp,
@@ -15,6 +12,7 @@ import {
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { BottomNav } from "@/components/BottomNav";
+import { DailyQuests, DEFAULT_QUESTS } from "@/components/DailyQuests";
 
 export const Route = createFileRoute("/_authenticated/goals")({
   head: () => ({
