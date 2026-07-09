@@ -594,12 +594,12 @@ function FilterRow({
   label,
   children,
 }: {
-  label: string;
+  label: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (
     <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 py-2 first:border-t-0">
-      <div className="w-24 shrink-0 text-[10px] font-semibold uppercase tracking-widest text-slate-500">
+      <div className="flex w-24 shrink-0 items-center gap-1 text-[10px] font-semibold uppercase tracking-widest text-slate-500">
         {label}
       </div>
       <div className="flex flex-wrap items-center gap-1.5">{children}</div>
