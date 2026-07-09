@@ -119,23 +119,44 @@ function VerifyEmailPage() {
             <button
               type="button"
               onClick={resend}
-              disabled={resending || cooldown > 0}
-              className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl border-2 border-surface-container bg-surface py-3 font-body text-sm font-semibold text-on-surface transition-all hover:border-outline-variant hover:bg-surface-container disabled:opacity-60"
+              disabled={disabled}
+              aria-disabled={disabled}
+              className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl border-2 border-surface-container bg-surface py-3 font-body text-sm font-semibold text-on-surface transition-all hover:border-outline-variant hover:bg-surface-container disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:border-surface-container disabled:hover:bg-surface"
             >
               <RefreshCw
                 className={`h-4 w-4 ${resending ? "animate-spin" : ""}`}
               />
-              {cooldown > 0
-                ? `Resend in ${cooldown}s`
-                : resending
-                  ? "Sending…"
+              {resending
+                ? "Sending…"
+                : cooldown > 0
+                  ? `Resend available in ${cooldown}s`
                   : "Resend verification email"}
             </button>
 
-            <p className="mt-4 font-body text-xs text-on-surface-variant">
-              Didn't get it? Check your spam folder or try resending.
+            <div
+              className="mt-2 h-1 w-full overflow-hidden rounded-full bg-surface-container"
+              role="progressbar"
+              aria-valuemin={0}
+              aria-valuemax={RESEND_COOLDOWN}
+              aria-valuenow={RESEND_COOLDOWN - cooldown}
+              aria-label="Time until you can resend"
+            >
+              <div
+                className="h-full bg-primary transition-[width] duration-1000 ease-linear"
+                style={{ width: `${progress}%` }}
+              />
+            </div>
+
+            <p
+              className="mt-3 font-body text-xs text-on-surface-variant"
+              aria-live="polite"
+            >
+              {cooldown > 0
+                ? `You can request another email in ${cooldown} second${cooldown === 1 ? "" : "s"}.`
+                : "Didn't get it? Check your spam folder or try resending."}
             </p>
           </div>
+
 
           <div className="mt-6 text-center">
             <Link
