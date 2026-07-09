@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import {
   Bolt,
+  CheckCircle2,
   Filter,
   Flame,
   Grid3x3,
@@ -13,8 +14,10 @@ import {
   RotateCw,
   Sparkles,
   Star,
+  Target,
   Trophy,
   User,
+  X,
   Bug,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
