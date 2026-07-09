@@ -84,7 +84,10 @@ export function markNotified(eventId: string) {
 
 export function subscribeFavorites(cb: () => void): () => void {
   if (typeof window === "undefined") return () => {};
-  const handler = () => cb();
+  const handler = () => {
+    cachedList = null;
+    cb();
+  };
   window.addEventListener(EVENT, handler);
   window.addEventListener("storage", handler);
   return () => {
