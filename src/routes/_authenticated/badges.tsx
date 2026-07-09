@@ -1,3 +1,4 @@
+import gitfitLogo from "@/assets/gitfit-logo.png";
 import { createFileRoute, useNavigate, useSearch } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -551,12 +552,15 @@ function BadgesPage() {
       <nav className="sticky top-0 z-40 border-b border-slate-200 bg-white/85 backdrop-blur-xl">
         <div className="mx-auto flex w-full max-w-[1200px] items-center justify-between px-5 py-3">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-2xl border border-slate-200 bg-slate-900 text-white">
-              {avatarUrl ? (
-                <img src={avatarUrl} alt="Your avatar" className="h-full w-full object-cover" />
-              ) : (
-                <User className="h-6 w-6" />
-              )}
+            <div className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-2xl border border-slate-200 bg-[#0b1220] shadow-sm">
+              <img
+                src={gitfitLogo}
+                alt="GitFit logo"
+                width={512}
+                height={512}
+                loading="lazy"
+                className="h-full w-full object-cover"
+              />
             </div>
             <div className="flex flex-col leading-tight">
               <h1 className="font-display text-xl font-black tracking-tight text-[#0b1220]">GitFit</h1>
