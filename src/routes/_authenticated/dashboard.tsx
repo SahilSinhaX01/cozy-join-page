@@ -178,9 +178,14 @@ function Dashboard() {
                 <RefreshCw className="h-5 w-5" />
               )}
             </button>
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-slate-200/70 bg-white text-slate-700 shadow-xs">
+            <Link
+              to="/events"
+              aria-label="Upcoming hackathons & events"
+              title="Upcoming hackathons & events"
+              className="flex h-11 w-11 items-center justify-center rounded-2xl border border-slate-200/70 bg-white text-slate-700 shadow-xs transition hover:text-[#0b1220]"
+            >
               <Bolt className="h-5 w-5" />
-            </div>
+            </Link>
             <button
               onClick={handleSignOut}
               aria-label="Sign out"
