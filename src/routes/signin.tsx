@@ -90,7 +90,7 @@ function SignInPage() {
         />
       </div>
 
-      <div className="relative z-10 flex h-full w-full items-center justify-center overflow-y-auto p-4">
+      <div className="relative z-10 flex h-full w-full items-center justify-center overflow-hidden p-4">
         <div className="w-full max-w-md">
           {/* Header */}
           <div className="mb-6 text-center">
