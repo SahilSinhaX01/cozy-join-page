@@ -142,7 +142,7 @@ function Profile() {
           <div className="flex items-center gap-2">
             <button
               aria-label="Share profile"
-              className="flex h-11 w-11 items-center justify-center rounded-2xl border border-slate-200/70 bg-white text-slate-700 shadow-xs transition hover:text-[#0b1220]"
+              className="flex h-11 w-11 items-center justify-center rounded-2xl border border-slate-200/70 bg-white text-slate-700 shadow-xs transition hover:-translate-y-0.5 hover:text-[#0b1220] active:translate-y-0 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white"
             >
               <Share2 className="h-5 w-5" />
             </button>
