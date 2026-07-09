@@ -359,7 +359,9 @@ function BadgesPage() {
           >
             {loading
               ? Array.from({ length: 6 }).map((_, i) => <BadgeSkeleton key={i} />)
-              : badges.map((b) => <BadgeCard key={b.name} badge={b} />)}
+              : badges.map((b) => (
+                  <BadgeCard key={b.name} badge={b} onOpen={() => setSelected(b)} />
+                ))}
           </div>
           {!loading && badges.length === 0 && <BadgeEmpty />}
         </section>
