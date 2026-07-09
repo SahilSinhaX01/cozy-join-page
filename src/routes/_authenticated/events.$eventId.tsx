@@ -19,6 +19,7 @@ import {
   FavoriteToggleButton,
   ReminderPicker,
 } from "@/components/EventFavoriteControls";
+import { AddToCalendarButton } from "@/components/AddToCalendarButton";
 
 export const Route = createFileRoute("/_authenticated/events/$eventId")({
   loader: ({ params }) => {
