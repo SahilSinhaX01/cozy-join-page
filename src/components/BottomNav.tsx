@@ -28,7 +28,12 @@ export function BottomNav({ active }: { active: BottomNavActive }) {
           label="Insights"
           active={active === "insights"}
         />
-        <BottomTab icon={<Target className="h-5 w-5" />} label="Goals" active={active === "goals"} />
+        <BottomTab
+          to="/goals"
+          icon={<Target className="h-5 w-5" />}
+          label="Goals"
+          active={active === "goals"}
+        />
         <BottomTab icon={<Medal className="h-5 w-5" />} label="Badges" active={active === "badges"} />
         <BottomTab icon={<User className="h-5 w-5" />} label="Profile" active={active === "profile"} />
       </div>
