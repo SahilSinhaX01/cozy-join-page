@@ -27,7 +27,9 @@ function VerifyEmailPage() {
   const { email } = Route.useSearch();
   const navigate = useNavigate();
   const [resending, setResending] = useState(false);
-  const [cooldown, setCooldown] = useState(0);
+  const RESEND_COOLDOWN = 30;
+  // Start with a cooldown so users can't hammer resend right after signup.
+  const [cooldown, setCooldown] = useState(RESEND_COOLDOWN);
 
   // If the user arrives here already signed in (e.g. clicked the link in
   // the same browser), forward them to the dashboard.
