@@ -220,7 +220,7 @@ function Profile() {
               </div>
               <h3 className="font-display text-lg font-extrabold text-[#0b1220]">Developer Portfolio</h3>
             </div>
-            <button className="text-[11px] font-semibold uppercase tracking-wider text-indigo-700 transition hover:text-indigo-900">
+            <button className="rounded-md px-1 text-[11px] font-semibold uppercase tracking-wider text-indigo-700 transition hover:text-indigo-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white">
               Manage
             </button>
           </div>
