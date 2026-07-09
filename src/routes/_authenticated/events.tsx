@@ -176,32 +176,117 @@ function EventsPage() {
           <label className="flex items-center gap-2 rounded-2xl border border-slate-200/70 bg-white px-4 py-3 shadow-xs">
             <Search className="h-4 w-4 text-slate-500" />
             <input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              value={q}
+              onChange={(e) => setSearch({ q: e.target.value })}
               placeholder="Search hackathons, hosts, tags…"
               className="w-full bg-transparent text-sm text-[#0b1220] placeholder:text-slate-400 focus:outline-none"
             />
+            {q && (
+              <button
+                type="button"
+                onClick={() => setSearch({ q: "" })}
+                className="rounded-full p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                aria-label="Clear search"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
           </label>
-          <div className="flex items-center gap-2 overflow-x-auto pb-1">
-            <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-              <Filter className="h-3.5 w-3.5" /> Filter
-            </div>
-            {CATEGORIES.map((c) => {
-              const active = cat === c;
-              return (
+
+          <div className="rounded-2xl border border-slate-200/70 bg-white p-3 shadow-xs">
+            <div className="mb-2 flex items-center justify-between">
+              <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                <Filter className="h-3.5 w-3.5" /> Filters
+                {activeCount > 0 && (
+                  <span className="ml-1 rounded-full bg-slate-900 px-1.5 py-0.5 text-[9px] font-bold text-white">
+                    {activeCount}
+                  </span>
+                )}
+              </div>
+              {activeCount > 0 && (
                 <button
-                  key={c}
-                  onClick={() => setCat(c)}
-                  className={
-                    active
-                      ? "rounded-full bg-slate-900 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-white"
-                      : "rounded-full border border-slate-200/70 bg-white px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-slate-600 hover:text-[#0b1220]"
+                  type="button"
+                  onClick={() =>
+                    setSearch({
+                      cat: "All",
+                      mode: "All",
+                      difficulty: "All",
+                      from: "",
+                      to: "",
+                    })
                   }
+                  className="text-[11px] font-semibold text-slate-600 underline-offset-2 hover:text-[#0b1220] hover:underline"
+                >
+                  Clear all
+                </button>
+              )}
+            </div>
+
+            <FilterRow label="Category">
+              {CATEGORIES.map((c) => (
+                <Chip
+                  key={c}
+                  active={cat === c}
+                  onClick={() => setSearch({ cat: c })}
                 >
                   {c}
-                </button>
-              );
-            })}
+                </Chip>
+              ))}
+            </FilterRow>
+
+            <FilterRow label="Mode">
+              {MODES.map((m) => (
+                <Chip
+                  key={m}
+                  active={mode === m}
+                  onClick={() => setSearch({ mode: m })}
+                >
+                  {m}
+                </Chip>
+              ))}
+            </FilterRow>
+
+            <FilterRow label="Difficulty">
+              {DIFFICULTIES.map((d) => (
+                <Chip
+                  key={d}
+                  active={difficulty === d}
+                  onClick={() => setSearch({ difficulty: d })}
+                >
+                  {d}
+                </Chip>
+              ))}
+            </FilterRow>
+
+            <FilterRow label="Date range">
+              <div className="flex items-center gap-2">
+                <input
+                  type="date"
+                  value={from}
+                  max={to || undefined}
+                  onChange={(e) => setSearch({ from: e.target.value })}
+                  className="rounded-full border border-slate-200/70 bg-white px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-slate-700 focus:border-slate-900 focus:outline-none"
+                />
+                <span className="text-[11px] font-semibold text-slate-500">→</span>
+                <input
+                  type="date"
+                  value={to}
+                  min={from || undefined}
+                  onChange={(e) => setSearch({ to: e.target.value })}
+                  className="rounded-full border border-slate-200/70 bg-white px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-slate-700 focus:border-slate-900 focus:outline-none"
+                />
+                {(from || to) && (
+                  <button
+                    type="button"
+                    onClick={() => setSearch({ from: "", to: "" })}
+                    className="rounded-full p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                    aria-label="Clear dates"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+            </FilterRow>
           </div>
         </section>
 
