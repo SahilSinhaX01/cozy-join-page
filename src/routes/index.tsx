@@ -177,8 +177,18 @@ function SignUpPage() {
             </p>
 
             <div className="mt-6 grid grid-cols-2 gap-3">
-              <SocialButton icon={<Github className="h-5 w-5" />} label="GitHub" onClick={() => toast.info("GitHub sign-in is coming soon.")} />
-              <SocialButton icon={<GoogleIcon />} label="Google" onClick={handleGoogle} />
+              <SocialButton
+                icon={<Github className="h-5 w-5" />}
+                label="GitHub"
+                onClick={() => toast.info("GitHub sign-in is coming soon.")}
+                disabled={loading || googleLoading}
+              />
+              <SocialButton
+                icon={googleLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : <GoogleIcon />}
+                label={googleLoading ? "Connecting…" : "Google"}
+                onClick={handleGoogle}
+                disabled={loading || googleLoading}
+              />
             </div>
 
             <div className="my-6 flex items-center gap-3">
@@ -189,7 +199,17 @@ function SignUpPage() {
               <div className="h-px flex-grow bg-outline-variant/60" />
             </div>
 
-            <form className="space-y-4" onSubmit={handleSignUp}>
+            {formError && (
+              <div
+                role="alert"
+                className="mb-4 flex items-start gap-2 rounded-lg border border-error/40 bg-error-container/60 px-3 py-2.5 text-sm text-on-error-container"
+              >
+                <AlertCircle className="mt-0.5 h-4 w-4 flex-shrink-0" />
+                <span>{formError}</span>
+              </div>
+            )}
+
+            <form className="space-y-4" onSubmit={handleSignUp} noValidate>
               <Field
                 id="full_name"
                 label="Full Name"
@@ -197,7 +217,17 @@ function SignUpPage() {
                 type="text"
                 placeholder="Linus Torvalds"
                 value={fullName}
-                onChange={setFullName}
+                onChange={(v) => {
+                  setFullName(v);
+                  if (touched.fullName)
+                    setErrors((e) => ({ ...e, fullName: validateFullName(v) ?? undefined }));
+                }}
+                onBlur={() => {
+                  setTouched((t) => ({ ...t, fullName: true }));
+                  setErrors((e) => ({ ...e, fullName: validateFullName(fullName) ?? undefined }));
+                }}
+                error={touched.fullName ? errors.fullName : undefined}
+                autoComplete="name"
               />
               <Field
                 id="email"
@@ -206,7 +236,17 @@ function SignUpPage() {
                 type="email"
                 placeholder="dev@gitfit.app"
                 value={email}
-                onChange={setEmail}
+                onChange={(v) => {
+                  setEmail(v);
+                  if (touched.email)
+                    setErrors((e) => ({ ...e, email: validateEmail(v) ?? undefined }));
+                }}
+                onBlur={() => {
+                  setTouched((t) => ({ ...t, email: true }));
+                  setErrors((e) => ({ ...e, email: validateEmail(email) ?? undefined }));
+                }}
+                error={touched.email ? errors.email : undefined}
+                autoComplete="email"
               />
               <Field
                 id="password"
@@ -215,7 +255,18 @@ function SignUpPage() {
                 type={showPassword ? "text" : "password"}
                 placeholder="••••••••"
                 value={password}
-                onChange={setPassword}
+                onChange={(v) => {
+                  setPassword(v);
+                  if (touched.password)
+                    setErrors((e) => ({ ...e, password: validatePassword(v) ?? undefined }));
+                }}
+                onBlur={() => {
+                  setTouched((t) => ({ ...t, password: true }));
+                  setErrors((e) => ({ ...e, password: validatePassword(password) ?? undefined }));
+                }}
+                error={touched.password ? errors.password : undefined}
+                autoComplete="new-password"
+                hint={!errors.password ? "At least 6 characters." : undefined}
                 trailing={
                   <button
                     type="button"
@@ -235,13 +286,23 @@ function SignUpPage() {
               <div className="pt-2">
                 <button
                   type="submit"
-                  disabled={loading}
-                  className="btn-3d flex w-full items-center justify-center gap-2 rounded-lg bg-primary py-4 font-display text-lg font-bold text-on-primary hover:bg-primary-container active:btn-3d-active disabled:opacity-70"
+                  disabled={loading || googleLoading}
+                  className="btn-3d flex w-full items-center justify-center gap-2 rounded-lg bg-primary py-4 font-display text-lg font-bold text-on-primary hover:bg-primary-container active:btn-3d-active disabled:cursor-not-allowed disabled:opacity-70"
                 >
-                  {loading ? "Creating…" : "Create Account"}
-                  <ArrowRight className="h-5 w-5" />
+                  {loading ? (
+                    <>
+                      <Loader2 className="h-5 w-5 animate-spin" />
+                      Creating account…
+                    </>
+                  ) : (
+                    <>
+                      Create Account
+                      <ArrowRight className="h-5 w-5" />
+                    </>
+                  )}
                 </button>
               </div>
+
 
 
 
