@@ -1,0 +1,193 @@
+import { useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { toast } from "sonner";
+import { AlertTriangle, CheckCircle2, Loader2, RefreshCw } from "lucide-react";
+import {
+  getCoderAccounts,
+  syncPlatform,
+  type AccountsRow,
+} from "@/lib/coding-sync.functions";
+
+const SURFACE =
+  "rounded-3xl border border-slate-200/70 bg-gradient-to-b from-white to-slate-50/60 ring-1 ring-slate-900/[0.03] shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_1px_2px_rgba(15,23,42,0.04),0_12px_28px_-18px_rgba(15,23,42,0.25)]";
+
+type Platform = "leetcode" | "codeforces" | "github";
+const PLATFORMS: { id: Platform; label: string }[] = [
+  { id: "leetcode", label: "LeetCode" },
+  { id: "codeforces", label: "Codeforces" },
+  { id: "github", label: "GitHub" },
+];
+
+type Props = { userId: string };
+
+export function SyncStatusPanel({ userId }: Props) {
+  const qc = useQueryClient();
+  const accountsFn = useServerFn(getCoderAccounts);
+  const syncFn = useServerFn(syncPlatform);
+
+  const accountsQuery = useQuery({
+    queryKey: ["coder", "accounts", userId],
+    queryFn: () => accountsFn() as Promise<AccountsRow>,
+  });
+
+  const [busy, setBusy] = useState<Platform | null>(null);
+
+  const retry = useMutation({
+    mutationFn: async (platform: Platform) => {
+      setBusy(platform);
+      return (await syncFn({ data: { platform } })) as {
+        ok: boolean;
+        error?: string;
+        platform: Platform;
+      };
+    },
+    onSuccess: (res, platform) => {
+      if (res.ok) {
+        toast.success(`${labelFor(platform)} synced`, {
+          id: `retry-${platform}`,
+          description: "Badge progress refreshed.",
+          icon: <CheckCircle2 className="h-4 w-4" />,
+        });
+      } else {
+        toast.error(`${labelFor(platform)} still failing`, {
+          id: `retry-${platform}`,
+          description: res.error ?? "Unknown error",
+          icon: <AlertTriangle className="h-4 w-4" />,
+        });
+      }
+      qc.invalidateQueries({ queryKey: ["coder"] });
+    },
+    onError: (err, platform) => {
+      toast.error(`${labelFor(platform)} retry failed`, {
+        id: `retry-${platform}`,
+        description: err instanceof Error ? err.message : String(err),
+        icon: <AlertTriangle className="h-4 w-4" />,
+      });
+    },
+    onSettled: () => setBusy(null),
+  });
+
+  const acc = accountsQuery.data;
+  if (accountsQuery.isLoading || !acc) return null;
+
+  const handleFor = (p: Platform) =>
+    p === "leetcode"
+      ? acc.leetcode_handle
+      : p === "codeforces"
+        ? acc.codeforces_handle
+        : acc.github_handle;
+
+  const rows = PLATFORMS.filter((p) => !!handleFor(p.id)).map((p) => {
+    const status = acc.last_sync_status?.[p.id];
+    const state: "ok" | "failed" | "pending" = !status
+      ? "pending"
+      : status.ok
+        ? "ok"
+        : "failed";
+    return { ...p, state, error: status?.error, handle: handleFor(p.id)! };
+  });
+
+  const failed = rows.filter((r) => r.state === "failed");
+
+  if (rows.length === 0) return null;
+
+  return (
+    <div
+      className={`${SURFACE} p-4`}
+      data-testid="sync-status-panel"
+      aria-live="polite"
+    >
+      <div className="mb-3 flex items-center justify-between">
+        <div>
+          <h4 className="font-display text-sm font-extrabold text-[#0b1220]">
+            Sync Status
+          </h4>
+          <p className="text-[11px] text-slate-500">
+            {failed.length > 0
+              ? `${failed.length} platform${failed.length === 1 ? "" : "s"} failing — retry to refresh badges.`
+              : "All linked platforms are up to date."}
+          </p>
+        </div>
+        {failed.length > 0 && (
+          <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-widest text-rose-700">
+            <AlertTriangle className="h-3 w-3" /> {failed.length} error
+          </span>
+        )}
+      </div>
+
+      <ul className="space-y-2">
+        {rows.map((r) => {
+          const isBusy = busy === r.id;
+          const tone =
+            r.state === "ok"
+              ? "border-emerald-200 bg-emerald-50/60"
+              : r.state === "failed"
+                ? "border-rose-200 bg-rose-50/60"
+                : "border-slate-200 bg-white";
+          const icon =
+            r.state === "ok" ? (
+              <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+            ) : r.state === "failed" ? (
+              <AlertTriangle className="h-4 w-4 text-rose-600" />
+            ) : (
+              <RefreshCw className="h-4 w-4 text-slate-500" />
+            );
+          const statusLabel =
+            r.state === "ok"
+              ? "Synced"
+              : r.state === "failed"
+                ? "Failed"
+                : "Never synced";
+          return (
+            <li
+              key={r.id}
+              className={`flex items-center gap-3 rounded-xl border p-3 ${tone}`}
+            >
+              <span className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-white ring-1 ring-slate-200">
+                {icon}
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2">
+                  <p className="truncate font-display text-sm font-bold text-[#0b1220]">
+                    {r.label}
+                  </p>
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                    {statusLabel}
+                  </span>
+                </div>
+                <p className="truncate text-[11px] text-slate-600" title={r.error ?? r.handle}>
+                  {r.state === "failed" && r.error
+                    ? r.error
+                    : `@${r.handle}`}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => retry.mutate(r.id)}
+                disabled={isBusy}
+                aria-label={`Retry ${r.label} sync`}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider transition ${
+                  r.state === "failed"
+                    ? "bg-[#0b1220] text-white shadow-[0_10px_24px_-14px_rgba(11,18,32,0.7)] hover:-translate-y-0.5"
+                    : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                } disabled:cursor-not-allowed disabled:opacity-60`}
+              >
+                {isBusy ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <RefreshCw className="h-3.5 w-3.5" />
+                )}
+                {isBusy ? "Syncing" : r.state === "failed" ? "Retry" : "Sync"}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+function labelFor(p: Platform): string {
+  return PLATFORMS.find((x) => x.id === p)?.label ?? p;
+}
