@@ -196,7 +196,7 @@ function EventDetailPage() {
           </p>
 
           <div className="mt-4 flex flex-wrap gap-1.5">
-            {event.tags.map((t) => (
+            {event.tags.map((t: string) => (
               <span
                 key={t}
                 className="rounded-full border border-slate-200/70 bg-slate-50 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-600"
@@ -249,7 +249,7 @@ function EventDetailPage() {
               title="Useful links"
             />
             <ul className="mt-3 divide-y divide-slate-100">
-              {event.links.map((l) => (
+              {event.links!.map((l: { label: string; url: string }) => (
                 <li key={l.url}>
                   <a
                     href={l.url}
