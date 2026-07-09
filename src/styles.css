@@ -63,8 +63,12 @@
     background-color: var(--color-surface);
     color: var(--color-on-surface);
     font-family: var(--font-body);
-    overflow: hidden;
   }
+}
+
+@utility auth-lock {
+  overflow: hidden;
+  height: 100dvh;
 }
 
 @utility btn-3d {
