@@ -215,17 +215,33 @@ function BadgesPage() {
   const heatmapFn = useServerFn(getHeatmap);
   const accountsFn = useServerFn(getCoderAccounts);
 
+  const retryPolicy = (failureCount: number, err: unknown) => {
+    const msg = (err as Error | null)?.message?.toLowerCase() ?? "";
+    // Don't waste retries on auth / permission failures
+    if (msg.includes("unauthorized") || msg.includes("forbidden") || msg.includes("401") || msg.includes("403")) {
+      return false;
+    }
+    return failureCount < 3;
+  };
+  const retryDelay = (attempt: number) => Math.min(1000 * 2 ** attempt, 8000);
+
   const statsQuery = useQuery({
     queryKey: ["coder", "stats", user.id],
     queryFn: () => statsFn() as Promise<PlatformStat[]>,
+    retry: retryPolicy,
+    retryDelay,
   });
   const heatmapQuery = useQuery({
     queryKey: ["coder", "heatmap", user.id],
     queryFn: () => heatmapFn() as Promise<HeatmapDay[]>,
+    retry: retryPolicy,
+    retryDelay,
   });
   const accountsQuery = useQuery({
     queryKey: ["coder", "accounts", user.id],
     queryFn: () => accountsFn() as Promise<AccountsRow>,
+    retry: retryPolicy,
+    retryDelay,
   });
 
   const stats = statsQuery.data ?? [];
@@ -566,7 +582,37 @@ function BadgesPage() {
 
       <main className="mx-auto w-full max-w-[1200px] space-y-4 px-5 pt-5">
         {hasError && (
-          <ErrorBanner message={errorMessage} onRetry={handleRetry} retrying={statsQuery.isFetching || heatmapQuery.isFetching || accountsQuery.isFetching} />
+          <ErrorBanner
+            sources={[
+              {
+                key: "stats",
+                label: "Platform stats",
+                error: (statsQuery.error as Error | null)?.message ?? null,
+                retrying: statsQuery.isFetching,
+                failureCount: statsQuery.failureCount,
+                onRetry: () => statsQuery.refetch(),
+              },
+              {
+                key: "heatmap",
+                label: "Activity heatmap",
+                error: (heatmapQuery.error as Error | null)?.message ?? null,
+                retrying: heatmapQuery.isFetching,
+                failureCount: heatmapQuery.failureCount,
+                onRetry: () => heatmapQuery.refetch(),
+              },
+              {
+                key: "accounts",
+                label: "Linked accounts",
+                error: (accountsQuery.error as Error | null)?.message ?? null,
+                retrying: accountsQuery.isFetching,
+                failureCount: accountsQuery.failureCount,
+                onRetry: () => accountsQuery.refetch(),
+              },
+            ]}
+            fallbackMessage={errorMessage}
+            onRetryAll={handleRetry}
+            retryingAll={statsQuery.isFetching || heatmapQuery.isFetching || accountsQuery.isFetching}
+          />
         )}
         {noAccountsLinked && (
           <NoAccountsBanner onLink={() => navigate({ to: "/profile" })} />
@@ -853,42 +899,99 @@ function MiniStat({
   );
 }
 
-function ErrorBanner({
-  message,
-  onRetry,
-  retrying,
-}: {
-  message: string;
-  onRetry: () => void;
+type ErrorSource = {
+  key: string;
+  label: string;
+  error: string | null;
   retrying: boolean;
+  failureCount: number;
+  onRetry: () => void | Promise<unknown>;
+};
+
+function ErrorBanner({
+  sources,
+  fallbackMessage,
+  onRetryAll,
+  retryingAll,
+}: {
+  sources: ErrorSource[];
+  fallbackMessage: string;
+  onRetryAll: () => void | Promise<unknown>;
+  retryingAll: boolean;
 }) {
+  const offline = typeof navigator !== "undefined" && !navigator.onLine;
+  const failed = sources.filter((s) => s.error);
+  const headline = offline
+    ? "You're offline"
+    : failed.length > 1
+      ? `${failed.length} data sources failed to load`
+      : "We couldn't load your trophy stats";
+  const subline = offline
+    ? "Reconnect to the internet and retry — your synced data is safe."
+    : failed.length === 1
+      ? (failed[0]?.error ?? fallbackMessage)
+      : "Retry each source below, or retry them all.";
+
   return (
     <div
       role="alert"
-      className="flex items-start gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-rose-900 shadow-[inset_0_1px_0_rgba(255,255,255,0.7)]"
+      className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-rose-900 shadow-[inset_0_1px_0_rgba(255,255,255,0.7)]"
     >
-      <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl bg-rose-100 text-rose-700">
-        <AlertTriangle className="h-5 w-5" />
-      </div>
-      <div className="min-w-0 flex-1">
-        <p className="font-display text-sm font-extrabold">We couldn't load your trophy stats</p>
-        <p className="mt-0.5 text-xs text-rose-800/80 break-words">{message}</p>
-        <div className="mt-3 flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={onRetry}
-            disabled={retrying}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-rose-900 px-3 py-1.5 text-[11px] font-bold uppercase tracking-widest text-white shadow-sm transition hover:bg-rose-950 disabled:opacity-60"
-          >
-            <RotateCw className={`h-3.5 w-3.5 ${retrying ? "animate-spin" : ""}`} />
-            {retrying ? "Retrying" : "Try again"}
-          </button>
-          <a
-            href="mailto:support@gitfit.app"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-rose-300 bg-white px-3 py-1.5 text-[11px] font-semibold uppercase tracking-widest text-rose-800 hover:bg-rose-50"
-          >
-            Contact support
-          </a>
+      <div className="flex items-start gap-3">
+        <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl bg-rose-100 text-rose-700">
+          <AlertTriangle className="h-5 w-5" />
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="font-display text-sm font-extrabold">{headline}</p>
+          <p className="mt-0.5 text-xs text-rose-800/80 break-words">{subline}</p>
+
+          {failed.length > 0 && (
+            <ul className="mt-3 space-y-1.5">
+              {failed.map((s) => (
+                <li
+                  key={s.key}
+                  className="flex items-center justify-between gap-2 rounded-lg border border-rose-200/70 bg-white/70 px-2.5 py-1.5"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate text-[11px] font-bold uppercase tracking-widest text-rose-900">
+                      {s.label}
+                    </p>
+                    <p className="truncate text-[11px] text-rose-800/70">
+                      {s.error}
+                      {s.failureCount > 1 ? ` · attempt ${s.failureCount}` : ""}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => s.onRetry()}
+                    disabled={s.retrying}
+                    className="inline-flex flex-shrink-0 items-center gap-1 rounded-md border border-rose-300 bg-white px-2 py-1 text-[10px] font-bold uppercase tracking-widest text-rose-800 hover:bg-rose-50 disabled:opacity-60"
+                  >
+                    <RotateCw className={`h-3 w-3 ${s.retrying ? "animate-spin" : ""}`} />
+                    {s.retrying ? "Retrying" : "Retry"}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => onRetryAll()}
+              disabled={retryingAll}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-rose-900 px-3 py-1.5 text-[11px] font-bold uppercase tracking-widest text-white shadow-sm transition hover:bg-rose-950 disabled:opacity-60"
+            >
+              <RotateCw className={`h-3.5 w-3.5 ${retryingAll ? "animate-spin" : ""}`} />
+              {retryingAll ? "Retrying all" : "Retry all"}
+            </button>
+            <a
+              href="mailto:support@gitfit.app"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-rose-300 bg-white px-3 py-1.5 text-[11px] font-semibold uppercase tracking-widest text-rose-800 hover:bg-rose-50"
+            >
+              Contact support
+            </a>
+          </div>
         </div>
       </div>
     </div>
