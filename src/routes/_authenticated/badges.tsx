@@ -74,6 +74,8 @@ type BadgeMetric = {
   unit: string;
 };
 
+export type BadgePlatform = "leetcode" | "codeforces" | "github" | "cross";
+
 type BadgeItem = {
   name: string;
   icon: LucideIcon;
@@ -86,6 +88,7 @@ type BadgeItem = {
   reward: string;
   category: string;
   metric?: BadgeMetric;
+  platforms?: BadgePlatform[];
 };
 
 const TONE: Record<
@@ -139,6 +142,16 @@ type TierSpec = {
   requires?: boolean;
 };
 
+function platformsFromSource(source: string): BadgePlatform[] {
+  const s = source.toLowerCase();
+  const out: BadgePlatform[] = [];
+  if (s.includes("leetcode")) out.push("leetcode");
+  if (s.includes("codeforces")) out.push("codeforces");
+  if (s.includes("github")) out.push("github");
+  if (out.length === 0) out.push("cross"); // e.g. "Daily activity"
+  return out;
+}
+
 function buildBadge(spec: TierSpec): BadgeItem {
   const gated = spec.requires === false;
   const last = spec.tiers[spec.tiers.length - 1];
@@ -166,6 +179,7 @@ function buildBadge(spec: TierSpec): BadgeItem {
     description: spec.description,
     reward: spec.reward,
     metric: spec.metric,
+    platforms: platformsFromSource(spec.metric.source),
     requirements: spec.tiers.map((t) => ({
       label: t.label,
       done: !gated && spec.value >= t.target,
@@ -435,6 +449,19 @@ function BadgesPage() {
     [badges],
   );
 
+  const [platformFilter, setPlatformFilter] = useState<BadgePlatform | "all">("all");
+  const [sortOrder, setSortOrder] = useState<"desc" | "asc">("desc");
+
+  const displayedBadges = useMemo(() => {
+    const filtered =
+      platformFilter === "all"
+        ? badges
+        : badges.filter((b) => b.platforms?.includes(platformFilter));
+    return [...filtered].sort((a, b) =>
+      sortOrder === "desc" ? b.progress - a.progress : a.progress - b.progress,
+    );
+  }, [badges, platformFilter, sortOrder]);
+
   const [selected, setSelected] = useState<BadgeItem | null>(null);
   useEffect(() => {
     if (!selected) return;
@@ -565,15 +592,62 @@ function BadgesPage() {
         <section>
           <div className="mb-3 flex items-center justify-between">
             <h3 className="font-display text-lg font-extrabold text-[#0b1220]">Your Collection</h3>
-            <button className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-slate-600 transition hover:text-[#0b1220]">
-              Filters <Filter className="h-3.5 w-3.5" />
+            <button
+              type="button"
+              onClick={() =>
+                setSortOrder((v) => (v === "desc" ? "asc" : "desc"))
+              }
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-slate-700 shadow-sm transition hover:bg-slate-50"
+              aria-label={`Sort by unlock ${sortOrder === "desc" ? "descending" : "ascending"}`}
+            >
+              {sortOrder === "desc" ? "Most unlocked" : "Least unlocked"}
+              <Filter className="h-3.5 w-3.5" />
             </button>
           </div>
+
+          <div className="mb-3 flex flex-wrap gap-2" role="tablist" aria-label="Filter badges by platform">
+            {([
+              { id: "all", label: "All" },
+              { id: "leetcode", label: "LeetCode" },
+              { id: "codeforces", label: "Codeforces" },
+              { id: "github", label: "GitHub" },
+            ] as { id: BadgePlatform | "all"; label: string }[]).map((chip) => {
+              const active = platformFilter === chip.id;
+              const count =
+                chip.id === "all"
+                  ? badges.length
+                  : badges.filter((b) => b.platforms?.includes(chip.id as BadgePlatform)).length;
+              return (
+                <button
+                  key={chip.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setPlatformFilter(chip.id)}
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-semibold transition ${
+                    active
+                      ? "bg-[#0b1220] text-white shadow-[0_10px_24px_-14px_rgba(11,18,32,0.7)]"
+                      : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                  }`}
+                >
+                  {chip.label}
+                  <span
+                    className={`rounded-full px-1.5 py-0.5 text-[10px] tabular-nums ${
+                      active ? "bg-white/15 text-white" : "bg-slate-100 text-slate-600"
+                    }`}
+                  >
+                    {count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
           <BadgesCollection
-            badges={badges}
+            badges={displayedBadges}
             loading={loading}
             skeletonCount={6}
-            onOpen={(b) => setSelected(b)}
+            onOpen={(b) => setSelected(b as BadgeItem)}
           />
 
         </section>

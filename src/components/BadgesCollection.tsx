@@ -12,6 +12,8 @@ export type BadgeMetric = {
   unit: string;
 };
 
+export type BadgePlatform = "leetcode" | "codeforces" | "github" | "cross";
+
 export type BadgeItem = {
   name: string;
   icon: LucideIcon;
@@ -24,6 +26,7 @@ export type BadgeItem = {
   reward: string;
   category: string;
   metric?: BadgeMetric;
+  platforms?: BadgePlatform[];
 };
 
 const TONE: Record<BadgeTone, { tile: string; bar: string; accent: string }> = {
