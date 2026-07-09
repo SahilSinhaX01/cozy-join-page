@@ -40,7 +40,12 @@ export function BottomNav({ active }: { active: BottomNavActive }) {
           label="Badges"
           active={active === "badges"}
         />
-        <BottomTab icon={<User className="h-5 w-5" />} label="Profile" active={active === "profile"} />
+        <BottomTab
+          to="/profile"
+          icon={<User className="h-5 w-5" />}
+          label="Profile"
+          active={active === "profile"}
+        />
       </div>
     </nav>
   );
