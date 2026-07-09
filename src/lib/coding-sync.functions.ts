@@ -198,6 +198,129 @@ export const syncAllPlatforms = createServerFn({ method: "POST" })
     return { ok: true, status };
   });
 
+const platformEnum = z.enum(["leetcode", "codeforces", "github"]);
+
+export const syncPlatform = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => z.object({ platform: platformEnum }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    const { platform } = data;
+
+    const { data: acc } = await supabase
+      .from("coder_accounts")
+      .select("leetcode_handle, codeforces_handle, github_handle, last_sync_status")
+      .eq("user_id", userId)
+      .maybeSingle();
+    if (!acc) return { ok: false, error: "No linked accounts. Link at least one handle first." };
+
+    const handle =
+      platform === "leetcode" ? acc.leetcode_handle : platform === "codeforces" ? acc.codeforces_handle : acc.github_handle;
+    if (!handle) return { ok: false, error: `No ${platform} handle linked.` };
+
+    const [{ fetchLeetCode }, { fetchCodeforces }, { fetchGitHub }] = await Promise.all([
+      import("./platforms/leetcode.server"),
+      import("./platforms/codeforces.server"),
+      import("./platforms/github.server"),
+    ]);
+    const fetcher = platform === "leetcode" ? fetchLeetCode : platform === "codeforces" ? fetchCodeforces : fetchGitHub;
+
+    const startedAt = new Date().toISOString();
+    const t0 = Date.now();
+    let result: import("./platforms/leetcode.server").PlatformFetchResult;
+    try {
+      result = await fetcher(handle);
+    } catch (e) {
+      result = { ok: false, error: e instanceof Error ? e.message : String(e) };
+    }
+    const durationMs = Date.now() - t0;
+
+    await supabase.from("sync_runs").insert({
+      user_id: userId,
+      platform,
+      handle,
+      ok: result.ok,
+      duration_ms: durationMs,
+      error: result.ok ? null : (result.error ?? "Unknown error"),
+      started_at: startedAt,
+    });
+
+    if (result.ok && result.stats) {
+      await supabase.from("platform_stats").upsert(
+        {
+          user_id: userId,
+          platform,
+          handle,
+          total_solved: result.stats.total_solved,
+          easy_solved: result.stats.easy_solved,
+          medium_solved: result.stats.medium_solved,
+          hard_solved: result.stats.hard_solved,
+          rating: result.stats.rating,
+          max_rating: result.stats.max_rating,
+          rank: result.stats.rank,
+          contests_count: result.stats.contests_count,
+          extra: result.stats.extra as never,
+          synced_at: new Date().toISOString(),
+        },
+        { onConflict: "user_id,platform" },
+      );
+
+      if (result.submissions?.length) {
+        const rows = result.submissions.map((s) => ({ user_id: userId, platform, ...s }));
+        await supabase.from("submissions").upsert(rows, { onConflict: "user_id,platform,external_id" });
+      }
+      if (result.contests?.length) {
+        const rows = result.contests.map((c) => ({ user_id: userId, platform, ...c }));
+        await supabase.from("contests").upsert(rows, { onConflict: "user_id,platform,external_id" });
+      }
+      if (result.daily?.length) {
+        // Read existing rows so we can preserve counts from other platforms
+        const days = result.daily.filter((d) => d.count).map((d) => d.day);
+        const existingMap = new Map<string, { leetcode_count: number; codeforces_count: number; github_count: number }>();
+        if (days.length) {
+          const { data: existing } = await supabase
+            .from("daily_activity")
+            .select("day, leetcode_count, codeforces_count, github_count")
+            .eq("user_id", userId)
+            .in("day", days);
+          for (const row of existing ?? []) {
+            existingMap.set(row.day, {
+              leetcode_count: row.leetcode_count ?? 0,
+              codeforces_count: row.codeforces_count ?? 0,
+              github_count: row.github_count ?? 0,
+            });
+          }
+        }
+        const rows = result.daily
+          .filter((d) => d.count)
+          .map(({ day, count }) => {
+            const cur = existingMap.get(day) ?? { leetcode_count: 0, codeforces_count: 0, github_count: 0 };
+            return {
+              user_id: userId,
+              day,
+              leetcode_count: platform === "leetcode" ? count : cur.leetcode_count,
+              codeforces_count: platform === "codeforces" ? count : cur.codeforces_count,
+              github_count: platform === "github" ? count : cur.github_count,
+            };
+          });
+        for (let i = 0; i < rows.length; i += 500) {
+          await supabase.from("daily_activity").upsert(rows.slice(i, i + 500), { onConflict: "user_id,day" });
+        }
+      }
+    }
+
+    // Merge status
+    const prev = (acc.last_sync_status ?? {}) as Record<string, { ok: boolean; error?: string }>;
+    const merged = { ...prev, [platform]: { ok: result.ok, error: result.error } };
+    await supabase
+      .from("coder_accounts")
+      .update({ last_sync_status: merged })
+      .eq("user_id", userId);
+
+    return { ok: result.ok, error: result.error, platform };
+  });
+
+
 export const getPlatformStats = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
