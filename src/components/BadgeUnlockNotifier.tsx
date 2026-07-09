@@ -9,6 +9,10 @@ import {
   computeBadgeDefs,
   unlockedBadgeNames,
 } from "@/lib/badges";
+import {
+  recordBadgeEarned,
+  recordSnapshotDiff,
+} from "@/lib/badge-timeline";
 
 const STORAGE_PREFIX = "gitfit:badges:unlocked:";
 
@@ -40,10 +44,9 @@ export function BadgeUnlockNotifier({ userId }: Props) {
     if (!statsQuery.data && !heatmapQuery.data) return;
 
     const key = `${STORAGE_PREFIX}${userId}`;
-    const defs = computeBadgeDefs(
-      statsQuery.data ?? [],
-      heatmapQuery.data ?? [],
-    );
+    const stats = statsQuery.data ?? [];
+    const heatmap = heatmapQuery.data ?? [];
+    const defs = computeBadgeDefs(stats, heatmap);
     const current = unlockedBadgeNames(defs);
 
     let previous: string[] = [];
@@ -55,9 +58,10 @@ export function BadgeUnlockNotifier({ userId }: Props) {
     }
     const hadBaseline = localStorage.getItem(key) !== null;
 
+    // Always keep the stat-diff timeline warm. First call seeds silently.
+    recordSnapshotDiff(userId, stats, heatmap);
+
     if (!hadBaseline || !baselineLoaded.current) {
-      // First encounter: seed baseline silently unless this is a genuine
-      // change after we've already seeded during this session.
       if (!hadBaseline) {
         try {
           localStorage.setItem(key, JSON.stringify(current));
@@ -73,6 +77,8 @@ export function BadgeUnlockNotifier({ userId }: Props) {
     const prevSet = new Set(previous);
     const newlyUnlocked = current.filter((n) => !prevSet.has(n));
     if (newlyUnlocked.length === 0) return;
+
+    recordBadgeEarned(userId, newlyUnlocked);
 
     for (const name of newlyUnlocked) {
       toast.success(`Badge unlocked: ${name}`, {
