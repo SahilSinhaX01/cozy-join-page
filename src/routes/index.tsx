@@ -136,8 +136,8 @@ function SignUpPage() {
             </p>
 
             <div className="mt-6 grid grid-cols-2 gap-3">
-              <SocialButton icon={<Github className="h-5 w-5" />} label="GitHub" />
-              <SocialButton icon={<GoogleIcon />} label="Google" />
+              <SocialButton icon={<Github className="h-5 w-5" />} label="GitHub" onClick={() => toast.info("GitHub sign-in is coming soon.")} />
+              <SocialButton icon={<GoogleIcon />} label="Google" onClick={handleGoogle} />
             </div>
 
             <div className="my-6 flex items-center gap-3">
@@ -148,16 +148,15 @@ function SignUpPage() {
               <div className="h-px flex-grow bg-outline-variant/60" />
             </div>
 
-            <form
-              className="space-y-4"
-              onSubmit={(e) => e.preventDefault()}
-            >
+            <form className="space-y-4" onSubmit={handleSignUp}>
               <Field
                 id="full_name"
                 label="Full Name"
                 icon={<User className="h-5 w-5" />}
                 type="text"
                 placeholder="Linus Torvalds"
+                value={fullName}
+                onChange={setFullName}
               />
               <Field
                 id="email"
@@ -165,6 +164,8 @@ function SignUpPage() {
                 icon={<Mail className="h-5 w-5" />}
                 type="email"
                 placeholder="dev@gitfit.app"
+                value={email}
+                onChange={setEmail}
               />
               <Field
                 id="password"
@@ -172,6 +173,8 @@ function SignUpPage() {
                 icon={<Lock className="h-5 w-5" />}
                 type={showPassword ? "text" : "password"}
                 placeholder="••••••••"
+                value={password}
+                onChange={setPassword}
                 trailing={
                   <button
                     type="button"
@@ -191,12 +194,15 @@ function SignUpPage() {
               <div className="pt-2">
                 <button
                   type="submit"
-                  className="btn-3d flex w-full items-center justify-center gap-2 rounded-lg bg-primary py-4 font-display text-lg font-bold text-on-primary hover:bg-primary-container active:btn-3d-active"
+                  disabled={loading}
+                  className="btn-3d flex w-full items-center justify-center gap-2 rounded-lg bg-primary py-4 font-display text-lg font-bold text-on-primary hover:bg-primary-container active:btn-3d-active disabled:opacity-70"
                 >
-                  Create Account
+                  {loading ? "Creating…" : "Create Account"}
                   <ArrowRight className="h-5 w-5" />
                 </button>
               </div>
+
+
 
               <p className="px-4 text-center text-xs text-outline">
                 By signing up, you agree to our{" "}
