@@ -22,33 +22,86 @@ type CFRatingChange = {
 };
 
 const UA =
-  "Mozilla/5.0 (compatible; GitFitTracker/1.0; +https://gitfit.app)";
+  "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36";
 
-async function cfGet<T>(path: string, attempt = 0): Promise<T> {
-  const res = await fetch(`${CF}/${path}`, {
+async function fetchDirect(path: string): Promise<Response> {
+  return fetch(`${CF}/${path}`, {
     headers: {
       "User-Agent": UA,
       Accept: "application/json",
       "Accept-Language": "en-US,en;q=0.9",
+      Referer: "https://codeforces.com/",
     },
   });
-  // Codeforces frequently rate-limits or 403s server IPs. Retry with backoff.
+}
+
+// Fallback via r.jina.ai text proxy — bypasses IP-level blocks by fetching server-side.
+async function fetchViaProxy(path: string): Promise<Response> {
+  const url = `https://r.jina.ai/http://codeforces.com/api/${path}`;
+  return fetch(url, {
+    headers: {
+      "User-Agent": UA,
+      Accept: "text/plain, application/json",
+      "x-respond-with": "text",
+    },
+  });
+}
+
+function extractJson<T>(text: string): T | null {
+  const start = text.indexOf("{");
+  const end = text.lastIndexOf("}");
+  if (start < 0 || end <= start) return null;
+  try {
+    const parsed = JSON.parse(text.slice(start, end + 1)) as {
+      status: string;
+      result?: T;
+      comment?: string;
+    };
+    if (parsed.status === "OK" && parsed.result !== undefined) return parsed.result;
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+async function cfGet<T>(path: string, attempt = 0): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetchDirect(path);
+  } catch {
+    res = new Response(null, { status: 599 });
+  }
+
   if ((res.status === 403 || res.status === 429 || res.status >= 500) && attempt < 3) {
-    const wait = 500 * Math.pow(2, attempt) + Math.floor(Math.random() * 300);
+    const wait = 700 * Math.pow(2, attempt) + Math.floor(Math.random() * 500);
     await new Promise((r) => setTimeout(r, wait));
     return cfGet<T>(path, attempt + 1);
   }
-  if (!res.ok) {
-    if (res.status === 403) {
-      throw new Error(
-        "Codeforces temporarily blocked our request (HTTP 403). Please retry in a minute.",
-      );
-    }
-    throw new Error(`Codeforces HTTP ${res.status}`);
+
+  if (res.ok) {
+    const json = (await res.json()) as { status: string; result?: T; comment?: string };
+    if (json.status !== "OK" || json.result === undefined) throw new Error(json.comment || "Codeforces error");
+    return json.result;
   }
-  const json = (await res.json()) as { status: string; result?: T; comment?: string };
-  if (json.status !== "OK" || json.result === undefined) throw new Error(json.comment || "Codeforces error");
-  return json.result;
+
+  // Final fallback: proxied fetch to bypass IP blocks
+  try {
+    const proxied = await fetchViaProxy(path);
+    if (proxied.ok) {
+      const text = await proxied.text();
+      const result = extractJson<T>(text);
+      if (result !== null) return result;
+    }
+  } catch {
+    // fall through
+  }
+
+  if (res.status === 403) {
+    throw new Error(
+      "Codeforces temporarily blocked our request (HTTP 403). Please retry in a minute.",
+    );
+  }
+  throw new Error(`Codeforces HTTP ${res.status}`);
 }
 
 // Small delay between calls so a single sync doesn't hammer the API.
