@@ -118,12 +118,103 @@ function BadgesPage() {
       forceEmpty
         ? []
         : [
-            { name: "Array Master", icon: Grid3x3, tone: "indigo", progress: 100, status: "Completed" },
-            { name: "Recursion Pro", icon: RotateCw, tone: "locked", progress: 15, status: "Progress · 15%" },
-            { name: "7-Day Warrior", icon: Flame, tone: "orange", progress: 66, status: "2 / 3 Battles" },
-            { name: "Contest Winner", icon: Trophy, tone: "locked", progress: 0, status: "Locked", locked: true },
-            { name: "Bug Squasher", icon: Bug, tone: "emerald", progress: 33, status: "1 / 3 Fixed" },
-            { name: "Night Owl", icon: Moon, tone: "slate", progress: 80, status: "4 / 5 Nights" },
+            {
+              name: "Array Master",
+              icon: Grid3x3,
+              tone: "indigo",
+              progress: 100,
+              status: "Completed",
+              category: "Data Structures",
+              description:
+                "Awarded for demonstrating fluency across the full array toolkit — from two pointers to sliding windows.",
+              reward: "+250 XP · Indigo profile ring",
+              requirements: [
+                { label: "Solve 50 array problems", done: true },
+                { label: "Complete 10 medium-tier arrays", done: true },
+                { label: "Finish 3 hard-tier arrays", done: true },
+              ],
+            },
+            {
+              name: "Recursion Pro",
+              icon: RotateCw,
+              tone: "locked",
+              progress: 15,
+              status: "Progress · 15%",
+              category: "Algorithms",
+              description:
+                "Master recursive thinking by solving classic divide-and-conquer and backtracking problems.",
+              reward: "+300 XP · Recursion badge",
+              requirements: [
+                { label: "Solve 20 recursion problems", done: false },
+                { label: "Complete 5 backtracking challenges", done: false },
+                { label: "Beat the ‘N-Queens’ trial", done: false },
+              ],
+            },
+            {
+              name: "7-Day Warrior",
+              icon: Flame,
+              tone: "orange",
+              progress: 66,
+              status: "2 / 3 Battles",
+              category: "Consistency",
+              description:
+                "Log a commit every day for a full week. Momentum is the compound interest of learning.",
+              reward: "+150 XP · Streak protection (1 day)",
+              requirements: [
+                { label: "Commit 7 days in a row", done: true },
+                { label: "Solve 1 problem daily", done: true },
+                { label: "Zero missed days this cycle", done: false },
+              ],
+            },
+            {
+              name: "Contest Winner",
+              icon: Trophy,
+              tone: "locked",
+              progress: 0,
+              status: "Locked",
+              locked: true,
+              category: "Competitive",
+              description:
+                "Place in the top 100 of a weekly contest. Reserved for elite tacticians only.",
+              reward: "+500 XP · Golden trophy frame",
+              requirements: [
+                { label: "Register for a weekly contest", done: false },
+                { label: "Submit 4 correct solutions", done: false },
+                { label: "Finish in the top 100", done: false },
+              ],
+            },
+            {
+              name: "Bug Squasher",
+              icon: Bug,
+              tone: "emerald",
+              progress: 33,
+              status: "1 / 3 Fixed",
+              category: "Debugging",
+              description:
+                "Fix failing test cases across three different problem categories to prove your debugging chops.",
+              reward: "+180 XP · Emerald tag",
+              requirements: [
+                { label: "Fix a failing array problem", done: true },
+                { label: "Fix a failing graph problem", done: false },
+                { label: "Fix a failing DP problem", done: false },
+              ],
+            },
+            {
+              name: "Night Owl",
+              icon: Moon,
+              tone: "slate",
+              progress: 80,
+              status: "4 / 5 Nights",
+              category: "Consistency",
+              description:
+                "Commit code between midnight and 4am on five separate nights. For the nocturnal builders.",
+              reward: "+120 XP · Night Owl avatar frame",
+              requirements: [
+                { label: "Commit after midnight (5 nights)", done: true },
+                { label: "Ship one PR after 2am", done: true },
+                { label: "Complete a challenge before dawn", done: false },
+              ],
+            },
           ],
     [forceEmpty],
   );
