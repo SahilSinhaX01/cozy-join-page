@@ -334,10 +334,24 @@ function BadgeCard({ badge }: { badge: BadgeItem }) {
   const t = TONE[badge.tone];
   const Icon = badge.icon;
   const done = badge.progress >= 100;
+  const label = badge.locked
+    ? `${badge.name} — locked`
+    : `${badge.name} — ${done ? "completed" : badge.status}`;
   return (
-    <article className={`${SURFACE} p-4`}>
+    <button
+      type="button"
+      aria-label={label}
+      className={`group ${SURFACE} p-4 text-left transition duration-200 ease-out
+        hover:-translate-y-0.5 hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_1px_2px_rgba(15,23,42,0.05),0_18px_36px_-18px_rgba(15,23,42,0.35)]
+        active:translate-y-0 active:scale-[0.98] active:duration-75
+        focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[#fafaf9]
+        motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100`}
+    >
       <div className="flex items-center justify-center">
-        <div className={`relative flex h-20 w-20 items-center justify-center rounded-3xl ${t.tile}`}>
+        <div
+          className={`relative flex h-20 w-20 items-center justify-center rounded-3xl transition duration-200 ease-out
+            group-hover:scale-[1.04] group-active:scale-100 motion-reduce:group-hover:scale-100 ${t.tile}`}
+        >
           {badge.locked ? (
             <Lock className="h-8 w-8" />
           ) : (
@@ -360,7 +374,10 @@ function BadgeCard({ badge }: { badge: BadgeItem }) {
           {badge.name}
         </h4>
         <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
-          <div className={`h-full rounded-full ${t.bar}`} style={{ width: `${badge.progress}%` }} />
+          <div
+            className={`h-full rounded-full ${t.bar} transition-[width] duration-500 ease-out`}
+            style={{ width: `${badge.progress}%` }}
+          />
         </div>
         <p
           className={`mt-2 text-[10px] font-semibold uppercase tracking-widest ${
@@ -370,6 +387,48 @@ function BadgeCard({ badge }: { badge: BadgeItem }) {
           {done ? "Completed" : badge.status}
         </p>
       </div>
-    </article>
+    </button>
   );
 }
+
+function BadgeSkeleton() {
+  return (
+    <div
+      className={`${SURFACE} p-4`}
+      role="status"
+      aria-label="Loading badge"
+    >
+      <div className="flex items-center justify-center">
+        <div className="h-20 w-20 animate-pulse rounded-3xl bg-gradient-to-br from-slate-200 to-slate-100" />
+      </div>
+      <div className="mt-5 space-y-3">
+        <div className="mx-auto h-3 w-2/3 animate-pulse rounded-full bg-slate-200" />
+        <div className="h-1.5 w-full animate-pulse rounded-full bg-slate-100" />
+        <div className="mx-auto h-2 w-1/3 animate-pulse rounded-full bg-slate-100" />
+      </div>
+    </div>
+  );
+}
+
+function BadgeEmpty() {
+  return (
+    <div className={`${SURFACE} mt-3 flex flex-col items-center px-6 py-10 text-center`}>
+      <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-700">
+        <Inbox className="h-6 w-6" />
+      </div>
+      <h4 className="mt-4 font-display text-base font-extrabold tracking-tight text-[#0b1220]">
+        No badges yet
+      </h4>
+      <p className="mt-1 max-w-[260px] text-xs text-slate-600">
+        Complete your first quest to start unlocking trophies for your collection.
+      </p>
+      <button
+        type="button"
+        className="mt-5 rounded-xl bg-[#0b1220] px-4 py-2 text-[11px] font-bold uppercase tracking-widest text-white shadow-[0_10px_24px_-14px_rgba(11,18,32,0.7),inset_0_1px_0_rgba(255,255,255,0.12)] transition hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98]"
+      >
+        Browse Quests
+      </button>
+    </div>
+  );
+}
+
