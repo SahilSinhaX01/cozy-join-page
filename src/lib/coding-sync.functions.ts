@@ -310,8 +310,8 @@ export const syncPlatform = createServerFn({ method: "POST" })
     }
 
     // Merge status
-    const prev = (acc.last_sync_status ?? {}) as Record<string, { ok: boolean; error?: string }>;
-    const merged = { ...prev, [platform]: { ok: result.ok, error: result.error } };
+    const prev = (acc.last_sync_status ?? {}) as Record<string, { ok: boolean; error?: string; at?: string }>;
+    const merged = { ...prev, [platform]: { ok: result.ok, error: result.error, at: new Date().toISOString() } };
     await supabase
       .from("coder_accounts")
       .update({ last_sync_status: merged })
