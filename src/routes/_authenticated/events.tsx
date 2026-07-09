@@ -18,6 +18,8 @@ import {
 } from "lucide-react";
 import { BottomNav } from "@/components/BottomNav";
 import { DevpostHackathons } from "@/components/DevpostHackathons";
+import { UnstopOpportunities } from "@/components/UnstopOpportunities";
+import { PlatformsGrid } from "@/components/PlatformsGrid";
 import { EVENTS, type CodingEvent, type EventCategory } from "@/lib/events-data";
 import { listFavorites, subscribeFavorites } from "@/lib/event-favorites";
 import { FavoriteToggleButton } from "@/components/EventFavoriteControls";
@@ -293,6 +295,10 @@ function EventsPage() {
         </section>
 
         <DevpostHackathons search={q} />
+
+        <UnstopOpportunities search={q} />
+
+        <PlatformsGrid />
 
         {savedEvents.length > 0 && (
           <section className="space-y-3">
