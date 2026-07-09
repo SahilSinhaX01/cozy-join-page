@@ -28,6 +28,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { BottomNav } from "@/components/BottomNav";
 import { SyncHistory } from "@/components/SyncHistory";
+import gitfitLogo from "@/assets/gitfit-logo.png";
 import { EditProfileModal, type ProfileValues } from "@/components/EditProfileModal";
 import { LinkAccountsModal } from "@/components/LinkAccountsModal";
 import {
@@ -209,12 +210,15 @@ function Profile() {
       <nav className="shrink-0 border-b border-slate-200 bg-white/85 backdrop-blur-xl">
         <div className="mx-auto flex w-full max-w-[1200px] items-center justify-between px-5 py-3">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-2xl border border-slate-200 bg-slate-900 text-white">
-              {avatarUrl ? (
-                <img src={avatarUrl} alt="Your avatar" className="h-full w-full object-cover" />
-              ) : (
-                <CircleUser className="h-6 w-6" />
-              )}
+            <div className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-2xl border border-slate-200 bg-[#0b1220] shadow-sm">
+              <img
+                src={gitfitLogo}
+                alt="GitFit logo"
+                width={512}
+                height={512}
+                loading="lazy"
+                className="h-full w-full object-cover"
+              />
             </div>
             <div className="flex flex-col leading-tight">
               <h1 className="font-display text-xl font-black tracking-tight text-[#0b1220]">GitFit</h1>
