@@ -194,27 +194,10 @@ function GoalsPage() {
         </section>
 
         {/* Daily Quests */}
-        <section className="rounded-3xl border border-slate-200/70 bg-gradient-to-b from-white to-slate-50/60 p-5 ring-1 ring-slate-900/[0.03] shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_1px_2px_rgba(15,23,42,0.04),0_12px_28px_-18px_rgba(15,23,42,0.25)]">
-          <div className="flex items-center justify-between">
-            <div>
-              <span className="text-[10px] font-semibold uppercase tracking-[0.25em] text-indigo-700">
-                Rituals
-              </span>
-              <h3 className="mt-1 font-display text-lg font-extrabold text-[#0b1220]">
-                Daily Quests
-              </h3>
-            </div>
-            <button className="inline-flex items-center gap-1 rounded-xl border border-slate-200/70 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-xs transition hover:text-[#0b1220]">
-              Refresh <RefreshCw className="h-3.5 w-3.5" />
-            </button>
-          </div>
+        <DailyQuests
+          onCountChange={(completed, total) => setQuestCounts({ completed, total })}
+        />
 
-          <ul className="mt-4 space-y-3">
-            {QUESTS.map((q) => (
-              <QuestRow key={q.id} quest={q} />
-            ))}
-          </ul>
-        </section>
 
         {/* Consistency Heatmap */}
         <section className="relative overflow-hidden rounded-[2rem] border border-white/80 bg-gradient-to-br from-white to-[#f6f7fb] shadow-[0_22px_60px_-24px_rgba(11,18,32,0.18),inset_0_1px_0_rgba(255,255,255,0.9)]">
