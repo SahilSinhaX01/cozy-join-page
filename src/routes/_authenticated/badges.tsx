@@ -1,8 +1,9 @@
 import { createFileRoute, useNavigate, useSearch } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Bolt,
+  CheckCircle2,
   Filter,
   Flame,
   Grid3x3,
@@ -13,8 +14,10 @@ import {
   RotateCw,
   Sparkles,
   Star,
+  Target,
   Trophy,
   User,
+  X,
   Bug,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -45,6 +48,10 @@ type BadgeItem = {
   progress: number;
   status: string;
   locked?: boolean;
+  description: string;
+  requirements: { label: string; done: boolean }[];
+  reward: string;
+  category: string;
 };
 
 const TONE: Record<
@@ -111,15 +118,119 @@ function BadgesPage() {
       forceEmpty
         ? []
         : [
-            { name: "Array Master", icon: Grid3x3, tone: "indigo", progress: 100, status: "Completed" },
-            { name: "Recursion Pro", icon: RotateCw, tone: "locked", progress: 15, status: "Progress · 15%" },
-            { name: "7-Day Warrior", icon: Flame, tone: "orange", progress: 66, status: "2 / 3 Battles" },
-            { name: "Contest Winner", icon: Trophy, tone: "locked", progress: 0, status: "Locked", locked: true },
-            { name: "Bug Squasher", icon: Bug, tone: "emerald", progress: 33, status: "1 / 3 Fixed" },
-            { name: "Night Owl", icon: Moon, tone: "slate", progress: 80, status: "4 / 5 Nights" },
+            {
+              name: "Array Master",
+              icon: Grid3x3,
+              tone: "indigo",
+              progress: 100,
+              status: "Completed",
+              category: "Data Structures",
+              description:
+                "Awarded for demonstrating fluency across the full array toolkit — from two pointers to sliding windows.",
+              reward: "+250 XP · Indigo profile ring",
+              requirements: [
+                { label: "Solve 50 array problems", done: true },
+                { label: "Complete 10 medium-tier arrays", done: true },
+                { label: "Finish 3 hard-tier arrays", done: true },
+              ],
+            },
+            {
+              name: "Recursion Pro",
+              icon: RotateCw,
+              tone: "locked",
+              progress: 15,
+              status: "Progress · 15%",
+              category: "Algorithms",
+              description:
+                "Master recursive thinking by solving classic divide-and-conquer and backtracking problems.",
+              reward: "+300 XP · Recursion badge",
+              requirements: [
+                { label: "Solve 20 recursion problems", done: false },
+                { label: "Complete 5 backtracking challenges", done: false },
+                { label: "Beat the ‘N-Queens’ trial", done: false },
+              ],
+            },
+            {
+              name: "7-Day Warrior",
+              icon: Flame,
+              tone: "orange",
+              progress: 66,
+              status: "2 / 3 Battles",
+              category: "Consistency",
+              description:
+                "Log a commit every day for a full week. Momentum is the compound interest of learning.",
+              reward: "+150 XP · Streak protection (1 day)",
+              requirements: [
+                { label: "Commit 7 days in a row", done: true },
+                { label: "Solve 1 problem daily", done: true },
+                { label: "Zero missed days this cycle", done: false },
+              ],
+            },
+            {
+              name: "Contest Winner",
+              icon: Trophy,
+              tone: "locked",
+              progress: 0,
+              status: "Locked",
+              locked: true,
+              category: "Competitive",
+              description:
+                "Place in the top 100 of a weekly contest. Reserved for elite tacticians only.",
+              reward: "+500 XP · Golden trophy frame",
+              requirements: [
+                { label: "Register for a weekly contest", done: false },
+                { label: "Submit 4 correct solutions", done: false },
+                { label: "Finish in the top 100", done: false },
+              ],
+            },
+            {
+              name: "Bug Squasher",
+              icon: Bug,
+              tone: "emerald",
+              progress: 33,
+              status: "1 / 3 Fixed",
+              category: "Debugging",
+              description:
+                "Fix failing test cases across three different problem categories to prove your debugging chops.",
+              reward: "+180 XP · Emerald tag",
+              requirements: [
+                { label: "Fix a failing array problem", done: true },
+                { label: "Fix a failing graph problem", done: false },
+                { label: "Fix a failing DP problem", done: false },
+              ],
+            },
+            {
+              name: "Night Owl",
+              icon: Moon,
+              tone: "slate",
+              progress: 80,
+              status: "4 / 5 Nights",
+              category: "Consistency",
+              description:
+                "Commit code between midnight and 4am on five separate nights. For the nocturnal builders.",
+              reward: "+120 XP · Night Owl avatar frame",
+              requirements: [
+                { label: "Commit after midnight (5 nights)", done: true },
+                { label: "Ship one PR after 2am", done: true },
+                { label: "Complete a challenge before dawn", done: false },
+              ],
+            },
           ],
     [forceEmpty],
   );
+
+  const [selected, setSelected] = useState<BadgeItem | null>(null);
+  useEffect(() => {
+    if (!selected) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setSelected(null);
+    window.addEventListener("keydown", onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prev;
+    };
+  }, [selected]);
 
   return (
     <div className="min-h-dvh bg-[#fafaf9] pb-32 font-body text-[#0b1220]">
@@ -248,7 +359,9 @@ function BadgesPage() {
           >
             {loading
               ? Array.from({ length: 6 }).map((_, i) => <BadgeSkeleton key={i} />)
-              : badges.map((b) => <BadgeCard key={b.name} badge={b} />)}
+              : badges.map((b) => (
+                  <BadgeCard key={b.name} badge={b} onOpen={() => setSelected(b)} />
+                ))}
           </div>
           {!loading && badges.length === 0 && <BadgeEmpty />}
         </section>
@@ -294,6 +407,8 @@ function BadgesPage() {
       </main>
 
       <BottomNav active="badges" />
+
+      <BadgeDrawer badge={selected} onClose={() => setSelected(null)} />
     </div>
   );
 }
@@ -330,7 +445,7 @@ function MiniStat({
   );
 }
 
-function BadgeCard({ badge }: { badge: BadgeItem }) {
+function BadgeCard({ badge, onOpen }: { badge: BadgeItem; onOpen: () => void }) {
   const t = TONE[badge.tone];
   const Icon = badge.icon;
   const done = badge.progress >= 100;
@@ -340,6 +455,7 @@ function BadgeCard({ badge }: { badge: BadgeItem }) {
   return (
     <button
       type="button"
+      onClick={onOpen}
       aria-label={label}
       className={`group ${SURFACE} p-4 text-left transition duration-200 ease-out
         hover:-translate-y-0.5 hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_1px_2px_rgba(15,23,42,0.05),0_18px_36px_-18px_rgba(15,23,42,0.35)]
@@ -432,3 +548,186 @@ function BadgeEmpty() {
   );
 }
 
+
+function BadgeDrawer({
+  badge,
+  onClose,
+}: {
+  badge: BadgeItem | null;
+  onClose: () => void;
+}) {
+  const open = !!badge;
+  return (
+    <div
+      className={`fixed inset-0 z-50 ${open ? "" : "pointer-events-none"}`}
+      aria-hidden={!open}
+    >
+      {/* Scrim */}
+      <button
+        type="button"
+        aria-label="Close badge details"
+        onClick={onClose}
+        className={`absolute inset-0 bg-slate-950/50 backdrop-blur-sm transition-opacity duration-300 ${
+          open ? "opacity-100" : "opacity-0"
+        }`}
+      />
+
+      {/* Sheet */}
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="badge-drawer-title"
+        className={`absolute inset-x-0 bottom-0 mx-auto max-w-[1200px] transform transition-transform duration-300 ease-out ${
+          open ? "translate-y-0" : "translate-y-full"
+        }`}
+      >
+        <div className="mx-2 mb-2 overflow-hidden rounded-3xl border border-slate-200 bg-gradient-to-b from-white to-slate-50/60 shadow-[0_-20px_50px_-20px_rgba(15,23,42,0.4)]">
+          {/* Grabber */}
+          <div className="flex justify-center pt-3">
+            <div className="h-1.5 w-10 rounded-full bg-slate-200" />
+          </div>
+
+          {badge && <BadgeDrawerContent badge={badge} onClose={onClose} />}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function BadgeDrawerContent({
+  badge,
+  onClose,
+}: {
+  badge: BadgeItem;
+  onClose: () => void;
+}) {
+  const t = TONE[badge.tone];
+  const Icon = badge.icon;
+  const done = badge.progress >= 100;
+  const doneCount = badge.requirements.filter((r) => r.done).length;
+
+  return (
+    <div className="max-h-[80dvh] overflow-y-auto px-5 pb-6 pt-4">
+      {/* Header */}
+      <div className="flex items-start justify-between gap-3">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest text-slate-600">
+          {badge.category}
+        </span>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close"
+          className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 shadow-xs transition hover:text-[#0b1220]"
+        >
+          <X className="h-4 w-4" />
+        </button>
+      </div>
+
+      {/* Hero tile */}
+      <div className="mt-4 flex flex-col items-center text-center">
+        <div
+          className={`relative flex h-24 w-24 items-center justify-center rounded-3xl ${t.tile}`}
+        >
+          {badge.locked ? (
+            <Lock className="h-10 w-10" />
+          ) : (
+            <Icon className="h-11 w-11" strokeWidth={2.2} />
+          )}
+        </div>
+        <h3
+          id="badge-drawer-title"
+          className="mt-4 font-display text-2xl font-black tracking-tight text-[#0b1220]"
+        >
+          {badge.name}
+        </h3>
+        <p
+          className={`mt-1 text-[10px] font-bold uppercase tracking-[0.25em] ${
+            done ? "text-emerald-600" : t.accent
+          }`}
+        >
+          {done ? "Completed" : badge.locked ? "Locked" : badge.status}
+        </p>
+        <p className="mt-3 max-w-[440px] text-sm leading-relaxed text-slate-600">
+          {badge.description}
+        </p>
+      </div>
+
+      {/* Progress */}
+      <div className="mt-5 rounded-2xl border border-slate-200/70 bg-gradient-to-b from-slate-50 to-white p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),inset_0_-1px_0_rgba(15,23,42,0.04)]">
+        <div className="flex items-center justify-between">
+          <span className="text-[10px] font-semibold uppercase tracking-[0.25em] text-slate-600">
+            Progress
+          </span>
+          <span className="font-display text-sm font-black tabular-nums text-[#0b1220]">
+            {badge.progress}%
+          </span>
+        </div>
+        <div className="mt-2 h-2 rounded-full bg-slate-100">
+          <div
+            className={`h-full rounded-full ${t.bar} transition-[width] duration-500 ease-out`}
+            style={{ width: `${badge.progress}%` }}
+          />
+        </div>
+        <p className="mt-2 text-[11px] font-medium text-slate-600 tabular-nums">
+          {doneCount} / {badge.requirements.length} requirements met
+        </p>
+      </div>
+
+      {/* Requirements */}
+      <div className="mt-5">
+        <div className="mb-2 flex items-center gap-2">
+          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 text-indigo-700">
+            <Target className="h-4 w-4" />
+          </div>
+          <h4 className="font-display text-sm font-extrabold uppercase tracking-wider text-[#0b1220]">
+            Unlock Requirements
+          </h4>
+        </div>
+        <ul className="divide-y divide-slate-100 rounded-2xl border border-slate-200/70 bg-white">
+          {badge.requirements.map((r, i) => (
+            <li key={i} className="flex items-center gap-3 px-4 py-3">
+              <div
+                className={`flex h-8 w-8 items-center justify-center rounded-lg border ${
+                  r.done
+                    ? "border-emerald-200 bg-emerald-50 text-emerald-600"
+                    : "border-slate-200 bg-slate-50 text-slate-400"
+                }`}
+              >
+                {r.done ? <CheckCircle2 className="h-4 w-4" /> : <Lock className="h-4 w-4" />}
+              </div>
+              <span
+                className={`flex-1 text-sm ${
+                  r.done ? "font-medium text-[#0b1220] line-through decoration-slate-300" : "text-slate-700"
+                }`}
+              >
+                {r.label}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      {/* Reward */}
+      <div className="mt-5 flex items-center gap-3 rounded-2xl border border-slate-200/70 bg-gradient-to-b from-slate-50 to-white p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),inset_0_-1px_0_rgba(15,23,42,0.04)]">
+        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-amber-600 border border-amber-100">
+          <Star className="h-5 w-5" />
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="text-[10px] font-bold uppercase tracking-widest text-slate-600">
+            Reward
+          </p>
+          <p className="truncate text-sm font-semibold text-[#0b1220]">{badge.reward}</p>
+        </div>
+      </div>
+
+      {/* CTA */}
+      <button
+        type="button"
+        onClick={onClose}
+        className="mt-5 w-full rounded-2xl bg-[#0b1220] px-4 py-3 text-[12px] font-bold uppercase tracking-widest text-white shadow-[0_10px_24px_-14px_rgba(11,18,32,0.7),inset_0_1px_0_rgba(255,255,255,0.12)] transition hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.99]"
+      >
+        {done ? "View in Trophy Case" : badge.locked ? "Explore Quests" : "Continue Progress"}
+      </button>
+    </div>
+  );
+}
