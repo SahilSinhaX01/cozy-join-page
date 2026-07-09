@@ -246,10 +246,9 @@ function EventCard({
   featured?: boolean;
 }) {
   return (
-    <a
-      href={event.url}
-      target="_blank"
-      rel="noreferrer noopener"
+    <Link
+      to="/events/$eventId"
+      params={{ eventId: event.id }}
       className={
         "group relative flex flex-col gap-3 rounded-3xl border p-5 shadow-xs transition hover:-translate-y-0.5 hover:shadow-md " +
         (featured
@@ -310,7 +309,7 @@ function EventCard({
           </span>
         ))}
       </div>
-    </a>
+    </Link>
   );
 }
 
