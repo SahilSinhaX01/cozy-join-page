@@ -1,0 +1,148 @@
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { ArrowLeft, MailCheck, RefreshCw, Zap } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
+
+type Search = { email?: string };
+
+export const Route = createFileRoute("/verify-email")({
+  head: () => ({
+    meta: [
+      { title: "Check your inbox — GitFit" },
+      {
+        name: "description",
+        content: "Confirm your email address to activate your GitFit account.",
+      },
+      { name: "robots", content: "noindex" },
+    ],
+  }),
+  validateSearch: (search: Record<string, unknown>): Search => ({
+    email: typeof search.email === "string" ? search.email : undefined,
+  }),
+  component: VerifyEmailPage,
+});
+
+function VerifyEmailPage() {
+  const { email } = Route.useSearch();
+  const navigate = useNavigate();
+  const [resending, setResending] = useState(false);
+  const [cooldown, setCooldown] = useState(0);
+
+  // If the user arrives here already signed in (e.g. clicked the link in
+  // the same browser), forward them to the dashboard.
+  useEffect(() => {
+    supabase.auth.getUser().then(({ data }) => {
+      if (data.user?.email_confirmed_at) {
+        navigate({ to: "/dashboard" });
+      }
+    });
+    const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "SIGNED_IN" && session?.user.email_confirmed_at) {
+        navigate({ to: "/dashboard" });
+      }
+    });
+    return () => sub.subscription.unsubscribe();
+  }, [navigate]);
+
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const t = setTimeout(() => setCooldown((c) => c - 1), 1000);
+    return () => clearTimeout(t);
+  }, [cooldown]);
+
+  async function resend() {
+    if (!email) {
+      toast.error("We don't have an email to resend to. Sign up again.");
+      return;
+    }
+    setResending(true);
+    const { error } = await supabase.auth.resend({
+      type: "signup",
+      email,
+      options: {
+        emailRedirectTo: `${window.location.origin}/verify-email`,
+      },
+    });
+    setResending(false);
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
+    toast.success("Verification email sent.");
+    setCooldown(30);
+  }
+
+  return (
+    <main className="relative h-dvh w-full overflow-hidden bg-background font-body text-on-surface">
+      <div className="pointer-events-none absolute inset-0 -z-0 overflow-hidden">
+        <div className="animate-float absolute -top-[10%] -left-[5%] h-[45%] w-[45%] rounded-full bg-primary-container/15 blur-[110px]" />
+        <div
+          className="animate-float absolute -bottom-[10%] -right-[5%] h-[40%] w-[40%] rounded-full bg-tertiary-fixed/25 blur-[90px]"
+          style={{ animationDelay: "-2s" }}
+        />
+      </div>
+
+      <div className="relative z-10 flex h-full w-full items-center justify-center overflow-hidden p-4">
+        <div className="w-full max-w-md">
+          <div className="mb-6 text-center">
+            <div className="mb-3 flex justify-center">
+              <div className="flex h-14 w-14 rotate-3 items-center justify-center rounded-xl bg-primary shadow-lg">
+                <Zap className="h-7 w-7 fill-on-primary text-on-primary" />
+              </div>
+            </div>
+            <h1 className="font-display text-3xl font-extrabold tracking-tight text-on-background">
+              Check your inbox
+            </h1>
+          </div>
+
+          <div className="rounded-xl border border-surface-container bg-white/95 p-6 text-center shadow-tonal">
+            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-primary-container/40">
+              <MailCheck className="h-7 w-7 text-primary" />
+            </div>
+            <p className="font-body text-base text-on-surface">
+              We sent a verification link to
+            </p>
+            <p className="mt-1 break-all font-display text-lg font-bold text-primary">
+              {email ?? "your email"}
+            </p>
+            <p className="mt-3 font-body text-sm text-on-surface-variant">
+              Click the link in that email to activate your account. This page
+              will unlock automatically once you're verified.
+            </p>
+
+            <button
+              type="button"
+              onClick={resend}
+              disabled={resending || cooldown > 0}
+              className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl border-2 border-surface-container bg-surface py-3 font-body text-sm font-semibold text-on-surface transition-all hover:border-outline-variant hover:bg-surface-container disabled:opacity-60"
+            >
+              <RefreshCw
+                className={`h-4 w-4 ${resending ? "animate-spin" : ""}`}
+              />
+              {cooldown > 0
+                ? `Resend in ${cooldown}s`
+                : resending
+                  ? "Sending…"
+                  : "Resend verification email"}
+            </button>
+
+            <p className="mt-4 font-body text-xs text-on-surface-variant">
+              Didn't get it? Check your spam folder or try resending.
+            </p>
+          </div>
+
+          <div className="mt-6 text-center">
+            <Link
+              to="/signin"
+              className="inline-flex items-center gap-1.5 font-body text-sm font-semibold text-primary hover:underline"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              Back to sign in
+            </Link>
+          </div>
+        </div>
+      </div>
+    </main>
+  );
+}
