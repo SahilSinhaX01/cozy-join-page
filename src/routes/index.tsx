@@ -1,10 +1,12 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import {
+  AlertCircle,
   ArrowRight,
   Eye,
   EyeOff,
   Github,
+  Loader2,
   Lock,
   Mail,
   User,
@@ -13,6 +15,12 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable";
 import { toast } from "sonner";
+import {
+  friendlyAuthError,
+  validateEmail,
+  validateFullName,
+  validatePassword,
+} from "@/lib/auth-errors";
 
 export const Route = createFileRoute("/")({
   component: SignUpPage,
