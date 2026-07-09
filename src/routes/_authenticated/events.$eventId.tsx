@@ -15,6 +15,10 @@ import {
 } from "lucide-react";
 import { BottomNav } from "@/components/BottomNav";
 import { EVENTS, getEventById, type EventCategory } from "@/lib/events-data";
+import {
+  FavoriteToggleButton,
+  ReminderPicker,
+} from "@/components/EventFavoriteControls";
 
 export const Route = createFileRoute("/_authenticated/events/$eventId")({
   loader: ({ params }) => {
