@@ -316,7 +316,7 @@ function StatCard({
   footer: React.ReactNode;
 }) {
   return (
-    <div className="rounded-2xl border border-slate-200/70 bg-gradient-to-b from-white to-slate-50/60 p-4 shadow-sm ring-1 ring-slate-900/[0.02] transition hover:-translate-y-0.5 hover:shadow-md">
+    <div className="rounded-2xl border border-slate-200/70 bg-gradient-to-b from-white to-slate-50/60 p-4 ring-1 ring-slate-900/[0.03] shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_1px_2px_rgba(15,23,42,0.04),0_10px_22px_-16px_rgba(15,23,42,0.22)] transition hover:-translate-y-0.5 hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_2px_4px_rgba(15,23,42,0.06),0_18px_32px_-18px_rgba(15,23,42,0.3)]">
       <div className="flex items-start justify-between">
         <p className="text-[10px] font-semibold uppercase tracking-widest text-slate-600">{label}</p>
         <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-50 text-indigo-700">
