@@ -257,64 +257,122 @@ function GoalsPage() {
         </section>
 
         {/* Consistency Heatmap */}
-        <section className="rounded-3xl border border-slate-200/70 bg-gradient-to-b from-white to-slate-50/60 p-5 ring-1 ring-slate-900/[0.03] shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_1px_2px_rgba(15,23,42,0.04),0_12px_28px_-18px_rgba(15,23,42,0.25)]">
-          <div className="flex items-end justify-between gap-4">
-            <div>
-              <span className="text-[10px] font-semibold uppercase tracking-[0.25em] text-indigo-700">
-                Consistency
-              </span>
-              <h3 className="mt-1 font-display text-lg font-extrabold text-[#0b1220]">
-                Last 90 days
-              </h3>
-            </div>
-            <div className="text-right">
-              <div className="flex items-baseline justify-end gap-1.5">
-                <span className="font-display text-2xl font-black tabular-nums text-[#0b1220]">
-                  {total}
-                </span>
-                <span className="inline-flex items-center gap-0.5 text-xs font-bold text-emerald-700">
-                  <TrendingUp className="h-3 w-3" /> +8%
-                </span>
-              </div>
-              <p className="text-[10px] font-semibold uppercase tracking-widest text-slate-500">
-                Contributions
-              </p>
-            </div>
-          </div>
+        <section className="relative overflow-hidden rounded-[2rem] border border-white/80 bg-gradient-to-br from-white to-[#f6f7fb] shadow-[0_22px_60px_-24px_rgba(11,18,32,0.18),inset_0_1px_0_rgba(255,255,255,0.9)]">
+          {/* ambient glows */}
+          <div className="pointer-events-none absolute -left-12 -top-12 h-32 w-32 rounded-full bg-indigo-600/[0.06] blur-3xl" />
+          <div className="pointer-events-none absolute -bottom-12 -right-12 h-32 w-32 rounded-full bg-indigo-600/[0.06] blur-3xl" />
+          <div className="pointer-events-none absolute inset-0 rounded-[2rem] ring-1 ring-inset ring-white/70" />
 
-          <div className="mt-5 rounded-2xl border border-slate-200/70 bg-gradient-to-b from-slate-50 to-white p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),inset_0_-1px_0_rgba(15,23,42,0.04)]">
-            <div className="hide-scrollbar overflow-x-auto pb-1">
-              <div
-                className="grid min-w-[420px] grid-flow-col grid-rows-7 gap-1.5"
-                role="img"
-                aria-label="Contribution heatmap for last 90 days"
-              >
-                {heatmap.map((v, i) => (
-                  <div
-                    key={i}
-                    className={`aspect-square w-3.5 rounded-[3px] ${heatColor[v]}`}
-                  />
-                ))}
+          <div className="relative space-y-5 p-5">
+            {/* Header */}
+            <div className="flex items-start justify-between gap-3">
+              <div className="space-y-1">
+                <span className="font-display text-[10px] font-bold uppercase tracking-[0.25em] text-indigo-600/80">
+                  Performance
+                </span>
+                <h3 className="font-display text-[22px] font-black leading-none tracking-tight text-[#0b1220]">
+                  Consistency
+                </h3>
+              </div>
+              <div className="rounded-2xl border border-indigo-100 bg-indigo-50 px-3 py-1.5">
+                <span className="text-[10px] font-bold uppercase tracking-tight italic text-indigo-700">
+                  Top 2%
+                </span>
               </div>
             </div>
 
-            <div className="mt-4 flex items-center justify-between border-t border-slate-200/70 pt-3">
-              <div className="flex items-center gap-1.5">
-                <span className="text-[10px] font-semibold uppercase tracking-widest text-slate-500">
-                  Intensity
-                </span>
-                <div className="flex items-center gap-1">
-                  {heatColor.map((c, i) => (
-                    <div key={i} className={`h-2.5 w-2.5 rounded-[2px] ${c}`} />
-                  ))}
+            {/* Summary tiles */}
+            <div className="grid grid-cols-2 gap-3">
+              <div className="rounded-3xl border border-white bg-white/70 p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04),inset_0_1px_0_rgba(255,255,255,0.9)]">
+                <p className="text-[10px] font-semibold uppercase tracking-widest text-slate-400">
+                  Total Hits
+                </p>
+                <div className="mt-1 flex items-baseline gap-1.5">
+                  <span className="font-display text-2xl font-black tabular-nums text-[#0b1220]">
+                    {total}
+                  </span>
+                  <span className="text-[10px] font-bold text-emerald-600">+12%</span>
                 </div>
               </div>
-              <span className="text-[10px] font-semibold uppercase tracking-widest text-slate-500">
-                Less → More
-              </span>
+              <div className="rounded-3xl border border-white bg-white/70 p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04),inset_0_1px_0_rgba(255,255,255,0.9)]">
+                <p className="text-[10px] font-semibold uppercase tracking-widest text-slate-400">
+                  Best Streak
+                </p>
+                <div className="mt-1 flex items-baseline gap-1.5">
+                  <span className="font-display text-2xl font-black tabular-nums text-[#0b1220]">
+                    24
+                  </span>
+                  <span className="text-[10px] font-bold text-slate-400">DAYS</span>
+                </div>
+              </div>
             </div>
+
+            {/* Heatmap */}
+            <div className="space-y-3">
+              <div className="flex justify-between px-7 text-[10px] font-bold uppercase tracking-widest text-slate-400">
+                <span>Nov</span>
+                <span>Dec</span>
+                <span>Jan</span>
+              </div>
+
+              <div className="hide-scrollbar overflow-x-auto pb-1">
+                <div className="flex min-w-[320px] gap-2">
+                  <div className="flex flex-col justify-between py-1 text-[9px] font-bold uppercase text-slate-300">
+                    <span>M</span>
+                    <span>W</span>
+                    <span>F</span>
+                    <span>S</span>
+                  </div>
+                  <div
+                    className="grid flex-1 grid-flow-col grid-rows-7 gap-1.5"
+                    role="img"
+                    aria-label="Contribution heatmap for last 90 days"
+                  >
+                    {heatmap.map((v, i) => (
+                      <div
+                        key={i}
+                        className={`aspect-square w-full rounded-[3px] ${heatColor[v]} ${
+                          v >= 3 ? "shadow-[0_0_10px_rgba(79,70,229,0.25)]" : ""
+                        }`}
+                      />
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between border-t border-slate-100 pt-4">
+                <div className="flex items-center gap-1.5">
+                  <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" />
+                  <span className="text-[10px] font-bold tracking-tight text-slate-500">
+                    Live tracking
+                  </span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <span className="text-[9px] font-bold uppercase tracking-widest text-slate-400">
+                    Less
+                  </span>
+                  <div className="flex gap-1">
+                    {heatColor.map((c, i) => (
+                      <div key={i} className={`h-2 w-2 rounded-[2px] ${c}`} />
+                    ))}
+                  </div>
+                  <span className="text-[9px] font-bold uppercase tracking-widest text-slate-400">
+                    More
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* CTA */}
+            <button
+              onClick={() => navigate({ to: "/insights" })}
+              className="w-full rounded-2xl bg-[#0b1220] py-3 text-xs font-bold uppercase tracking-widest text-white shadow-[0_12px_28px_-14px_rgba(11,18,32,0.7),inset_0_1px_0_rgba(255,255,255,0.12)] transition active:scale-[0.98]"
+            >
+              View Detailed Analytics
+            </button>
           </div>
         </section>
+
       </main>
 
       <BottomNav active="goals" />
