@@ -45,6 +45,8 @@ function Insights() {
   const { user } = Route.useRouteContext();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const search = Route.useSearch();
+  const range = normalizeRange(search.range);
 
   async function handleSignOut() {
     await queryClient.cancelQueries();
