@@ -27,6 +27,7 @@ import {
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { BottomNav } from "@/components/BottomNav";
+import { SyncHistory } from "@/components/SyncHistory";
 import { EditProfileModal, type ProfileValues } from "@/components/EditProfileModal";
 import { LinkAccountsModal } from "@/components/LinkAccountsModal";
 import {
@@ -415,6 +416,9 @@ function Profile() {
             <TrophyTile icon={<Users className="h-6 w-6" />} label="Architect" tone="bg-indigo-50 text-indigo-700 border-indigo-100" />
           </div>
         </section>
+
+        {/* Sync History */}
+        <SyncHistory userId={user.id} />
 
         {/* Quick Actions */}
         <section>
