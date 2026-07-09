@@ -1,23 +1,20 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import {
-  BarChart3,
   Bolt,
   Code2,
   Grid3x3,
-  Home as HomeIcon,
-  LogOut,
   Lock,
-  Medal,
+  LogOut,
   Bug,
   Swords,
-  Target,
   Terminal,
   Timer,
   TrendingUp,
   User,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { BottomNav } from "@/components/BottomNav";
 
 export const Route = createFileRoute("/_authenticated/insights")({
   head: () => ({
@@ -271,16 +268,7 @@ function Insights() {
         </section>
       </main>
 
-      {/* Bottom Nav */}
-      <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur-xl">
-        <div className="mx-auto flex w-full max-w-[1200px] items-center justify-around px-2 py-2">
-          <BottomTab to="/dashboard" icon={<HomeIcon className="h-5 w-5" />} label="Home" />
-          <BottomTab to="/insights" icon={<BarChart3 className="h-5 w-5" />} label="Insights" active />
-          <BottomTab icon={<Target className="h-5 w-5" />} label="Goals" />
-          <BottomTab icon={<Medal className="h-5 w-5" />} label="Badges" />
-          <BottomTab icon={<User className="h-5 w-5" />} label="Profile" />
-        </div>
-      </nav>
+      <BottomNav active="insights" />
     </div>
   );
 }
@@ -381,52 +369,3 @@ function Milestone({
   );
 }
 
-function BottomTab({
-  to,
-  icon,
-  label,
-  active,
-}: {
-  to?: "/dashboard" | "/insights";
-  icon: React.ReactNode;
-  label: string;
-  active?: boolean;
-}) {
-  const inner = (
-    <>
-      {active && (
-        <span
-          aria-hidden
-          className="absolute -top-0.5 left-1/2 h-1 w-8 -translate-x-1/2 rounded-full bg-indigo-600"
-        />
-      )}
-      <div
-        className={
-          active
-            ? "flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900 text-white shadow-[0_6px_16px_-6px_rgba(15,23,42,0.5)] ring-4 ring-indigo-600/10"
-            : "flex h-9 w-9 items-center justify-center"
-        }
-      >
-        {icon}
-      </div>
-      <span
-        className={`text-[10px] font-semibold uppercase tracking-wider ${
-          active ? "text-[#0b1220]" : ""
-        }`}
-      >
-        {label}
-      </span>
-    </>
-  );
-  const cls = `relative flex flex-1 flex-col items-center gap-1 rounded-2xl px-2 py-1.5 transition ${
-    active ? "text-[#0b1220]" : "text-slate-500 hover:text-slate-600"
-  }`;
-  if (to) {
-    return (
-      <Link to={to} className={cls}>
-        {inner}
-      </Link>
-    );
-  }
-  return <button className={cls}>{inner}</button>;
-}
