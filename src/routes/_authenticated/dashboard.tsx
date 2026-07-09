@@ -170,7 +170,7 @@ function Dashboard() {
         </section>
 
         {/* Next Reward */}
-        <section className="rounded-3xl border border-slate-200/70 bg-gradient-to-b from-white to-slate-50/60 p-5 shadow-sm ring-1 ring-slate-900/[0.02]">
+        <section className="rounded-3xl border border-slate-200/70 bg-gradient-to-b from-white to-slate-50/60 p-5 ring-1 ring-slate-900/[0.03] shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_1px_2px_rgba(15,23,42,0.04),0_12px_28px_-18px_rgba(15,23,42,0.25)]">
           <p className="text-[10px] font-semibold uppercase tracking-[0.25em] text-slate-600">Next Reward</p>
           <div className="mt-1 flex items-end justify-between">
             <h3 className="font-display text-3xl font-black text-[#0b1220]">Level 12</h3>
