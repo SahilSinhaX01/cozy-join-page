@@ -77,6 +77,13 @@ type BadgeMetric = {
 
 export type BadgePlatform = "leetcode" | "codeforces" | "github" | "cross";
 
+type BadgeTierBreakdown = {
+  label: string;
+  target: number;
+  done: boolean;
+  current: number;
+};
+
 type BadgeItem = {
   name: string;
   icon: LucideIcon;
@@ -90,6 +97,8 @@ type BadgeItem = {
   category: string;
   metric?: BadgeMetric;
   platforms?: BadgePlatform[];
+  value?: number;
+  tiers?: BadgeTierBreakdown[];
 };
 
 const TONE: Record<
