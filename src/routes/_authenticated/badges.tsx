@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useMemo, useState } from "react";
 import {
+  AlertTriangle,
   Bolt,
   CheckCircle2,
   Filter,
@@ -10,6 +11,7 @@ import {
   Grid3x3,
   Github,
   Inbox,
+  Link2,
   LogOut,
   Lock,
   Moon,
@@ -28,7 +30,7 @@ import { BottomNav } from "@/components/BottomNav";
 import { BadgesCollection } from "@/components/BadgesCollection";
 import { BadgeTimeline } from "@/components/BadgeTimeline";
 import { SyncStatusPanel } from "@/components/SyncStatusPanel";
-import { getHeatmap, getPlatformStats } from "@/lib/coding-sync.functions";
+import { getCoderAccounts, getHeatmap, getPlatformStats, type AccountsRow } from "@/lib/coding-sync.functions";
 import {
   computeXP,
   contestsTotal,
@@ -211,6 +213,7 @@ function BadgesPage() {
 
   const statsFn = useServerFn(getPlatformStats);
   const heatmapFn = useServerFn(getHeatmap);
+  const accountsFn = useServerFn(getCoderAccounts);
 
   const statsQuery = useQuery({
     queryKey: ["coder", "stats", user.id],
@@ -220,9 +223,18 @@ function BadgesPage() {
     queryKey: ["coder", "heatmap", user.id],
     queryFn: () => heatmapFn() as Promise<HeatmapDay[]>,
   });
+  const accountsQuery = useQuery({
+    queryKey: ["coder", "accounts", user.id],
+    queryFn: () => accountsFn() as Promise<AccountsRow>,
+  });
 
   const stats = statsQuery.data ?? [];
   const heatmap = heatmapQuery.data ?? [];
+  const accounts = accountsQuery.data ?? null;
+  const linkedCount =
+    (accounts?.leetcode_handle ? 1 : 0) +
+    (accounts?.codeforces_handle ? 1 : 0) +
+    (accounts?.github_handle ? 1 : 0);
 
   async function handleSignOut() {
     await queryClient.cancelQueries();
@@ -233,11 +245,36 @@ function BadgesPage() {
 
   const avatarUrl = user?.user_metadata?.avatar_url as string | undefined;
 
-  // Demo state hook: /badges?state=loading or /badges?state=empty
+  // Demo state hook: /badges?state=loading or /badges?state=empty or /badges?state=error
   const rawSearch = useSearch({ strict: false }) as { state?: string };
   const demoState = rawSearch?.state;
-  const loading = demoState === "loading" || statsQuery.isLoading || heatmapQuery.isLoading;
+  const loading =
+    demoState === "loading" ||
+    statsQuery.isLoading ||
+    heatmapQuery.isLoading ||
+    accountsQuery.isLoading;
   const forceEmpty = demoState === "empty";
+  const hasError =
+    demoState === "error" ||
+    statsQuery.isError ||
+    heatmapQuery.isError ||
+    accountsQuery.isError;
+  const errorMessage =
+    (statsQuery.error as Error | null)?.message ??
+    (heatmapQuery.error as Error | null)?.message ??
+    (accountsQuery.error as Error | null)?.message ??
+    "We couldn't load your stats right now.";
+  const noAccountsLinked = !loading && !hasError && linkedCount === 0;
+  const accountsLoadedNoStats =
+    !loading && !hasError && linkedCount > 0 && stats.length === 0;
+
+  async function handleRetry() {
+    await Promise.all([
+      statsQuery.refetch(),
+      heatmapQuery.refetch(),
+      accountsQuery.refetch(),
+    ]);
+  }
 
   // Real aggregates
   const streak = currentStreak(heatmap);
@@ -528,6 +565,16 @@ function BadgesPage() {
       </nav>
 
       <main className="mx-auto w-full max-w-[1200px] space-y-4 px-5 pt-5">
+        {hasError && (
+          <ErrorBanner message={errorMessage} onRetry={handleRetry} retrying={statsQuery.isFetching || heatmapQuery.isFetching || accountsQuery.isFetching} />
+        )}
+        {noAccountsLinked && (
+          <NoAccountsBanner onLink={() => navigate({ to: "/profile" })} />
+        )}
+        {accountsLoadedNoStats && (
+          <NoStatsBanner onRetry={handleRetry} retrying={statsQuery.isFetching} />
+        )}
+
         {/* Hero — matches dashboard hero exactly */}
         <section className="relative overflow-hidden rounded-3xl border border-slate-800/60 bg-gradient-to-br from-slate-900 via-slate-900 to-[#0b1220] p-6 text-white shadow-xl shadow-slate-900/20">
           <div className="pointer-events-none absolute inset-0 opacity-[0.05] [background-image:radial-gradient(rgba(255,255,255,0.9)_1px,transparent_1px)] [background-size:14px_14px]" />
@@ -585,6 +632,7 @@ function BadgesPage() {
             value={String(streak)}
             unit={streak === 1 ? "Day" : "Days"}
             icon={<Flame className="h-5 w-5" />}
+            loading={loading}
             footer={
               <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-600">
                 {streak > 0 ? `Best · ${best} days` : "Start today to ignite it"}
@@ -596,6 +644,7 @@ function BadgesPage() {
             value={formatXP(xp)}
             unit="XP"
             icon={<Star className="h-5 w-5" />}
+            loading={loading}
             footer={
               <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-600">
                 +{formatXP(xpWeek)} this week
@@ -767,28 +816,130 @@ function MiniStat({
   unit,
   icon,
   footer,
+  loading,
 }: {
   label: string;
   value: string;
   unit?: string;
   icon: React.ReactNode;
   footer: React.ReactNode;
+  loading?: boolean;
 }) {
   return (
-    <div className={`${SURFACE} p-4`}>
+    <div className={`${SURFACE} p-4`} aria-busy={loading || undefined}>
       <div className="flex items-start justify-between">
         <p className="text-[10px] font-semibold uppercase tracking-widest text-slate-600">{label}</p>
         <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-50 text-indigo-700">
           {icon}
         </div>
       </div>
-      <div className="mt-3 flex items-baseline gap-1.5">
-        <span className="font-display text-3xl font-black tabular-nums text-[#0b1220]">{value}</span>
-        {unit && (
-          <span className="text-xs font-semibold uppercase tracking-wider text-slate-600">{unit}</span>
-        )}
+      {loading ? (
+        <>
+          <div className="mt-3 h-8 w-20 animate-pulse rounded-lg bg-slate-200" />
+          <div className="mt-3 h-3 w-28 animate-pulse rounded-full bg-slate-100" />
+        </>
+      ) : (
+        <>
+          <div className="mt-3 flex items-baseline gap-1.5">
+            <span className="font-display text-3xl font-black tabular-nums text-[#0b1220]">{value}</span>
+            {unit && (
+              <span className="text-xs font-semibold uppercase tracking-wider text-slate-600">{unit}</span>
+            )}
+          </div>
+          <div className="mt-2">{footer}</div>
+        </>
+      )}
+    </div>
+  );
+}
+
+function ErrorBanner({
+  message,
+  onRetry,
+  retrying,
+}: {
+  message: string;
+  onRetry: () => void;
+  retrying: boolean;
+}) {
+  return (
+    <div
+      role="alert"
+      className="flex items-start gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-rose-900 shadow-[inset_0_1px_0_rgba(255,255,255,0.7)]"
+    >
+      <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl bg-rose-100 text-rose-700">
+        <AlertTriangle className="h-5 w-5" />
       </div>
-      <div className="mt-2">{footer}</div>
+      <div className="min-w-0 flex-1">
+        <p className="font-display text-sm font-extrabold">We couldn't load your trophy stats</p>
+        <p className="mt-0.5 text-xs text-rose-800/80 break-words">{message}</p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={onRetry}
+            disabled={retrying}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-rose-900 px-3 py-1.5 text-[11px] font-bold uppercase tracking-widest text-white shadow-sm transition hover:bg-rose-950 disabled:opacity-60"
+          >
+            <RotateCw className={`h-3.5 w-3.5 ${retrying ? "animate-spin" : ""}`} />
+            {retrying ? "Retrying" : "Try again"}
+          </button>
+          <a
+            href="mailto:support@gitfit.app"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-rose-300 bg-white px-3 py-1.5 text-[11px] font-semibold uppercase tracking-widest text-rose-800 hover:bg-rose-50"
+          >
+            Contact support
+          </a>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function NoAccountsBanner({ onLink }: { onLink: () => void }) {
+  return (
+    <div className="flex items-start gap-3 rounded-2xl border border-indigo-200 bg-indigo-50/70 p-4 text-indigo-950 shadow-[inset_0_1px_0_rgba(255,255,255,0.7)]">
+      <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl bg-indigo-100 text-indigo-700">
+        <Link2 className="h-5 w-5" />
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="font-display text-sm font-extrabold">Link a coding account to unlock trophies</p>
+        <p className="mt-0.5 text-xs text-indigo-900/70">
+          Connect LeetCode, Codeforces, or GitHub so your solved problems, streaks, and contributions start counting toward badges.
+        </p>
+        <button
+          type="button"
+          onClick={onLink}
+          className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-[#0b1220] px-3 py-1.5 text-[11px] font-bold uppercase tracking-widest text-white shadow-sm transition hover:-translate-y-0.5"
+        >
+          <Link2 className="h-3.5 w-3.5" />
+          Link an account
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function NoStatsBanner({ onRetry, retrying }: { onRetry: () => void; retrying: boolean }) {
+  return (
+    <div className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-amber-950 shadow-[inset_0_1px_0_rgba(255,255,255,0.7)]">
+      <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
+        <Inbox className="h-5 w-5" />
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="font-display text-sm font-extrabold">Waiting on your first sync</p>
+        <p className="mt-0.5 text-xs text-amber-900/70">
+          Your accounts are linked but we haven't pulled any stats yet. Run a sync from the Sync Status panel below, or try again.
+        </p>
+        <button
+          type="button"
+          onClick={onRetry}
+          disabled={retrying}
+          className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-amber-900 px-3 py-1.5 text-[11px] font-bold uppercase tracking-widest text-white shadow-sm transition hover:bg-amber-950 disabled:opacity-60"
+        >
+          <RotateCw className={`h-3.5 w-3.5 ${retrying ? "animate-spin" : ""}`} />
+          {retrying ? "Checking" : "Check again"}
+        </button>
+      </div>
     </div>
   );
 }
