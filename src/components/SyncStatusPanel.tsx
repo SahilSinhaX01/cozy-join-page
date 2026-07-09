@@ -154,19 +154,34 @@ export function SyncStatusPanel({ userId }: Props) {
                 {icon}
               </span>
               <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                   <p className="truncate font-display text-sm font-bold text-[#0b1220]">
                     {r.label}
                   </p>
                   <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
                     {statusLabel}
                   </span>
+                  {r.at && (
+                    <span
+                      className={`text-[10px] font-medium ${r.state === "failed" ? "text-rose-600" : "text-slate-500"}`}
+                      title={new Date(r.at).toLocaleString()}
+                    >
+                      · {formatRelative(r.at)}
+                    </span>
+                  )}
                 </div>
-                <p className="truncate text-[11px] text-slate-600" title={r.error ?? r.handle}>
-                  {r.state === "failed" && r.error
-                    ? r.error
-                    : `@${r.handle}`}
-                </p>
+                {r.state === "failed" && r.error ? (
+                  <p
+                    className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-rose-700"
+                    title={r.error}
+                  >
+                    {r.error}
+                  </p>
+                ) : (
+                  <p className="truncate text-[11px] text-slate-600" title={r.handle}>
+                    @{r.handle}
+                  </p>
+                )}
               </div>
               <button
                 type="button"
