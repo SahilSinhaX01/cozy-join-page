@@ -84,7 +84,7 @@ type BadgeItem = {
   requirements: { label: string; done: boolean }[];
   reward: string;
   category: string;
-  metric: BadgeMetric;
+  metric?: BadgeMetric;
 };
 
 const TONE: Record<
