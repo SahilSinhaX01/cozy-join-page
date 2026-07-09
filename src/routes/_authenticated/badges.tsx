@@ -589,6 +589,11 @@ function BadgesPage() {
 
         </section>
 
+        {/* Sync Status */}
+        <section>
+          <SyncStatusPanel userId={user.id} />
+        </section>
+
         {/* Collection */}
         <section>
           <div className="mb-3 flex items-center justify-between">
