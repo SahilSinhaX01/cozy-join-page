@@ -437,5 +437,3 @@ function BottomTab({
   );
 }
 
-// Keep Activity import used by tree-shaking sanity in dev builds.
-void Activity;
