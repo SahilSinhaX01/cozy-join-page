@@ -632,6 +632,7 @@ function BadgesPage() {
             value={String(streak)}
             unit={streak === 1 ? "Day" : "Days"}
             icon={<Flame className="h-5 w-5" />}
+            loading={loading}
             footer={
               <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-600">
                 {streak > 0 ? `Best · ${best} days` : "Start today to ignite it"}
@@ -643,6 +644,7 @@ function BadgesPage() {
             value={formatXP(xp)}
             unit="XP"
             icon={<Star className="h-5 w-5" />}
+            loading={loading}
             footer={
               <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-600">
                 +{formatXP(xpWeek)} this week
