@@ -1094,8 +1094,132 @@ function BadgeDrawerContent({
       )}
 
 
+      {/* Trophy Breakdown — tiered progression */}
+      {tiers.length > 0 && (
+        <div className="mt-5">
+          <div className="mb-2 flex items-center gap-2">
+            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-amber-50 text-amber-600">
+              <Trophy className="h-4 w-4" />
+            </div>
+            <h4 className="font-display text-sm font-extrabold uppercase tracking-wider text-[#0b1220]">
+              Trophy Breakdown
+            </h4>
+            <span className="ml-auto text-[10px] font-bold uppercase tracking-widest text-slate-500 tabular-nums">
+              {earnedTiers} / {tiers.length} tiers
+            </span>
+          </div>
+          <div className="rounded-2xl border border-slate-200/70 bg-white p-3">
+            {/* Tier pips */}
+            <div className="mb-3 flex items-center gap-1.5">
+              {tiers.map((tt, i) => (
+                <span
+                  key={i}
+                  aria-label={`Tier ${i + 1} ${tt.done ? "earned" : "locked"}`}
+                  className={`h-1.5 flex-1 rounded-full ${
+                    tt.done ? t.bar : "bg-slate-200"
+                  }`}
+                />
+              ))}
+            </div>
+            <ul className="divide-y divide-slate-100">
+              {tiers.map((tt, i) => {
+                const pct = Math.min(
+                  100,
+                  Math.round((tt.current / tt.target) * 100),
+                );
+                const isNext = !tt.done && nextTier === tt;
+                return (
+                  <li key={i} className="flex items-center gap-3 py-2.5">
+                    <div
+                      className={`flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg text-[11px] font-black ${
+                        tt.done
+                          ? `${t.tile}`
+                          : "border border-slate-200 bg-slate-50 text-slate-400"
+                      }`}
+                    >
+                      {tt.done ? (
+                        <Trophy className="h-4 w-4" />
+                      ) : (
+                        <span>{i + 1}</span>
+                      )}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <p
+                          className={`truncate text-sm ${
+                            tt.done
+                              ? "font-semibold text-[#0b1220]"
+                              : "font-medium text-slate-700"
+                          }`}
+                        >
+                          {tt.label}
+                        </p>
+                        <span className="text-[10px] font-bold uppercase tracking-widest tabular-nums text-slate-500">
+                          {tt.current.toLocaleString()} /{" "}
+                          {tt.target.toLocaleString()}
+                        </span>
+                      </div>
+                      <div className="mt-1.5 h-1 rounded-full bg-slate-100">
+                        <div
+                          className={`h-full rounded-full ${
+                            tt.done ? t.bar : isNext ? t.bar : "bg-slate-300"
+                          }`}
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                    </div>
+                    {isNext && (
+                      <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[9px] font-bold uppercase tracking-widest text-indigo-700">
+                        Next
+                      </span>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        </div>
+      )}
+
+      {/* Related Context — streak + XP snapshot */}
+      <div className="mt-5">
+        <div className="mb-2 flex items-center gap-2">
+          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
+            <Sparkles className="h-4 w-4" />
+          </div>
+          <h4 className="font-display text-sm font-extrabold uppercase tracking-wider text-[#0b1220]">
+            Related Context
+          </h4>
+        </div>
+        <div className="grid grid-cols-3 gap-2">
+          <MetricCell
+            label="Current Streak"
+            value={context.streak.toLocaleString()}
+            unit={context.streak === 1 ? "day" : "days"}
+            accent="text-orange-600"
+          />
+          <MetricCell
+            label="Longest"
+            value={context.best.toLocaleString()}
+            unit={context.best === 1 ? "day" : "days"}
+            accent="text-[#0b1220]"
+          />
+          <MetricCell
+            label="Total XP"
+            value={formatXP(context.xp)}
+            unit="XP"
+            accent="text-indigo-700"
+          />
+        </div>
+        <p className="mt-2 text-[11px] leading-relaxed text-slate-500">
+          Streak & XP update automatically after each sync — every completed
+          tier of this badge also feeds into these totals.
+        </p>
+      </div>
+
       {/* Requirements */}
       <div className="mt-5">
+
         <div className="mb-2 flex items-center gap-2">
           <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 text-indigo-700">
             <Target className="h-4 w-4" />
