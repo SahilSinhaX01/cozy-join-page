@@ -70,7 +70,10 @@ function GoalsPage() {
     "bg-[#0b1220]",
   ];
 
-  const completed = QUESTS.filter((q) => q.status === "done").length;
+  const [questCounts, setQuestCounts] = useState({
+    completed: DEFAULT_QUESTS.filter((q) => q.status === "done").length,
+    total: DEFAULT_QUESTS.length,
+  });
 
   return (
     <div className="min-h-dvh bg-[#fafaf9] pb-32 font-body text-[#0b1220]">
@@ -118,8 +121,8 @@ function GoalsPage() {
               Today's Quests
             </h2>
             <p className="mt-1 text-sm text-slate-600">
-              <span className="font-semibold text-[#0b1220]">{completed}</span> of{" "}
-              <span className="font-semibold text-[#0b1220]">{QUESTS.length}</span> completed —
+              <span className="font-semibold text-[#0b1220]">{questCounts.completed}</span> of{" "}
+              <span className="font-semibold text-[#0b1220]">{questCounts.total}</span> completed —
               keep the streak alive.
             </p>
           </div>
