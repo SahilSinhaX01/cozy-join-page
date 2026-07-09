@@ -83,13 +83,16 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "description", content: "Join thousands of coders gamifying their daily practice with GitFit." },
       { name: "author", content: "GitFit" },
       { property: "og:title", content: "GitFit — Start Your Journey" },
-      { property: "og:description", content: "Join thousands of coders gamifying their daily practice." },
+      { property: "og:description", content: "Join thousands of coders gamifying their daily practice with GitFit." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:title", content: "GitFit — Start Your Journey" },
+      { name: "twitter:description", content: "Join thousands of coders gamifying their daily practice with GitFit." },
+      { property: "og:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/eW655PIlMfc8sxsZzMPBM8NDEZr1/social-images/social-1783624246127-unnamed_(1).webp" },
+      { name: "twitter:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/eW655PIlMfc8sxsZzMPBM8NDEZr1/social-images/social-1783624246127-unnamed_(1).webp" },
     ],
     links: [
       { rel: "stylesheet", href: appCss },
-      { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
