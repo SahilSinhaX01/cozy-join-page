@@ -415,19 +415,15 @@ function Dashboard() {
         </section>
       </main>
 
-      {/* Floating Action Button */}
-      <button
-        onClick={() => syncMutation.mutate()}
-        disabled={!anyLinked || syncMutation.isPending}
-        aria-label="Sync now"
-        className="fixed bottom-24 right-5 z-40 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-b from-slate-800 to-[#0b1220] text-white shadow-lg shadow-slate-900/30 transition active:translate-y-0.5 disabled:opacity-60"
+      {/* Floating Action Button — Events */}
+      <Link
+        to="/events"
+        aria-label="Upcoming hackathons & events"
+        title="Upcoming hackathons & events"
+        className="fixed bottom-24 right-5 z-40 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-b from-slate-800 to-[#0b1220] text-white shadow-lg shadow-slate-900/30 transition active:translate-y-0.5"
       >
-        {syncMutation.isPending ? (
-          <Loader2 className="h-6 w-6 animate-spin" />
-        ) : (
-          <Plus className="h-7 w-7" strokeWidth={2.25} />
-        )}
-      </button>
+        <Bolt className="h-6 w-6" strokeWidth={2.25} />
+      </Link>
 
       <BottomNav active="home" />
     </div>
