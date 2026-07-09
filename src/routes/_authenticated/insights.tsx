@@ -1,23 +1,19 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import {
-  BarChart3,
   Bolt,
   Code2,
   Grid3x3,
-  Home as HomeIcon,
-  LogOut,
   Lock,
-  Medal,
+  LogOut,
   Bug,
   Swords,
-  Target,
   Terminal,
   Timer,
   TrendingUp,
-  User,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { BottomNav } from "@/components/BottomNav";
 
 export const Route = createFileRoute("/_authenticated/insights")({
   head: () => ({
