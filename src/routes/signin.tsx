@@ -16,7 +16,30 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable";
 import { toast } from "sonner";
-import { friendlyAuthError, validateEmail } from "@/lib/auth-errors";
+import { authErrorInfo, friendlyAuthError, validateEmail, type AuthErrorInfo } from "@/lib/auth-errors";
+
+const SIGNIN_TOAST_ID = "signin-error";
+
+function showAuthErrorToast(
+  info: AuthErrorInfo,
+  handlers: { onReset?: () => void; navigate: (to: string) => void },
+) {
+  let action: { label: string; onClick: () => void } | undefined;
+  if (info.hint === "reset" && handlers.onReset) {
+    action = { label: "Reset password", onClick: handlers.onReset };
+  } else if (info.hint === "verify") {
+    action = { label: "Resend email", onClick: () => handlers.navigate("/verify-email") };
+  } else if (info.hint === "signup") {
+    action = { label: "Sign up", onClick: () => handlers.navigate("/") };
+  }
+  toast.error(info.title, {
+    id: SIGNIN_TOAST_ID,
+    description: info.description,
+    duration: 6000,
+    action,
+    closeButton: true,
+  });
+}
 
 export const Route = createFileRoute("/signin")({
   head: () => ({
