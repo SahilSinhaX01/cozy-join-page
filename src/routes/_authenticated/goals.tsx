@@ -29,49 +29,8 @@ export const Route = createFileRoute("/_authenticated/goals")({
   component: GoalsPage,
 });
 
-type Quest = {
-  id: string;
-  title: string;
-  status: "done" | "todo";
-  difficulty: "EASY" | "MEDIUM" | "HARD";
-  xp: number;
-  tag: string;
-};
 
-const QUESTS: Quest[] = [
-  {
-    id: "q1",
-    title: "Solve a Medium Array problem",
-    status: "done",
-    difficulty: "MEDIUM",
-    xp: 250,
-    tag: "Warm-up",
-  },
-  {
-    id: "q2",
-    title: "Complete a Daily Challenge",
-    status: "todo",
-    difficulty: "HARD",
-    xp: 500,
-    tag: "Daily Ritual",
-  },
-  {
-    id: "q3",
-    title: "Review 2 Pull Requests",
-    status: "todo",
-    difficulty: "MEDIUM",
-    xp: 150,
-    tag: "Teamwork",
-  },
-  {
-    id: "q4",
-    title: "Refactor one legacy function",
-    status: "todo",
-    difficulty: "EASY",
-    xp: 80,
-    tag: "Craftsmanship",
-  },
-];
+
 
 function GoalsPage() {
   const { user } = Route.useRouteContext();
