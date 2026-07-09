@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
@@ -8,6 +8,9 @@ import {
   syncPlatform,
   type AccountsRow,
 } from "@/lib/coding-sync.functions";
+
+const POLL_INTERVAL_MS = 2500;
+const POLL_TIMEOUT_MS = 30_000;
 
 const SURFACE =
   "rounded-3xl border border-slate-200/70 bg-gradient-to-b from-white to-slate-50/60 ring-1 ring-slate-900/[0.03] shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_1px_2px_rgba(15,23,42,0.04),0_12px_28px_-18px_rgba(15,23,42,0.25)]";
@@ -26,16 +29,58 @@ export function SyncStatusPanel({ userId }: Props) {
   const accountsFn = useServerFn(getCoderAccounts);
   const syncFn = useServerFn(syncPlatform);
 
+  // Platforms we're actively polling for post-retry updates.
+  const [pending, setPending] = useState<Record<Platform, number>>(
+    {} as Record<Platform, number>,
+  );
+  const baselinesRef = useRef<Partial<Record<Platform, string | null>>>({});
+  const isPolling = Object.keys(pending).length > 0;
+
   const accountsQuery = useQuery({
     queryKey: ["coder", "accounts", userId],
     queryFn: () => accountsFn() as Promise<AccountsRow>,
+    refetchInterval: isPolling ? POLL_INTERVAL_MS : false,
+    refetchIntervalInBackground: false,
   });
 
   const [busy, setBusy] = useState<Platform | null>(null);
 
+  // When accounts data or time changes, resolve/expire any pending polls.
+  useEffect(() => {
+    if (!isPolling) return;
+    const data = accountsQuery.data;
+    const now = Date.now();
+    const nextPending: Record<Platform, number> = { ...pending };
+    let changed = false;
+    (Object.keys(pending) as Platform[]).forEach((p) => {
+      const startedAt = pending[p];
+      const baseline = baselinesRef.current[p] ?? null;
+      const current = data?.last_sync_status?.[p]?.at ?? null;
+      const advanced = current && current !== baseline;
+      const expired = now - startedAt > POLL_TIMEOUT_MS;
+      if (advanced || expired) {
+        delete nextPending[p];
+        changed = true;
+        if (advanced) {
+          qc.invalidateQueries({ queryKey: ["coder"] });
+        }
+      }
+    });
+    if (changed) setPending(nextPending);
+    // Force a periodic re-tick even if data reference is stable.
+    if (isPolling && !changed) {
+      const t = setTimeout(() => setPending((p) => ({ ...p })), POLL_INTERVAL_MS);
+      return () => clearTimeout(t);
+    }
+  }, [accountsQuery.dataUpdatedAt, isPolling]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const retry = useMutation({
     mutationFn: async (platform: Platform) => {
       setBusy(platform);
+      // Capture baseline timestamp before firing sync.
+      const currentAt =
+        accountsQuery.data?.last_sync_status?.[platform]?.at ?? null;
+      baselinesRef.current[platform] = currentAt;
       return (await syncFn({ data: { platform } })) as {
         ok: boolean;
         error?: string;
@@ -46,7 +91,7 @@ export function SyncStatusPanel({ userId }: Props) {
       if (res.ok) {
         toast.success(`${labelFor(platform)} synced`, {
           id: `retry-${platform}`,
-          description: "Badge progress refreshed.",
+          description: "Refreshing badge progress…",
           icon: <CheckCircle2 className="h-4 w-4" />,
         });
       } else {
@@ -57,6 +102,8 @@ export function SyncStatusPanel({ userId }: Props) {
         });
       }
       qc.invalidateQueries({ queryKey: ["coder"] });
+      // Kick off polling until the account row reflects a new timestamp.
+      setPending((prev) => ({ ...prev, [platform]: Date.now() }));
     },
     onError: (err, platform) => {
       toast.error(`${labelFor(platform)} retry failed`, {
@@ -125,6 +172,8 @@ export function SyncStatusPanel({ userId }: Props) {
       <ul className="space-y-2">
         {rows.map((r) => {
           const isBusy = busy === r.id;
+          const isPollingRow = pending[r.id] !== undefined;
+          const showSpinner = isBusy || isPollingRow;
           const tone =
             r.state === "ok"
               ? "border-emerald-200 bg-emerald-50/60"
@@ -186,7 +235,7 @@ export function SyncStatusPanel({ userId }: Props) {
               <button
                 type="button"
                 onClick={() => retry.mutate(r.id)}
-                disabled={isBusy}
+                disabled={showSpinner}
                 aria-label={`Retry ${r.label} sync`}
                 className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider transition ${
                   r.state === "failed"
@@ -194,12 +243,18 @@ export function SyncStatusPanel({ userId }: Props) {
                     : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
                 } disabled:cursor-not-allowed disabled:opacity-60`}
               >
-                {isBusy ? (
+                {showSpinner ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
                 ) : (
                   <RefreshCw className="h-3.5 w-3.5" />
                 )}
-                {isBusy ? "Syncing" : r.state === "failed" ? "Retry" : "Sync"}
+                {isBusy
+                  ? "Syncing"
+                  : isPollingRow
+                    ? "Refreshing"
+                    : r.state === "failed"
+                      ? "Retry"
+                      : "Sync"}
               </button>
             </li>
           );
