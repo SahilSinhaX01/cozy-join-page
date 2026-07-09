@@ -371,6 +371,17 @@ function Profile() {
       </main>
 
       <BottomNav active="profile" />
+
+      <EditProfileModal
+        open={editOpen}
+        onClose={() => setEditOpen(false)}
+        userId={user.id}
+        initial={profile}
+        onSaved={(next) => {
+          queryClient.setQueryData(["profile", user.id], next);
+        }}
+      />
+
     </div>
   );
 }
