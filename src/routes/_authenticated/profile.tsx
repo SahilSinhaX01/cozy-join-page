@@ -196,7 +196,7 @@ function Profile() {
             <button
               type="button"
               onClick={() => setEditOpen(true)}
-              className="mt-5 inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/10 px-4 py-2 text-[11px] font-bold uppercase tracking-wider text-white backdrop-blur transition hover:bg-white/15 active:translate-y-0.5"
+              className="mt-5 inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/10 px-4 py-2 text-[11px] font-bold uppercase tracking-wider text-white backdrop-blur transition hover:-translate-y-0.5 hover:bg-white/15 active:translate-y-0 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900"
             >
               <Pencil className="h-3.5 w-3.5" /> Edit Profile
             </button>
