@@ -531,3 +531,99 @@ function ActionRow({
     </button>
   );
 }
+
+function Shimmer({ className = "" }: { className?: string }) {
+  return (
+    <div
+      className={`relative overflow-hidden rounded-md bg-slate-200/70 ${className}`}
+    >
+      <div className="absolute inset-0 -translate-x-full animate-[shimmer_1.6s_infinite] bg-gradient-to-r from-transparent via-white/70 to-transparent" />
+    </div>
+  );
+}
+
+function PortfolioSkeleton() {
+  return (
+    <div className={`${SURFACE} p-5`}>
+      <div className="flex items-start justify-between">
+        <div className="flex items-center gap-3">
+          <Shimmer className="h-11 w-11 rounded-2xl" />
+          <div className="space-y-2">
+            <Shimmer className="h-3.5 w-24" />
+            <Shimmer className="h-2.5 w-16" />
+          </div>
+        </div>
+        <Shimmer className="h-5 w-16 rounded-full" />
+      </div>
+      <div className="mt-4 flex items-end justify-between border-t border-slate-100 pt-4">
+        <div className="space-y-2">
+          <Shimmer className="h-2.5 w-14" />
+          <Shimmer className="h-6 w-20" />
+        </div>
+        <div className="flex items-end gap-1 h-10">
+          {[40, 60, 45, 80, 55, 90].map((h, i) => (
+            <Shimmer key={i} className="w-1.5 rounded-t" />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function PortfolioEmpty() {
+  return (
+    <div className={`${SURFACE} flex flex-col items-center gap-3 p-8 text-center`}>
+      <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-indigo-100 bg-indigo-50 text-indigo-700">
+        <Link2 className="h-6 w-6" />
+      </div>
+      <div>
+        <p className="font-display text-base font-extrabold text-[#0b1220]">No accounts linked</p>
+        <p className="mt-1 text-[12px] text-slate-600">
+          Connect LeetCode, Codeforces, or GitHub to sync your progress.
+        </p>
+      </div>
+      <button className="mt-1 inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-[11px] font-bold uppercase tracking-wider text-white shadow-sm transition hover:bg-indigo-700 active:translate-y-0.5">
+        <Plus className="h-3.5 w-3.5" /> Link account
+      </button>
+    </div>
+  );
+}
+
+function SkillRowSkeleton() {
+  return (
+    <div>
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2.5">
+          <Shimmer className="h-7 w-7 rounded-lg" />
+          <Shimmer className="h-3.5 w-28" />
+        </div>
+        <Shimmer className="h-3.5 w-10" />
+      </div>
+      <div className="mt-2 flex gap-1.5">
+        {Array.from({ length: 5 }).map((_, i) => (
+          <Shimmer key={i} className="h-2 flex-1 rounded-full" />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function SkillMasteryEmpty() {
+  return (
+    <div className={`${SURFACE} flex flex-col items-center gap-3 p-8 text-center`}>
+      <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-slate-200 bg-slate-50 text-slate-600">
+        <Inbox className="h-6 w-6" />
+      </div>
+      <div>
+        <p className="font-display text-base font-extrabold text-[#0b1220]">No skills tracked yet</p>
+        <p className="mt-1 text-[12px] text-slate-600">
+          Solve problems to start building your skill mastery profile.
+        </p>
+      </div>
+      <button className="mt-1 inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-[11px] font-bold uppercase tracking-wider text-white shadow-sm transition hover:bg-indigo-700 active:translate-y-0.5">
+        <Plus className="h-3.5 w-3.5" /> Start a quest
+      </button>
+    </div>
+  );
+}
+
