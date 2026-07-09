@@ -620,7 +620,7 @@ function SkillMasteryEmpty() {
           Solve problems to start building your skill mastery profile.
         </p>
       </div>
-      <button className="mt-1 inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-[11px] font-bold uppercase tracking-wider text-white shadow-sm transition hover:bg-indigo-700 active:translate-y-0.5">
+      <button className="mt-1 inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-[11px] font-bold uppercase tracking-wider text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-indigo-700 active:translate-y-0 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white">
         <Plus className="h-3.5 w-3.5" /> Start a quest
       </button>
     </div>
