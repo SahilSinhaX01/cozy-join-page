@@ -52,7 +52,7 @@ function BottomTab({
   label,
   active,
 }: {
-  to?: "/dashboard" | "/insights" | "/goals";
+  to?: "/dashboard" | "/insights" | "/goals" | "/badges";
   icon: React.ReactNode;
   label: string;
   active?: boolean;
