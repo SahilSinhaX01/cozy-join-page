@@ -106,6 +106,7 @@ function EventDetailPage() {
             </div>
           </div>
           <div className="flex items-center gap-2">
+            <AddToCalendarButton event={event} />
             <FavoriteToggleButton eventId={event.id} />
             <ReminderPicker eventId={event.id} />
             <a
