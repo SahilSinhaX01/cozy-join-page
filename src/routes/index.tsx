@@ -32,26 +32,50 @@ function SignUpPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
+  const [errors, setErrors] = useState<{
+    fullName?: string;
+    email?: string;
+    password?: string;
+  }>({});
+  const [touched, setTouched] = useState<{
+    fullName?: boolean;
+    email?: boolean;
+    password?: boolean;
+  }>({});
+  const [formError, setFormError] = useState<string | null>(null);
   const navigate = useNavigate();
+
+  function runValidation() {
+    const next = {
+      fullName: validateFullName(fullName) ?? undefined,
+      email: validateEmail(email) ?? undefined,
+      password: validatePassword(password) ?? undefined,
+    };
+    setErrors(next);
+    return !next.fullName && !next.email && !next.password;
+  }
 
   async function handleSignUp(e: React.FormEvent) {
     e.preventDefault();
-    if (!email || !password) {
-      toast.error("Email and password are required.");
-      return;
-    }
+    setFormError(null);
+    setTouched({ fullName: true, email: true, password: true });
+    if (!runValidation()) return;
+
     setLoading(true);
     const { data, error } = await supabase.auth.signUp({
-      email,
+      email: email.trim(),
       password,
       options: {
         emailRedirectTo: `${window.location.origin}/verify-email`,
-        data: { full_name: fullName },
+        data: { full_name: fullName.trim() },
       },
     });
     setLoading(false);
     if (error) {
-      toast.error(error.message);
+      const msg = friendlyAuthError(error.message);
+      setFormError(msg);
+      toast.error(msg);
       return;
     }
     if (data.session) {
@@ -60,20 +84,26 @@ function SignUpPage() {
     } else {
       navigate({
         to: "/verify-email",
-        search: { email },
+        search: { email: email.trim() },
       });
     }
   }
 
   async function handleGoogle() {
+    setFormError(null);
+    setGoogleLoading(true);
     const result = await lovable.auth.signInWithOAuth("google", {
       redirect_uri: window.location.origin,
     });
     if (result.error) {
-      toast.error(result.error.message ?? "Google sign-in failed.");
+      setGoogleLoading(false);
+      const msg = friendlyAuthError(result.error.message ?? "Google sign-in failed.");
+      setFormError(msg);
+      toast.error(msg);
       return;
     }
     if (result.redirected) return;
+    setGoogleLoading(false);
     navigate({ to: "/dashboard" });
   }
 
