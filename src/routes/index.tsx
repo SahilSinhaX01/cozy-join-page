@@ -233,6 +233,8 @@ function Field({
   type,
   placeholder,
   trailing,
+  value,
+  onChange,
 }: {
   id: string;
   label: string;
@@ -240,6 +242,8 @@ function Field({
   type: string;
   placeholder: string;
   trailing?: React.ReactNode;
+  value?: string;
+  onChange?: (v: string) => void;
 }) {
   return (
     <div className="space-y-1.5">
@@ -257,6 +261,8 @@ function Field({
           id={id}
           type={type}
           placeholder={placeholder}
+          value={value}
+          onChange={(e) => onChange?.(e.target.value)}
           className="w-full rounded-lg border-2 border-outline-variant bg-surface py-3 pl-12 pr-12 font-body text-base text-on-surface placeholder:text-outline/70 focus:border-primary focus:outline-none focus:ring-0"
         />
         {trailing && (
@@ -268,6 +274,7 @@ function Field({
     </div>
   );
 }
+
 
 function SocialButton({
   icon,
