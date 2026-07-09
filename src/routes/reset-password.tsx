@@ -1,6 +1,6 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { Lock, Zap } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Lock, XCircle, Zap } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
@@ -15,31 +15,42 @@ export const Route = createFileRoute("/reset-password")({
   component: ResetPasswordPage,
 });
 
+type Status =
+  | { kind: "idle" }
+  | { kind: "success"; message: string }
+  | { kind: "error"; message: string };
+
 function ResetPasswordPage() {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const [status, setStatus] = useState<Status>({ kind: "idle" });
   const navigate = useNavigate();
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (password.length < 8) {
-      toast.error("Password must be at least 8 characters.");
+      setStatus({ kind: "error", message: "Password must be at least 8 characters." });
       return;
     }
     setLoading(true);
+    setStatus({ kind: "idle" });
     const { error } = await supabase.auth.updateUser({ password });
     setLoading(false);
     if (error) {
-      toast.error(error.message);
+      setStatus({ kind: "error", message: error.message });
       return;
     }
-    toast.success("Password updated. Redirecting…");
-    navigate({ to: "/dashboard" });
+    setStatus({
+      kind: "success",
+      message: "Password updated. Redirecting you to your dashboard…",
+    });
+    toast.success("Password updated.");
+    setTimeout(() => navigate({ to: "/dashboard" }), 1200);
   }
 
   return (
     <main className="relative h-dvh w-full overflow-hidden bg-background">
-      <div className="relative z-10 flex h-full w-full items-center justify-center p-4">
+      <div className="relative z-10 flex h-full w-full items-center justify-center overflow-hidden p-4">
         <div className="w-full max-w-md">
           <div className="mb-6 text-center">
             <div className="mb-3 flex justify-center">
@@ -50,6 +61,9 @@ function ResetPasswordPage() {
             <h1 className="font-display text-3xl font-extrabold tracking-tight text-on-background">
               Set a new password
             </h1>
+            <p className="mt-1 font-body text-sm text-on-surface-variant">
+              Choose a strong password to secure your GitFit account.
+            </p>
           </div>
 
           <form
@@ -73,6 +87,27 @@ function ResetPasswordPage() {
               </div>
             </div>
 
+            {status.kind === "success" && (
+              <div
+                role="status"
+                aria-live="polite"
+                className="flex items-start gap-2 rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-800"
+              >
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>{status.message}</span>
+              </div>
+            )}
+            {status.kind === "error" && (
+              <div
+                role="alert"
+                aria-live="assertive"
+                className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800"
+              >
+                <XCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>{status.message}</span>
+              </div>
+            )}
+
             <button
               type="submit"
               disabled={loading}
@@ -81,6 +116,16 @@ function ResetPasswordPage() {
               {loading ? "Updating…" : "Update password"}
             </button>
           </form>
+
+          <div className="mt-6 text-center">
+            <Link
+              to="/signin"
+              className="inline-flex items-center gap-1.5 font-body text-sm font-semibold text-primary hover:underline"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              Back to sign in
+            </Link>
+          </div>
         </div>
       </div>
     </main>
