@@ -365,6 +365,8 @@ function Profile() {
                     handle={handle}
                     stat={stat}
                     status={status}
+                    onRetry={() => retryMutation.mutate(p)}
+                    retrying={retryMutation.isPending && retryMutation.variables === p}
                   />
                 );
               })}
