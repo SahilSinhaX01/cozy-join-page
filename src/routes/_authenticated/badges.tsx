@@ -23,6 +23,7 @@ import {
 import type { LucideIcon } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { BottomNav } from "@/components/BottomNav";
+import { BadgesCollection } from "@/components/BadgesCollection";
 
 export const Route = createFileRoute("/_authenticated/badges")({
   head: () => ({
