@@ -119,3 +119,56 @@ export function totalProblemsSolved(stats: PlatformStat[]): number {
     .filter((s) => s.platform !== "github")
     .reduce((a, s) => a + s.total_solved, 0);
 }
+
+export function platformSolved(
+  stats: PlatformStat[],
+  platform: "leetcode" | "codeforces" | "github",
+): number {
+  return stats.find((s) => s.platform === platform)?.total_solved ?? 0;
+}
+
+export function githubContributions(stats: PlatformStat[]): number {
+  return platformSolved(stats, "github");
+}
+
+export function contestsTotal(stats: PlatformStat[]): number {
+  return stats.reduce((a, s) => a + (s.contests_count ?? 0), 0);
+}
+
+/** Derived XP: easy 10, medium 25, hard 50; CF problems 20; GitHub contribs 2. */
+export function computeXP(stats: PlatformStat[]): number {
+  let xp = 0;
+  for (const s of stats) {
+    if (s.platform === "github") {
+      xp += s.total_solved * 2;
+    } else if (s.platform === "codeforces") {
+      xp += s.total_solved * 20;
+    } else {
+      const breakdown = s.easy_solved + s.medium_solved + s.hard_solved;
+      if (breakdown > 0) {
+        xp += s.easy_solved * 10 + s.medium_solved * 25 + s.hard_solved * 50;
+      } else {
+        xp += s.total_solved * 15;
+      }
+    }
+  }
+  return xp;
+}
+
+/** Compact XP label: 1240 -> "1.2k". */
+export function formatXP(xp: number): string {
+  if (xp >= 1_000_000) return `${(xp / 1_000_000).toFixed(1)}M`;
+  if (xp >= 1_000) return `${(xp / 1_000).toFixed(xp >= 10_000 ? 0 : 1)}k`;
+  return String(xp);
+}
+
+/** XP earned within the last N days, from the heatmap totals (rough proxy: 20 XP / activity unit). */
+export function xpThisWeek(rows: HeatmapDay[]): number {
+  return sumRange(rows, 7) * 20;
+}
+
+/** Days with any activity within the last N days. */
+export function activeDaysInRange(rows: HeatmapDay[], days: number): number {
+  return lastNValues(rows, days).filter((v) => v > 0).length;
+}
+
