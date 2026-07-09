@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import {
   ArrowRight,
@@ -10,6 +10,9 @@ import {
   User,
   Zap,
 } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { lovable } from "@/integrations/lovable";
+import { toast } from "sonner";
 
 export const Route = createFileRoute("/")({
   component: SignUpPage,
@@ -17,6 +20,53 @@ export const Route = createFileRoute("/")({
 
 function SignUpPage() {
   const [showPassword, setShowPassword] = useState(false);
+  const [fullName, setFullName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
+  const navigate = useNavigate();
+
+  async function handleSignUp(e: React.FormEvent) {
+    e.preventDefault();
+    if (!email || !password) {
+      toast.error("Email and password are required.");
+      return;
+    }
+    setLoading(true);
+    const { data, error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: {
+        emailRedirectTo: window.location.origin,
+        data: { full_name: fullName },
+      },
+    });
+    setLoading(false);
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
+    if (data.session) {
+      toast.success("Account created!");
+      navigate({ to: "/dashboard" });
+    } else {
+      toast.success("Check your email to confirm your account.");
+    }
+  }
+
+  async function handleGoogle() {
+    const result = await lovable.auth.signInWithOAuth("google", {
+      redirect_uri: window.location.origin,
+    });
+    if (result.error) {
+      toast.error(result.error.message ?? "Google sign-in failed.");
+      return;
+    }
+    if (result.redirected) return;
+    navigate({ to: "/dashboard" });
+  }
+
+
 
   return (
     <main className="relative h-dvh w-full overflow-hidden bg-surface font-body text-on-surface">
@@ -86,8 +136,8 @@ function SignUpPage() {
             </p>
 
             <div className="mt-6 grid grid-cols-2 gap-3">
-              <SocialButton icon={<Github className="h-5 w-5" />} label="GitHub" />
-              <SocialButton icon={<GoogleIcon />} label="Google" />
+              <SocialButton icon={<Github className="h-5 w-5" />} label="GitHub" onClick={() => toast.info("GitHub sign-in is coming soon.")} />
+              <SocialButton icon={<GoogleIcon />} label="Google" onClick={handleGoogle} />
             </div>
 
             <div className="my-6 flex items-center gap-3">
@@ -98,16 +148,15 @@ function SignUpPage() {
               <div className="h-px flex-grow bg-outline-variant/60" />
             </div>
 
-            <form
-              className="space-y-4"
-              onSubmit={(e) => e.preventDefault()}
-            >
+            <form className="space-y-4" onSubmit={handleSignUp}>
               <Field
                 id="full_name"
                 label="Full Name"
                 icon={<User className="h-5 w-5" />}
                 type="text"
                 placeholder="Linus Torvalds"
+                value={fullName}
+                onChange={setFullName}
               />
               <Field
                 id="email"
@@ -115,6 +164,8 @@ function SignUpPage() {
                 icon={<Mail className="h-5 w-5" />}
                 type="email"
                 placeholder="dev@gitfit.app"
+                value={email}
+                onChange={setEmail}
               />
               <Field
                 id="password"
@@ -122,6 +173,8 @@ function SignUpPage() {
                 icon={<Lock className="h-5 w-5" />}
                 type={showPassword ? "text" : "password"}
                 placeholder="••••••••"
+                value={password}
+                onChange={setPassword}
                 trailing={
                   <button
                     type="button"
@@ -141,12 +194,15 @@ function SignUpPage() {
               <div className="pt-2">
                 <button
                   type="submit"
-                  className="btn-3d flex w-full items-center justify-center gap-2 rounded-lg bg-primary py-4 font-display text-lg font-bold text-on-primary hover:bg-primary-container active:btn-3d-active"
+                  disabled={loading}
+                  className="btn-3d flex w-full items-center justify-center gap-2 rounded-lg bg-primary py-4 font-display text-lg font-bold text-on-primary hover:bg-primary-container active:btn-3d-active disabled:opacity-70"
                 >
-                  Create Account
+                  {loading ? "Creating…" : "Create Account"}
                   <ArrowRight className="h-5 w-5" />
                 </button>
               </div>
+
+
 
               <p className="px-4 text-center text-xs text-outline">
                 By signing up, you agree to our{" "}
@@ -183,6 +239,8 @@ function Field({
   type,
   placeholder,
   trailing,
+  value,
+  onChange,
 }: {
   id: string;
   label: string;
@@ -190,6 +248,8 @@ function Field({
   type: string;
   placeholder: string;
   trailing?: React.ReactNode;
+  value?: string;
+  onChange?: (v: string) => void;
 }) {
   return (
     <div className="space-y-1.5">
@@ -207,6 +267,8 @@ function Field({
           id={id}
           type={type}
           placeholder={placeholder}
+          value={value}
+          onChange={(e) => onChange?.(e.target.value)}
           className="w-full rounded-lg border-2 border-outline-variant bg-surface py-3 pl-12 pr-12 font-body text-base text-on-surface placeholder:text-outline/70 focus:border-primary focus:outline-none focus:ring-0"
         />
         {trailing && (
@@ -219,16 +281,20 @@ function Field({
   );
 }
 
+
 function SocialButton({
   icon,
   label,
+  onClick,
 }: {
   icon: React.ReactNode;
   label: string;
+  onClick?: () => void;
 }) {
   return (
     <button
       type="button"
+      onClick={onClick}
       className="flex items-center justify-center gap-2 rounded-lg border-2 border-outline-variant bg-surface-container-lowest px-3 py-3 font-body text-sm font-semibold text-on-surface transition-all hover:bg-surface-container active:scale-[0.98]"
     >
       {icon}
@@ -236,6 +302,7 @@ function SocialButton({
     </button>
   );
 }
+
 
 function StatCard({
   icon,
