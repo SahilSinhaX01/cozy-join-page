@@ -46,6 +46,14 @@ const CATEGORIES: (EventCategory | "All")[] = [
 function EventsPage() {
   const [query, setQuery] = useState("");
   const [cat, setCat] = useState<(typeof CATEGORIES)[number]>("All");
+  const favorites = useSyncExternalStore(
+    subscribeFavorites,
+    listFavorites,
+    () => [],
+  );
+  const savedEvents = favorites
+    .map((f) => EVENTS.find((e) => e.id === f.eventId))
+    .filter(Boolean) as CodingEvent[];
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
