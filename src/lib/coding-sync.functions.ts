@@ -109,7 +109,7 @@ export const syncAllPlatforms = createServerFn({ method: "POST" })
     ].filter(Boolean) as Array<Promise<{ platform: "leetcode" | "codeforces" | "github"; handle: string; result: import("./platforms/leetcode.server").PlatformFetchResult; startedAt: string; durationMs: number }>>;
 
     const results = await Promise.all(jobs);
-    const status: Record<string, { ok: boolean; error?: string }> = {};
+    const status: Record<string, { ok: boolean; error?: string; at: string }> = {};
 
     // Record sync run history
     const runRows = results.map((r) => ({
@@ -130,7 +130,7 @@ export const syncAllPlatforms = createServerFn({ method: "POST" })
     const dailyMap = new Map<string, { leetcode: number; codeforces: number; github: number }>();
 
     for (const { platform, handle, result } of results) {
-      status[platform] = { ok: result.ok, error: result.error };
+      status[platform] = { ok: result.ok, error: result.error, at: new Date().toISOString() };
       if (!result.ok || !result.stats) continue;
 
       // Upsert platform_stats
