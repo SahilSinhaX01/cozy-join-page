@@ -31,6 +31,7 @@ import { SyncHistory } from "@/components/SyncHistory";
 
 import { EditProfileModal, type ProfileValues } from "@/components/EditProfileModal";
 import { LinkAccountsModal } from "@/components/LinkAccountsModal";
+import { PreferencesModal } from "@/components/PreferencesModal";
 import {
   getCoderAccounts,
   getPlatformStats,
