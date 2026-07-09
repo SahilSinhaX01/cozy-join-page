@@ -35,6 +35,9 @@ function Dashboard() {
   const { user } = Route.useRouteContext();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const search = Route.useSearch();
+  const range = normalizeRange(search.range);
+  const focus = search.focus ?? "";
 
   async function handleSignOut() {
     await queryClient.cancelQueries();
