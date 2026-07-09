@@ -150,7 +150,7 @@ function Dashboard() {
           </div>
 
           {/* 7-day sparkline */}
-          <div className="mt-5 rounded-2xl border border-slate-100 bg-slate-50 p-3">
+          <div className="mt-5 rounded-2xl border border-slate-200/70 bg-gradient-to-b from-slate-50 to-white p-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),inset_0_-1px_0_rgba(15,23,42,0.04),0_1px_2px_rgba(15,23,42,0.03)]">
             <div className="flex items-end justify-between gap-1.5 h-16">
               {activity.map((v, i) => (
                 <div key={i} className="flex flex-1 items-end justify-center h-full">
