@@ -54,9 +54,9 @@ function Dashboard() {
   const activityMax = Math.max(...activity);
 
   return (
-    <div className="min-h-dvh bg-[#f6f7f9] pb-32 font-body text-slate-900">
+    <div className="min-h-dvh bg-[#fafaf9] pb-32 font-body text-[#0b1220]">
       {/* Top App Bar */}
-      <nav className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/85 backdrop-blur-xl">
+      <nav className="sticky top-0 z-40 border-b border-slate-200 bg-white/85 backdrop-blur-xl">
         <div className="mx-auto flex w-full max-w-[1200px] items-center justify-between px-5 py-3">
           <div className="flex items-center gap-2.5">
             <div className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-2xl border border-slate-200 bg-slate-900 text-white">
@@ -67,8 +67,8 @@ function Dashboard() {
               )}
             </div>
             <div className="flex flex-col leading-tight">
-              <h1 className="font-display text-xl font-black tracking-tight text-slate-900">GitFit</h1>
-              <span className="text-[10px] font-semibold uppercase tracking-widest text-slate-500">Lvl 12 · Dev</span>
+              <h1 className="font-display text-xl font-black tracking-tight text-[#0b1220]">GitFit</h1>
+              <span className="text-[10px] font-semibold uppercase tracking-widest text-slate-600">Lvl 12 · Dev</span>
             </div>
           </div>
           <div className="flex items-center gap-2">
@@ -78,7 +78,7 @@ function Dashboard() {
             <button
               onClick={handleSignOut}
               aria-label="Sign out"
-              className="flex h-11 w-11 items-center justify-center rounded-2xl border border-slate-200 bg-white text-slate-500 transition hover:text-slate-900"
+              className="flex h-11 w-11 items-center justify-center rounded-2xl border border-slate-200 bg-white text-slate-600 transition hover:text-[#0b1220]"
             >
               <LogOut className="h-5 w-5" />
             </button>
@@ -104,7 +104,7 @@ function Dashboard() {
 
             {/* Milestone tile */}
             <div className="mt-5 rounded-2xl border border-white/10 bg-white/5 p-4">
-              <p className="text-center text-[10px] font-semibold uppercase tracking-[0.25em] text-slate-400">
+              <p className="text-center text-[10px] font-semibold uppercase tracking-[0.25em] text-slate-500">
                 Next Milestone
               </p>
               <div className="mt-2 flex items-center justify-center gap-4">
@@ -127,24 +127,24 @@ function Dashboard() {
                 <Target className="h-5 w-5" />
               </div>
               <div>
-                <h3 className="font-display text-lg font-extrabold leading-none text-slate-900">Today&rsquo;s Goal</h3>
-                <p className="mt-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                <h3 className="font-display text-lg font-extrabold leading-none text-[#0b1220]">Today&rsquo;s Goal</h3>
+                <p className="mt-1 text-[11px] font-semibold uppercase tracking-wider text-slate-600">
                   Keep the momentum going
                 </p>
               </div>
             </div>
             <div className="text-right">
-              <p className="font-display text-2xl font-black leading-none text-slate-900 tabular-nums">2/3</p>
-              <p className="mt-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500">Problems</p>
+              <p className="font-display text-2xl font-black leading-none text-[#0b1220] tabular-nums">2/3</p>
+              <p className="mt-1 text-[10px] font-semibold uppercase tracking-wider text-slate-600">Problems</p>
             </div>
           </div>
 
           <div className="mt-4 h-2 rounded-full bg-slate-100">
-            <div className="h-full w-[66%] rounded-full bg-slate-900" />
+            <div className="h-full w-[66%] rounded-full bg-indigo-600" />
           </div>
           <div className="mt-2 flex items-center justify-between text-xs">
             <span className="font-medium text-slate-600">66% Completed</span>
-            <button className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 transition hover:text-slate-900">
+            <button className="text-[11px] font-semibold uppercase tracking-wider text-slate-600 transition hover:text-[#0b1220]">
               View details
             </button>
           </div>
@@ -156,14 +156,14 @@ function Dashboard() {
                 <div key={i} className="flex flex-1 items-end justify-center h-full">
                   <div
                     className={`w-full rounded-t-md ${
-                      i === activity.length - 1 ? "bg-slate-900" : "bg-slate-200"
+                      i === activity.length - 1 ? "bg-indigo-600" : "bg-slate-200"
                     }`}
                     style={{ height: `${(v / activityMax) * 100}%` }}
                   />
                 </div>
               ))}
             </div>
-            <p className="mt-2 text-right text-[10px] font-semibold uppercase tracking-widest text-slate-400">
+            <p className="mt-2 text-right text-[10px] font-semibold uppercase tracking-widest text-slate-500">
               7D Activity
             </p>
           </div>
@@ -171,15 +171,15 @@ function Dashboard() {
 
         {/* Next Reward */}
         <section className="rounded-3xl border border-slate-200 bg-white p-5">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.25em] text-slate-500">Next Reward</p>
+          <p className="text-[10px] font-semibold uppercase tracking-[0.25em] text-slate-600">Next Reward</p>
           <div className="mt-1 flex items-end justify-between">
-            <h3 className="font-display text-3xl font-black text-slate-900">Level 12</h3>
+            <h3 className="font-display text-3xl font-black text-[#0b1220]">Level 12</h3>
             <span className="text-sm font-semibold text-slate-600 tabular-nums">85%</span>
           </div>
-          <p className="mt-1 text-xs font-medium text-slate-500 tabular-nums">850 / 1000 XP</p>
+          <p className="mt-1 text-xs font-medium text-slate-600 tabular-nums">850 / 1000 XP</p>
 
           <div className="mt-3 h-2 rounded-full bg-slate-100">
-            <div className="h-full w-[85%] rounded-full bg-slate-900" />
+            <div className="h-full w-[85%] rounded-full bg-indigo-600" />
           </div>
 
           <div className="mt-4 flex items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-3">
@@ -187,7 +187,7 @@ function Dashboard() {
               <Trophy className="h-5 w-5" />
             </div>
             <p className="text-sm text-slate-700">
-              Unlock <span className="font-semibold text-slate-900">Gold Badge</span> at Level 15
+              Unlock <span className="font-semibold text-[#0b1220]">Gold Badge</span> at Level 15
             </p>
           </div>
         </section>
@@ -220,7 +220,7 @@ function Dashboard() {
             value="22"
             icon={<Medal className="h-5 w-5" />}
             footer={
-              <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-600">
                 Personal best · June
               </span>
             }
@@ -230,7 +230,7 @@ function Dashboard() {
             value="5"
             icon={<Crosshair className="h-5 w-5" />}
             footer={
-              <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-600">
                 Set via profile
               </span>
             }
@@ -240,8 +240,8 @@ function Dashboard() {
         {/* Recent Activity */}
         <section>
           <div className="mb-3 flex items-center justify-between">
-            <h3 className="font-display text-lg font-extrabold text-slate-900">Recent Activity</h3>
-            <button className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 transition hover:text-slate-900">
+            <h3 className="font-display text-lg font-extrabold text-[#0b1220]">Recent Activity</h3>
+            <button className="text-[11px] font-semibold uppercase tracking-wider text-slate-600 transition hover:text-[#0b1220]">
               See all
             </button>
           </div>
@@ -297,7 +297,7 @@ function TimeChunk({ value, label }: { value: string; label: string }) {
   return (
     <div className="flex items-baseline gap-1.5">
       <span className="font-display text-[44px] font-black leading-none text-white tabular-nums">{value}</span>
-      <span className="text-[11px] font-semibold uppercase tracking-widest text-slate-400">{label}</span>
+      <span className="text-[11px] font-semibold uppercase tracking-widest text-slate-500">{label}</span>
     </div>
   );
 }
@@ -318,14 +318,14 @@ function StatCard({
   return (
     <div className="rounded-2xl border border-slate-200 bg-white p-4">
       <div className="flex items-start justify-between">
-        <p className="text-[10px] font-semibold uppercase tracking-widest text-slate-500">{label}</p>
-        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-slate-700">
+        <p className="text-[10px] font-semibold uppercase tracking-widest text-slate-600">{label}</p>
+        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-50 text-indigo-700">
           {icon}
         </div>
       </div>
       <div className="mt-3 flex items-baseline gap-1.5">
-        <span className="font-display text-3xl font-black text-slate-900 tabular-nums">{value}</span>
-        {unit && <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">{unit}</span>}
+        <span className="font-display text-3xl font-black text-[#0b1220] tabular-nums">{value}</span>
+        {unit && <span className="text-xs font-semibold uppercase tracking-wider text-slate-600">{unit}</span>}
       </div>
       <div className="mt-2">{footer}</div>
     </div>
@@ -347,19 +347,19 @@ function ActivityItem({
 }) {
   return (
     <li className="flex items-center gap-3 p-4">
-      <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-slate-100 text-slate-700">
+      <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-50 text-indigo-700">
         {icon}
       </div>
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
-          <p className="truncate text-sm font-semibold text-slate-900">{title}</p>
+          <p className="truncate text-sm font-semibold text-[#0b1220]">{title}</p>
           <span className="rounded-full border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[9px] font-semibold tracking-wider text-slate-600">
             {tag}
           </span>
         </div>
-        <p className="mt-0.5 truncate text-[11px] text-slate-500">{subtitle}</p>
+        <p className="mt-0.5 truncate text-[11px] text-slate-600">{subtitle}</p>
       </div>
-      <span className="font-display text-sm font-black text-slate-900 tabular-nums">{xp}</span>
+      <span className="font-display text-sm font-black text-[#0b1220] tabular-nums">{xp}</span>
     </li>
   );
 }
@@ -376,7 +376,7 @@ function BottomTab({
   return (
     <button
       className={`flex flex-1 flex-col items-center gap-1 rounded-2xl px-2 py-1.5 transition ${
-        active ? "text-slate-900" : "text-slate-400 hover:text-slate-600"
+        active ? "text-[#0b1220]" : "text-slate-500 hover:text-slate-600"
       }`}
     >
       <div
