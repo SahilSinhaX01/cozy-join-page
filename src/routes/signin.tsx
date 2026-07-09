@@ -128,7 +128,10 @@ function SignInPage() {
     if (emailErr) {
       setTouched((t) => ({ ...t, email: true }));
       setErrors((e) => ({ ...e, email: emailErr }));
-      toast.error("Enter your email above first.");
+      toast.error("Enter your email first", {
+        id: SIGNIN_TOAST_ID,
+        description: "We need to know where to send the reset link.",
+      });
       return;
     }
     setForgotLoading(true);
@@ -137,13 +140,17 @@ function SignInPage() {
     });
     setForgotLoading(false);
     if (error) {
-      const msg = friendlyAuthError(error.message);
-      setFormError(msg);
-      toast.error(msg);
+      const info = authErrorInfo(error.message);
+      setFormError(info.description);
+      showAuthErrorToast(info, { navigate: (to) => navigate({ to }) });
       return;
     }
-    toast.success("Password reset email sent. Check your inbox.");
+    toast.success("Check your inbox", {
+      description: `We sent a password reset link to ${email.trim()}.`,
+      duration: 6000,
+    });
   }
+
 
 
 
