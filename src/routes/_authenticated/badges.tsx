@@ -58,6 +58,21 @@ export const Route = createFileRoute("/_authenticated/badges")({
 
 type BadgeTone = "indigo" | "orange" | "emerald" | "slate" | "locked";
 
+type BadgeMetric = {
+  /** Where the number comes from, e.g. "LeetCode + Codeforces" */
+  source: string;
+  /** What we count, e.g. "Total accepted problems" */
+  label: string;
+  /** Short explanation of how progress ticks up */
+  detail: string;
+  /** Current value pulled from synced stats */
+  current: number;
+  /** Value needed for full unlock */
+  required: number;
+  /** Unit suffix, e.g. "problems", "days", "contributions" */
+  unit: string;
+};
+
 type BadgeItem = {
   name: string;
   icon: LucideIcon;
@@ -69,6 +84,7 @@ type BadgeItem = {
   requirements: { label: string; done: boolean }[];
   reward: string;
   category: string;
+  metric?: BadgeMetric;
 };
 
 const TONE: Record<
@@ -113,6 +129,7 @@ type TierSpec = {
   category: string;
   description: string;
   reward: string;
+  metric: BadgeMetric;
   /** Ordered tier thresholds; badge unlocks fully at the last one. */
   tiers: { label: string; target: number }[];
   /** Current progress value against those tiers. */
@@ -147,6 +164,7 @@ function buildBadge(spec: TierSpec): BadgeItem {
     category: spec.category,
     description: spec.description,
     reward: spec.reward,
+    metric: spec.metric,
     requirements: spec.tiers.map((t) => ({
       label: t.label,
       done: !gated && spec.value >= t.target,
@@ -219,6 +237,15 @@ function BadgesPage() {
           "Awarded for grinding through problems across LeetCode and Codeforces. Every rep counts.",
         reward: "+250 XP · Indigo profile ring",
         value: totalSolved,
+        metric: {
+          source: "LeetCode + Codeforces",
+          label: "Total accepted problems",
+          detail:
+            "Every accepted submission across your linked LeetCode and Codeforces accounts counts once. Duplicates on the same problem don't stack.",
+          current: totalSolved,
+          required: 500,
+          unit: "problems",
+        },
         tiers: [
           { label: "Solve 50 problems", target: 50 },
           { label: "Solve 200 problems", target: 200 },
@@ -234,6 +261,15 @@ function BadgesPage() {
         reward: "+180 XP · Emerald tag",
         requires: hasLC,
         value: lcHard,
+        metric: {
+          source: "LeetCode",
+          label: "Hard problems solved",
+          detail:
+            "Pulled from your LeetCode profile's hard-difficulty counter after each sync.",
+          current: lcHard,
+          required: 25,
+          unit: "hard problems",
+        },
         tiers: [
           { label: "Solve 3 hard problems", target: 3 },
           { label: "Solve 10 hard problems", target: 10 },
@@ -249,6 +285,15 @@ function BadgesPage() {
           "Log activity every day for a full week. Momentum is the compound interest of learning.",
         reward: "+150 XP · Streak protection",
         value: streak,
+        metric: {
+          source: "Daily activity",
+          label: "Current daily streak",
+          detail:
+            "Any accepted submission or GitHub contribution on a day keeps the streak alive. Miss a day and it resets.",
+          current: streak,
+          required: 7,
+          unit: "days",
+        },
         tiers: [
           { label: "Reach a 3-day streak", target: 3 },
           { label: "Reach a 5-day streak", target: 5 },
@@ -263,6 +308,15 @@ function BadgesPage() {
         description: "Sustain a long streak — for the builders who keep showing up.",
         reward: "+300 XP · Night Owl avatar frame",
         value: best,
+        metric: {
+          source: "Daily activity",
+          label: "Longest streak on record",
+          detail:
+            "Highest consecutive-day count seen across your synced history. Only goes up.",
+          current: best,
+          required: 30,
+          unit: "days",
+        },
         tiers: [
           { label: "10-day best streak", target: 10 },
           { label: "20-day best streak", target: 20 },
@@ -278,6 +332,15 @@ function BadgesPage() {
         reward: "+500 XP · Golden trophy frame",
         requires: hasLC || hasCF,
         value: contests,
+        metric: {
+          source: "LeetCode + Codeforces contests",
+          label: "Rated contests entered",
+          detail:
+            "Counts rated contest appearances synced from LeetCode and Codeforces. Practice rounds don't count.",
+          current: contests,
+          required: 15,
+          unit: "contests",
+        },
         tiers: [
           { label: "Enter 1 contest", target: 1 },
           { label: "Enter 5 contests", target: 5 },
@@ -293,6 +356,15 @@ function BadgesPage() {
         reward: "+220 XP · Codeforces badge",
         requires: hasCF,
         value: cfSolved,
+        metric: {
+          source: "Codeforces",
+          label: "Codeforces problems solved",
+          detail:
+            "Unique problems with an accepted verdict on your Codeforces handle.",
+          current: cfSolved,
+          required: 150,
+          unit: "problems",
+        },
         tiers: [
           { label: "Solve 10 CF problems", target: 10 },
           { label: "Solve 50 CF problems", target: 50 },
@@ -308,6 +380,15 @@ function BadgesPage() {
         reward: "+200 XP · Green square badge",
         requires: hasGH,
         value: ghContribs,
+        metric: {
+          source: "GitHub",
+          label: "Public contributions (last year)",
+          detail:
+            "Uses the contribution total from your GitHub profile — commits, PRs, issues, and reviews on public repos.",
+          current: ghContribs,
+          required: 1000,
+          unit: "contributions",
+        },
         tiers: [
           { label: "50 contributions", target: 50 },
           { label: "250 contributions", target: 250 },
@@ -323,6 +404,14 @@ function BadgesPage() {
         reward: "+120 XP · Builder tag",
         requires: hasGH,
         value: ghRepos,
+        metric: {
+          source: "GitHub",
+          label: "Public repositories owned",
+          detail: "The public_repos count returned by the GitHub user API.",
+          current: ghRepos,
+          required: 25,
+          unit: "repos",
+        },
         tiers: [
           { label: "3 public repos", target: 3 },
           { label: "10 public repos", target: 10 },
@@ -813,6 +902,67 @@ function BadgeDrawerContent({
         </p>
       </div>
 
+      {/* How progress is earned — synced metric breakdown */}
+      {badge.metric && (
+        <div className="mt-5">
+          <div className="mb-2 flex items-center gap-2">
+            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 text-indigo-700">
+              <Bolt className="h-4 w-4" />
+            </div>
+            <h4 className="font-display text-sm font-extrabold uppercase tracking-wider text-[#0b1220]">
+              How Progress Is Earned
+            </h4>
+          </div>
+          <div className="rounded-2xl border border-slate-200/70 bg-white p-4">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-[10px] font-bold uppercase tracking-widest text-slate-500">
+                  Source
+                </p>
+                <p className="mt-0.5 text-sm font-semibold text-[#0b1220]">
+                  {badge.metric.source}
+                </p>
+              </div>
+              <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest text-slate-600">
+                Live sync
+              </span>
+            </div>
+            <p className="mt-3 text-[13px] leading-relaxed text-slate-600">
+              <span className="font-semibold text-[#0b1220]">{badge.metric.label}.</span>{" "}
+              {badge.metric.detail}
+            </p>
+            <div className="mt-4 grid grid-cols-3 gap-2">
+              <MetricCell
+                label="Current"
+                value={badge.metric.current.toLocaleString()}
+                unit={badge.metric.unit}
+                accent="text-[#0b1220]"
+              />
+              <MetricCell
+                label="Required"
+                value={badge.metric.required.toLocaleString()}
+                unit={badge.metric.unit}
+                accent="text-slate-700"
+              />
+              <MetricCell
+                label="Remaining"
+                value={Math.max(
+                  0,
+                  badge.metric.required - badge.metric.current,
+                ).toLocaleString()}
+                unit={badge.metric.unit}
+                accent={
+                  badge.metric.current >= badge.metric.required
+                    ? "text-emerald-600"
+                    : "text-indigo-700"
+                }
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
+
       {/* Requirements */}
       <div className="mt-5">
         <div className="mb-2 flex items-center gap-2">
@@ -868,6 +1018,30 @@ function BadgeDrawerContent({
       >
         {done ? "View in Trophy Case" : badge.locked ? "Explore Quests" : "Continue Progress"}
       </button>
+    </div>
+  );
+}
+
+function MetricCell({
+  label,
+  value,
+  unit,
+  accent,
+}: {
+  label: string;
+  value: string;
+  unit: string;
+  accent: string;
+}) {
+  return (
+    <div className="rounded-xl border border-slate-200/70 bg-gradient-to-b from-slate-50 to-white p-2.5">
+      <p className="text-[9px] font-bold uppercase tracking-widest text-slate-500">
+        {label}
+      </p>
+      <p className={`mt-1 font-display text-lg font-black leading-none tabular-nums ${accent}`}>
+        {value}
+      </p>
+      <p className="mt-1 text-[10px] font-medium text-slate-500">{unit}</p>
     </div>
   );
 }
