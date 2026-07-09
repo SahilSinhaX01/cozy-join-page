@@ -59,29 +59,35 @@ function Dashboard() {
       <nav className="sticky top-0 z-40 border-b border-slate-200 bg-white/85 backdrop-blur-xl">
         <div className="mx-auto flex w-full max-w-[1200px] items-center justify-between px-5 py-3">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-2xl border border-slate-200 bg-slate-900 text-white">
-              {avatarUrl ? (
-                <img src={avatarUrl} alt="Your avatar" className="h-full w-full object-cover" />
-              ) : (
-                <CircleUser className="h-6 w-6" />
-              )}
+            <div className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-indigo-700 text-white shadow-[0_6px_16px_-6px_rgba(79,70,229,0.55),inset_0_1px_0_rgba(255,255,255,0.25)]">
+              <Bolt className="h-5 w-5 fill-current" strokeWidth={0} />
             </div>
             <div className="flex flex-col leading-tight">
-              <h1 className="font-display text-xl font-black tracking-tight text-[#0b1220]">GitFit</h1>
-              <span className="text-[10px] font-semibold uppercase tracking-widest text-slate-600">Lvl 12 · Dev</span>
+              <h1 className="font-display text-[19px] font-black tracking-tight text-[#0b1220]">
+                Git<span className="text-indigo-600">Fit</span>
+              </h1>
+              <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500">
+                Level 12 · Dev
+              </span>
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-slate-200/70 bg-white text-slate-700 shadow-xs">
-              <Bolt className="h-5 w-5" />
-            </div>
             <button
               onClick={handleSignOut}
               aria-label="Sign out"
-              className="flex h-11 w-11 items-center justify-center rounded-2xl border border-slate-200/70 bg-white text-slate-600 shadow-xs transition hover:text-[#0b1220]"
+              className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200/70 bg-white text-slate-500 shadow-xs transition hover:text-[#0b1220]"
             >
-              <LogOut className="h-5 w-5" />
+              <LogOut className="h-[18px] w-[18px]" />
             </button>
+            <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl ring-2 ring-white shadow-[0_2px_8px_-2px_rgba(15,23,42,0.15)]">
+              {avatarUrl ? (
+                <img src={avatarUrl} alt="Your avatar" className="h-full w-full object-cover" />
+              ) : (
+                <div className="flex h-full w-full items-center justify-center bg-slate-900 text-white">
+                  <CircleUser className="h-5 w-5" />
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </nav>
