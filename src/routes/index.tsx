@@ -1,10 +1,12 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import {
+  AlertCircle,
   ArrowRight,
   Eye,
   EyeOff,
   Github,
+  Loader2,
   Lock,
   Mail,
   User,
@@ -13,6 +15,12 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable";
 import { toast } from "sonner";
+import {
+  friendlyAuthError,
+  validateEmail,
+  validateFullName,
+  validatePassword,
+} from "@/lib/auth-errors";
 
 export const Route = createFileRoute("/")({
   component: SignUpPage,
@@ -24,26 +32,50 @@ function SignUpPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
+  const [errors, setErrors] = useState<{
+    fullName?: string;
+    email?: string;
+    password?: string;
+  }>({});
+  const [touched, setTouched] = useState<{
+    fullName?: boolean;
+    email?: boolean;
+    password?: boolean;
+  }>({});
+  const [formError, setFormError] = useState<string | null>(null);
   const navigate = useNavigate();
+
+  function runValidation() {
+    const next = {
+      fullName: validateFullName(fullName) ?? undefined,
+      email: validateEmail(email) ?? undefined,
+      password: validatePassword(password) ?? undefined,
+    };
+    setErrors(next);
+    return !next.fullName && !next.email && !next.password;
+  }
 
   async function handleSignUp(e: React.FormEvent) {
     e.preventDefault();
-    if (!email || !password) {
-      toast.error("Email and password are required.");
-      return;
-    }
+    setFormError(null);
+    setTouched({ fullName: true, email: true, password: true });
+    if (!runValidation()) return;
+
     setLoading(true);
     const { data, error } = await supabase.auth.signUp({
-      email,
+      email: email.trim(),
       password,
       options: {
         emailRedirectTo: `${window.location.origin}/verify-email`,
-        data: { full_name: fullName },
+        data: { full_name: fullName.trim() },
       },
     });
     setLoading(false);
     if (error) {
-      toast.error(error.message);
+      const msg = friendlyAuthError(error.message);
+      setFormError(msg);
+      toast.error(msg);
       return;
     }
     if (data.session) {
@@ -52,20 +84,26 @@ function SignUpPage() {
     } else {
       navigate({
         to: "/verify-email",
-        search: { email },
+        search: { email: email.trim() },
       });
     }
   }
 
   async function handleGoogle() {
+    setFormError(null);
+    setGoogleLoading(true);
     const result = await lovable.auth.signInWithOAuth("google", {
       redirect_uri: window.location.origin,
     });
     if (result.error) {
-      toast.error(result.error.message ?? "Google sign-in failed.");
+      setGoogleLoading(false);
+      const msg = friendlyAuthError(result.error.message ?? "Google sign-in failed.");
+      setFormError(msg);
+      toast.error(msg);
       return;
     }
     if (result.redirected) return;
+    setGoogleLoading(false);
     navigate({ to: "/dashboard" });
   }
 
@@ -139,8 +177,18 @@ function SignUpPage() {
             </p>
 
             <div className="mt-6 grid grid-cols-2 gap-3">
-              <SocialButton icon={<Github className="h-5 w-5" />} label="GitHub" onClick={() => toast.info("GitHub sign-in is coming soon.")} />
-              <SocialButton icon={<GoogleIcon />} label="Google" onClick={handleGoogle} />
+              <SocialButton
+                icon={<Github className="h-5 w-5" />}
+                label="GitHub"
+                onClick={() => toast.info("GitHub sign-in is coming soon.")}
+                disabled={loading || googleLoading}
+              />
+              <SocialButton
+                icon={googleLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : <GoogleIcon />}
+                label={googleLoading ? "Connecting…" : "Google"}
+                onClick={handleGoogle}
+                disabled={loading || googleLoading}
+              />
             </div>
 
             <div className="my-6 flex items-center gap-3">
@@ -151,7 +199,17 @@ function SignUpPage() {
               <div className="h-px flex-grow bg-outline-variant/60" />
             </div>
 
-            <form className="space-y-4" onSubmit={handleSignUp}>
+            {formError && (
+              <div
+                role="alert"
+                className="mb-4 flex items-start gap-2 rounded-lg border border-error/40 bg-error-container/60 px-3 py-2.5 text-sm text-on-error-container"
+              >
+                <AlertCircle className="mt-0.5 h-4 w-4 flex-shrink-0" />
+                <span>{formError}</span>
+              </div>
+            )}
+
+            <form className="space-y-4" onSubmit={handleSignUp} noValidate>
               <Field
                 id="full_name"
                 label="Full Name"
@@ -159,7 +217,17 @@ function SignUpPage() {
                 type="text"
                 placeholder="Linus Torvalds"
                 value={fullName}
-                onChange={setFullName}
+                onChange={(v) => {
+                  setFullName(v);
+                  if (touched.fullName)
+                    setErrors((e) => ({ ...e, fullName: validateFullName(v) ?? undefined }));
+                }}
+                onBlur={() => {
+                  setTouched((t) => ({ ...t, fullName: true }));
+                  setErrors((e) => ({ ...e, fullName: validateFullName(fullName) ?? undefined }));
+                }}
+                error={touched.fullName ? errors.fullName : undefined}
+                autoComplete="name"
               />
               <Field
                 id="email"
@@ -168,7 +236,17 @@ function SignUpPage() {
                 type="email"
                 placeholder="dev@gitfit.app"
                 value={email}
-                onChange={setEmail}
+                onChange={(v) => {
+                  setEmail(v);
+                  if (touched.email)
+                    setErrors((e) => ({ ...e, email: validateEmail(v) ?? undefined }));
+                }}
+                onBlur={() => {
+                  setTouched((t) => ({ ...t, email: true }));
+                  setErrors((e) => ({ ...e, email: validateEmail(email) ?? undefined }));
+                }}
+                error={touched.email ? errors.email : undefined}
+                autoComplete="email"
               />
               <Field
                 id="password"
@@ -177,7 +255,18 @@ function SignUpPage() {
                 type={showPassword ? "text" : "password"}
                 placeholder="••••••••"
                 value={password}
-                onChange={setPassword}
+                onChange={(v) => {
+                  setPassword(v);
+                  if (touched.password)
+                    setErrors((e) => ({ ...e, password: validatePassword(v) ?? undefined }));
+                }}
+                onBlur={() => {
+                  setTouched((t) => ({ ...t, password: true }));
+                  setErrors((e) => ({ ...e, password: validatePassword(password) ?? undefined }));
+                }}
+                error={touched.password ? errors.password : undefined}
+                autoComplete="new-password"
+                hint={!errors.password ? "At least 6 characters." : undefined}
                 trailing={
                   <button
                     type="button"
@@ -197,13 +286,23 @@ function SignUpPage() {
               <div className="pt-2">
                 <button
                   type="submit"
-                  disabled={loading}
-                  className="btn-3d flex w-full items-center justify-center gap-2 rounded-lg bg-primary py-4 font-display text-lg font-bold text-on-primary hover:bg-primary-container active:btn-3d-active disabled:opacity-70"
+                  disabled={loading || googleLoading}
+                  className="btn-3d flex w-full items-center justify-center gap-2 rounded-lg bg-primary py-4 font-display text-lg font-bold text-on-primary hover:bg-primary-container active:btn-3d-active disabled:cursor-not-allowed disabled:opacity-70"
                 >
-                  {loading ? "Creating…" : "Create Account"}
-                  <ArrowRight className="h-5 w-5" />
+                  {loading ? (
+                    <>
+                      <Loader2 className="h-5 w-5 animate-spin" />
+                      Creating account…
+                    </>
+                  ) : (
+                    <>
+                      Create Account
+                      <ArrowRight className="h-5 w-5" />
+                    </>
+                  )}
                 </button>
               </div>
+
 
 
 
@@ -244,6 +343,10 @@ function Field({
   trailing,
   value,
   onChange,
+  onBlur,
+  error,
+  hint,
+  autoComplete,
 }: {
   id: string;
   label: string;
@@ -253,7 +356,12 @@ function Field({
   trailing?: React.ReactNode;
   value?: string;
   onChange?: (v: string) => void;
+  onBlur?: () => void;
+  error?: string;
+  hint?: string;
+  autoComplete?: string;
 }) {
+  const describedBy = error ? `${id}-error` : hint ? `${id}-hint` : undefined;
   return (
     <div className="space-y-1.5">
       <label
@@ -263,7 +371,11 @@ function Field({
         {label}
       </label>
       <div className="group relative">
-        <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-outline transition-colors group-focus-within:text-primary">
+        <span
+          className={`pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 transition-colors ${
+            error ? "text-error" : "text-outline group-focus-within:text-primary"
+          }`}
+        >
           {icon}
         </span>
         <input
@@ -272,7 +384,15 @@ function Field({
           placeholder={placeholder}
           value={value}
           onChange={(e) => onChange?.(e.target.value)}
-          className="w-full rounded-lg border-2 border-outline-variant bg-surface py-3 pl-12 pr-12 font-body text-base text-on-surface placeholder:text-outline/70 focus:border-primary focus:outline-none focus:ring-0"
+          onBlur={onBlur}
+          autoComplete={autoComplete}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={describedBy}
+          className={`w-full rounded-lg border-2 bg-surface py-3 pl-12 pr-12 font-body text-base text-on-surface placeholder:text-outline/70 focus:outline-none focus:ring-0 ${
+            error
+              ? "border-error focus:border-error"
+              : "border-outline-variant focus:border-primary"
+          }`}
         />
         {trailing && (
           <span className="absolute right-4 top-1/2 -translate-y-1/2">
@@ -280,6 +400,20 @@ function Field({
           </span>
         )}
       </div>
+      {error ? (
+        <p
+          id={`${id}-error`}
+          role="alert"
+          className="flex items-center gap-1 pl-1 font-body text-xs font-medium text-error"
+        >
+          <AlertCircle className="h-3.5 w-3.5" />
+          {error}
+        </p>
+      ) : hint ? (
+        <p id={`${id}-hint`} className="pl-1 font-body text-xs text-on-surface-variant">
+          {hint}
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -289,16 +423,19 @@ function SocialButton({
   icon,
   label,
   onClick,
+  disabled,
 }: {
   icon: React.ReactNode;
   label: string;
   onClick?: () => void;
+  disabled?: boolean;
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className="flex items-center justify-center gap-2 rounded-lg border-2 border-outline-variant bg-surface-container-lowest px-3 py-3 font-body text-sm font-semibold text-on-surface transition-all hover:bg-surface-container active:scale-[0.98]"
+      disabled={disabled}
+      className="flex items-center justify-center gap-2 rounded-lg border-2 border-outline-variant bg-surface-container-lowest px-3 py-3 font-body text-sm font-semibold text-on-surface transition-all hover:bg-surface-container active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
     >
       {icon}
       {label}

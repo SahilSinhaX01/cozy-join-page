@@ -1,11 +1,13 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import {
+  AlertCircle,
   ArrowRight,
   Eye,
   EyeOff,
   Flame,
   Github,
+  Loader2,
   Lock,
   LogIn,
   User,
@@ -14,6 +16,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable";
 import { toast } from "sonner";
+import { friendlyAuthError, validateEmail } from "@/lib/auth-errors";
 
 export const Route = createFileRoute("/signin")({
   head: () => ({
@@ -32,19 +35,38 @@ function SignInPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
+  const [forgotLoading, setForgotLoading] = useState(false);
+  const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
+  const [touched, setTouched] = useState<{ email?: boolean; password?: boolean }>({});
+  const [formError, setFormError] = useState<string | null>(null);
   const navigate = useNavigate();
+
+  function validate() {
+    const next = {
+      email: validateEmail(email) ?? undefined,
+      password: !password ? "Password is required." : undefined,
+    };
+    setErrors(next);
+    return !next.email && !next.password;
+  }
 
   async function handleSignIn(e: React.FormEvent) {
     e.preventDefault();
-    if (!email || !password) {
-      toast.error("Enter your email and password.");
-      return;
-    }
+    setFormError(null);
+    setTouched({ email: true, password: true });
+    if (!validate()) return;
+
     setLoading(true);
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    const { error } = await supabase.auth.signInWithPassword({
+      email: email.trim(),
+      password,
+    });
     setLoading(false);
     if (error) {
-      toast.error(error.message);
+      const msg = friendlyAuthError(error.message);
+      setFormError(msg);
+      toast.error(msg);
       return;
     }
     toast.success("Welcome back!");
@@ -52,31 +74,46 @@ function SignInPage() {
   }
 
   async function handleGoogle() {
+    setFormError(null);
+    setGoogleLoading(true);
     const result = await lovable.auth.signInWithOAuth("google", {
       redirect_uri: window.location.origin,
     });
     if (result.error) {
-      toast.error(result.error.message ?? "Google sign-in failed.");
+      setGoogleLoading(false);
+      const msg = friendlyAuthError(result.error.message ?? "Google sign-in failed.");
+      setFormError(msg);
+      toast.error(msg);
       return;
     }
     if (result.redirected) return;
+    setGoogleLoading(false);
     navigate({ to: "/dashboard" });
   }
 
   async function handleForgot() {
-    if (!email) {
+    setFormError(null);
+    const emailErr = validateEmail(email);
+    if (emailErr) {
+      setTouched((t) => ({ ...t, email: true }));
+      setErrors((e) => ({ ...e, email: emailErr }));
       toast.error("Enter your email above first.");
       return;
     }
-    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    setForgotLoading(true);
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
       redirectTo: `${window.location.origin}/reset-password`,
     });
+    setForgotLoading(false);
     if (error) {
-      toast.error(error.message);
+      const msg = friendlyAuthError(error.message);
+      setFormError(msg);
+      toast.error(msg);
       return;
     }
-    toast.success("Password reset email sent.");
+    toast.success("Password reset email sent. Check your inbox.");
   }
+
 
 
   return (
@@ -109,7 +146,16 @@ function SignInPage() {
 
           {/* Form card */}
           <div className="rounded-xl border border-surface-container bg-white/95 p-5 shadow-tonal backdrop-blur-md sm:p-6">
-            <form className="space-y-4" onSubmit={handleSignIn}>
+            {formError && (
+              <div
+                role="alert"
+                className="mb-4 flex items-start gap-2 rounded-lg border border-error/40 bg-error-container/60 px-3 py-2.5 text-sm text-on-error-container"
+              >
+                <AlertCircle className="mt-0.5 h-4 w-4 flex-shrink-0" />
+                <span>{formError}</span>
+              </div>
+            )}
+            <form className="space-y-4" onSubmit={handleSignIn} noValidate>
               <div className="space-y-1.5">
                 <label
                   htmlFor="email"
@@ -118,16 +164,53 @@ function SignInPage() {
                   Email or Username
                 </label>
                 <div className="group relative">
-                  <User className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-outline transition-colors group-focus-within:text-primary" />
+                  <User
+                    className={`pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 transition-colors ${
+                      touched.email && errors.email
+                        ? "text-error"
+                        : "text-outline group-focus-within:text-primary"
+                    }`}
+                  />
                   <input
                     id="email"
-                    type="text"
+                    type="email"
+                    autoComplete="email"
                     value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="coder_streak_99"
-                    className="w-full rounded-xl border-2 border-surface-container bg-surface py-3 pl-12 pr-4 font-body text-base outline-none transition-all placeholder:text-outline-variant focus:border-primary"
+                    onChange={(e) => {
+                      setEmail(e.target.value);
+                      if (touched.email)
+                        setErrors((er) => ({
+                          ...er,
+                          email: validateEmail(e.target.value) ?? undefined,
+                        }));
+                    }}
+                    onBlur={() => {
+                      setTouched((t) => ({ ...t, email: true }));
+                      setErrors((er) => ({
+                        ...er,
+                        email: validateEmail(email) ?? undefined,
+                      }));
+                    }}
+                    aria-invalid={touched.email && !!errors.email}
+                    aria-describedby={touched.email && errors.email ? "email-error" : undefined}
+                    placeholder="dev@gitfit.app"
+                    className={`w-full rounded-xl border-2 bg-surface py-3 pl-12 pr-4 font-body text-base outline-none transition-all placeholder:text-outline-variant ${
+                      touched.email && errors.email
+                        ? "border-error focus:border-error"
+                        : "border-surface-container focus:border-primary"
+                    }`}
                   />
                 </div>
+                {touched.email && errors.email && (
+                  <p
+                    id="email-error"
+                    role="alert"
+                    className="flex items-center gap-1 pl-1 font-body text-xs font-medium text-error"
+                  >
+                    <AlertCircle className="h-3.5 w-3.5" />
+                    {errors.email}
+                  </p>
+                )}
               </div>
 
               <div className="space-y-1.5">
@@ -141,20 +224,50 @@ function SignInPage() {
                   <button
                     type="button"
                     onClick={handleForgot}
-                    className="font-body text-sm font-semibold text-primary transition-colors hover:text-primary-container"
+                    disabled={forgotLoading}
+                    className="font-body text-sm font-semibold text-primary transition-colors hover:text-primary-container disabled:opacity-60"
                   >
-                    Forgot Password?
+                    {forgotLoading ? "Sending…" : "Forgot Password?"}
                   </button>
                 </div>
                 <div className="group relative">
-                  <Lock className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-outline transition-colors group-focus-within:text-primary" />
+                  <Lock
+                    className={`pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 transition-colors ${
+                      touched.password && errors.password
+                        ? "text-error"
+                        : "text-outline group-focus-within:text-primary"
+                    }`}
+                  />
                   <input
                     id="password"
                     type={showPassword ? "text" : "password"}
+                    autoComplete="current-password"
                     value={password}
-                    onChange={(e) => setPassword(e.target.value)}
+                    onChange={(e) => {
+                      setPassword(e.target.value);
+                      if (touched.password)
+                        setErrors((er) => ({
+                          ...er,
+                          password: !e.target.value ? "Password is required." : undefined,
+                        }));
+                    }}
+                    onBlur={() => {
+                      setTouched((t) => ({ ...t, password: true }));
+                      setErrors((er) => ({
+                        ...er,
+                        password: !password ? "Password is required." : undefined,
+                      }));
+                    }}
+                    aria-invalid={touched.password && !!errors.password}
+                    aria-describedby={
+                      touched.password && errors.password ? "password-error" : undefined
+                    }
                     placeholder="••••••••"
-                    className="w-full rounded-xl border-2 border-surface-container bg-surface py-3 pl-12 pr-12 font-body text-base outline-none transition-all placeholder:text-outline-variant focus:border-primary"
+                    className={`w-full rounded-xl border-2 bg-surface py-3 pl-12 pr-12 font-body text-base outline-none transition-all placeholder:text-outline-variant ${
+                      touched.password && errors.password
+                        ? "border-error focus:border-error"
+                        : "border-surface-container focus:border-primary"
+                    }`}
                   />
                   <button
                     type="button"
@@ -165,16 +278,35 @@ function SignInPage() {
                     {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
                   </button>
                 </div>
+                {touched.password && errors.password && (
+                  <p
+                    id="password-error"
+                    role="alert"
+                    className="flex items-center gap-1 pl-1 font-body text-xs font-medium text-error"
+                  >
+                    <AlertCircle className="h-3.5 w-3.5" />
+                    {errors.password}
+                  </p>
+                )}
               </div>
 
               <div className="pt-1">
                 <button
                   type="submit"
-                  disabled={loading}
-                  className="btn-3d flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-4 font-display text-lg font-bold text-on-primary transition-transform hover:bg-primary-container active:btn-3d-active disabled:opacity-70"
+                  disabled={loading || googleLoading}
+                  className="btn-3d flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-4 font-display text-lg font-bold text-on-primary transition-transform hover:bg-primary-container active:btn-3d-active disabled:cursor-not-allowed disabled:opacity-70"
                 >
-                  {loading ? "Signing in…" : "Sign In"}
-                  <LogIn className="h-5 w-5" />
+                  {loading ? (
+                    <>
+                      <Loader2 className="h-5 w-5 animate-spin" />
+                      Signing in…
+                    </>
+                  ) : (
+                    <>
+                      Sign In
+                      <LogIn className="h-5 w-5" />
+                    </>
+                  )}
                 </button>
               </div>
             </form>
@@ -196,7 +328,8 @@ function SignInPage() {
               <button
                 type="button"
                 onClick={() => toast.info("GitHub sign-in is coming soon.")}
-                className="flex items-center justify-center gap-2 rounded-xl border-2 border-surface-container bg-surface py-3 font-body text-sm font-semibold text-on-surface transition-all hover:border-outline-variant hover:bg-surface-container"
+                disabled={loading || googleLoading}
+                className="flex items-center justify-center gap-2 rounded-xl border-2 border-surface-container bg-surface py-3 font-body text-sm font-semibold text-on-surface transition-all hover:border-outline-variant hover:bg-surface-container disabled:cursor-not-allowed disabled:opacity-60"
               >
                 <Github className="h-5 w-5" />
                 GitHub
@@ -204,14 +337,25 @@ function SignInPage() {
               <button
                 type="button"
                 onClick={handleGoogle}
-                className="flex items-center justify-center gap-2 rounded-xl border border-surface-dim bg-surface-container-lowest py-3 font-body text-sm font-semibold text-on-surface shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md"
+                disabled={loading || googleLoading}
+                className="flex items-center justify-center gap-2 rounded-xl border border-surface-dim bg-surface-container-lowest py-3 font-body text-sm font-semibold text-on-surface shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0"
               >
-                <GoogleIcon />
-                Google
+                {googleLoading ? (
+                  <>
+                    <Loader2 className="h-5 w-5 animate-spin" />
+                    Connecting…
+                  </>
+                ) : (
+                  <>
+                    <GoogleIcon />
+                    Google
+                  </>
+                )}
               </button>
             </div>
 
           </div>
+
 
           {/* Footer */}
           <div className="mt-6 text-center">
