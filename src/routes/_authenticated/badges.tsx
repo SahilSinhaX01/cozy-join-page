@@ -1,5 +1,6 @@
 import { createFileRoute, useNavigate, useSearch } from "@tanstack/react-router";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useMemo, useState } from "react";
 import {
   Bolt,
@@ -7,6 +8,7 @@ import {
   Filter,
   Flame,
   Grid3x3,
+  Github,
   Inbox,
   LogOut,
   Lock,
@@ -24,6 +26,20 @@ import type { LucideIcon } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { BottomNav } from "@/components/BottomNav";
 import { BadgesCollection } from "@/components/BadgesCollection";
+import { getHeatmap, getPlatformStats } from "@/lib/coding-sync.functions";
+import {
+  computeXP,
+  contestsTotal,
+  currentStreak,
+  formatXP,
+  githubContributions,
+  longestStreak,
+  platformSolved,
+  sumRange,
+  totalProblemsSolved,
+  type HeatmapDay,
+  type PlatformStat,
+} from "@/lib/coder-metrics";
 
 export const Route = createFileRoute("/_authenticated/badges")({
   head: () => ({
@@ -90,10 +106,73 @@ const TONE: Record<
 const SURFACE =
   "rounded-3xl border border-slate-200/70 bg-gradient-to-b from-white to-slate-50/60 ring-1 ring-slate-900/[0.03] shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_1px_2px_rgba(15,23,42,0.04),0_12px_28px_-18px_rgba(15,23,42,0.25)]";
 
+type TierSpec = {
+  name: string;
+  icon: LucideIcon;
+  tone: BadgeTone;
+  category: string;
+  description: string;
+  reward: string;
+  /** Ordered tier thresholds; badge unlocks fully at the last one. */
+  tiers: { label: string; target: number }[];
+  /** Current progress value against those tiers. */
+  value: number;
+  /** Optional gate — when false the badge is rendered as locked. */
+  requires?: boolean;
+};
+
+function buildBadge(spec: TierSpec): BadgeItem {
+  const gated = spec.requires === false;
+  const last = spec.tiers[spec.tiers.length - 1];
+  const progress = gated
+    ? 0
+    : Math.min(100, Math.round((spec.value / last.target) * 100));
+  const done = !gated && spec.value >= last.target;
+  const currentTier = spec.tiers.findIndex((t) => spec.value < t.target);
+  const status = gated
+    ? "Locked"
+    : done
+      ? "Completed"
+      : currentTier === -1
+        ? `${spec.value.toLocaleString()} / ${last.target.toLocaleString()}`
+        : `Tier ${currentTier + 1} · ${spec.value.toLocaleString()} / ${spec.tiers[currentTier].target.toLocaleString()}`;
+  const tone: BadgeTone = gated ? "locked" : done ? spec.tone : spec.tone;
+  return {
+    name: spec.name,
+    icon: spec.icon,
+    tone,
+    progress,
+    status,
+    locked: gated,
+    category: spec.category,
+    description: spec.description,
+    reward: spec.reward,
+    requirements: spec.tiers.map((t) => ({
+      label: t.label,
+      done: !gated && spec.value >= t.target,
+    })),
+  };
+}
+
 function BadgesPage() {
   const { user } = Route.useRouteContext();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+
+  const statsFn = useServerFn(getPlatformStats);
+  const heatmapFn = useServerFn(getHeatmap);
+
+  const statsQuery = useQuery({
+    queryKey: ["coder", "stats", user.id],
+    queryFn: () => statsFn() as Promise<PlatformStat[]>,
+  });
+  const heatmapQuery = useQuery({
+    queryKey: ["coder", "heatmap", user.id],
+    queryFn: () => heatmapFn() as Promise<HeatmapDay[]>,
+  });
+
+  const stats = statsQuery.data ?? [];
+  const heatmap = heatmapQuery.data ?? [];
 
   async function handleSignOut() {
     await queryClient.cancelQueries();
@@ -104,120 +183,166 @@ function BadgesPage() {
 
   const avatarUrl = user?.user_metadata?.avatar_url as string | undefined;
 
-  const unlocked = 12;
-  const totalAch = 48;
-  const pct = Math.round((unlocked / totalAch) * 100);
-
   // Demo state hook: /badges?state=loading or /badges?state=empty
   const rawSearch = useSearch({ strict: false }) as { state?: string };
   const demoState = rawSearch?.state;
-  const loading = demoState === "loading";
+  const loading = demoState === "loading" || statsQuery.isLoading || heatmapQuery.isLoading;
   const forceEmpty = demoState === "empty";
 
-  const badges: BadgeItem[] = useMemo(
+  // Real aggregates
+  const streak = currentStreak(heatmap);
+  const best = longestStreak(heatmap);
+  const xp = computeXP(stats);
+  const xpWeek = sumRange(heatmap, 7) * 20;
+  const totalSolved = totalProblemsSolved(stats);
+  const lcHard = stats.find((s) => s.platform === "leetcode")?.hard_solved ?? 0;
+  const cfSolved = platformSolved(stats, "codeforces");
+  const ghContribs = githubContributions(stats);
+  const ghRepos = Number(
+    stats.find((s) => s.platform === "github")?.extra?.public_repos ?? 0,
+  );
+  const contests = contestsTotal(stats);
+
+  const hasLC = stats.some((s) => s.platform === "leetcode");
+  const hasCF = stats.some((s) => s.platform === "codeforces");
+  const hasGH = stats.some((s) => s.platform === "github");
+
+  const badges: BadgeItem[] = useMemo(() => {
+    if (forceEmpty) return [];
+    return [
+      buildBadge({
+        name: "Problem Solver",
+        icon: Grid3x3,
+        tone: "indigo",
+        category: "Volume",
+        description:
+          "Awarded for grinding through problems across LeetCode and Codeforces. Every rep counts.",
+        reward: "+250 XP · Indigo profile ring",
+        value: totalSolved,
+        tiers: [
+          { label: "Solve 50 problems", target: 50 },
+          { label: "Solve 200 problems", target: 200 },
+          { label: "Solve 500 problems", target: 500 },
+        ],
+      }),
+      buildBadge({
+        name: "Bug Squasher",
+        icon: Bug,
+        tone: "emerald",
+        category: "Debugging",
+        description: "Clean up hard-tier problems on LeetCode — the ones that bite back.",
+        reward: "+180 XP · Emerald tag",
+        requires: hasLC,
+        value: lcHard,
+        tiers: [
+          { label: "Solve 3 hard problems", target: 3 },
+          { label: "Solve 10 hard problems", target: 10 },
+          { label: "Solve 25 hard problems", target: 25 },
+        ],
+      }),
+      buildBadge({
+        name: "7-Day Warrior",
+        icon: Flame,
+        tone: "orange",
+        category: "Consistency",
+        description:
+          "Log activity every day for a full week. Momentum is the compound interest of learning.",
+        reward: "+150 XP · Streak protection",
+        value: streak,
+        tiers: [
+          { label: "Reach a 3-day streak", target: 3 },
+          { label: "Reach a 5-day streak", target: 5 },
+          { label: "Reach a 7-day streak", target: 7 },
+        ],
+      }),
+      buildBadge({
+        name: "Night Owl",
+        icon: Moon,
+        tone: "slate",
+        category: "Consistency",
+        description: "Sustain a long streak — for the builders who keep showing up.",
+        reward: "+300 XP · Night Owl avatar frame",
+        value: best,
+        tiers: [
+          { label: "10-day best streak", target: 10 },
+          { label: "20-day best streak", target: 20 },
+          { label: "30-day best streak", target: 30 },
+        ],
+      }),
+      buildBadge({
+        name: "Contest Winner",
+        icon: Trophy,
+        tone: "indigo",
+        category: "Competitive",
+        description: "Show up on contest day. Ratings move only when you participate.",
+        reward: "+500 XP · Golden trophy frame",
+        requires: hasLC || hasCF,
+        value: contests,
+        tiers: [
+          { label: "Enter 1 contest", target: 1 },
+          { label: "Enter 5 contests", target: 5 },
+          { label: "Enter 15 contests", target: 15 },
+        ],
+      }),
+      buildBadge({
+        name: "Codeforces Grinder",
+        icon: RotateCw,
+        tone: "orange",
+        category: "Competitive",
+        description: "Solve Codeforces problems across all rating buckets.",
+        reward: "+220 XP · Codeforces badge",
+        requires: hasCF,
+        value: cfSolved,
+        tiers: [
+          { label: "Solve 10 CF problems", target: 10 },
+          { label: "Solve 50 CF problems", target: 50 },
+          { label: "Solve 150 CF problems", target: 150 },
+        ],
+      }),
+      buildBadge({
+        name: "Open Source",
+        icon: Github,
+        tone: "slate",
+        category: "Craftsmanship",
+        description: "Ship contributions on GitHub — commits, PRs, and repos.",
+        reward: "+200 XP · Green square badge",
+        requires: hasGH,
+        value: ghContribs,
+        tiers: [
+          { label: "50 contributions", target: 50 },
+          { label: "250 contributions", target: 250 },
+          { label: "1000 contributions", target: 1000 },
+        ],
+      }),
+      buildBadge({
+        name: "Repo Builder",
+        icon: Sparkles,
+        tone: "emerald",
+        category: "Craftsmanship",
+        description: "Public repositories on your GitHub profile.",
+        reward: "+120 XP · Builder tag",
+        requires: hasGH,
+        value: ghRepos,
+        tiers: [
+          { label: "3 public repos", target: 3 },
+          { label: "10 public repos", target: 10 },
+          { label: "25 public repos", target: 25 },
+        ],
+      }),
+    ];
+  }, [forceEmpty, totalSolved, lcHard, streak, best, contests, cfSolved, ghContribs, ghRepos, hasLC, hasCF, hasGH]);
+
+  const unlocked = badges.filter((b) => b.progress >= 100).length;
+  const totalAch = badges.length || 1;
+  const pct = Math.round((unlocked / totalAch) * 100);
+
+  // Active quest = highest-progress in-progress, non-locked badge.
+  const activeQuest = useMemo(
     () =>
-      forceEmpty
-        ? []
-        : [
-            {
-              name: "Array Master",
-              icon: Grid3x3,
-              tone: "indigo",
-              progress: 100,
-              status: "Completed",
-              category: "Data Structures",
-              description:
-                "Awarded for demonstrating fluency across the full array toolkit — from two pointers to sliding windows.",
-              reward: "+250 XP · Indigo profile ring",
-              requirements: [
-                { label: "Solve 50 array problems", done: true },
-                { label: "Complete 10 medium-tier arrays", done: true },
-                { label: "Finish 3 hard-tier arrays", done: true },
-              ],
-            },
-            {
-              name: "Recursion Pro",
-              icon: RotateCw,
-              tone: "locked",
-              progress: 15,
-              status: "Progress · 15%",
-              category: "Algorithms",
-              description:
-                "Master recursive thinking by solving classic divide-and-conquer and backtracking problems.",
-              reward: "+300 XP · Recursion badge",
-              requirements: [
-                { label: "Solve 20 recursion problems", done: false },
-                { label: "Complete 5 backtracking challenges", done: false },
-                { label: "Beat the ‘N-Queens’ trial", done: false },
-              ],
-            },
-            {
-              name: "7-Day Warrior",
-              icon: Flame,
-              tone: "orange",
-              progress: 66,
-              status: "2 / 3 Battles",
-              category: "Consistency",
-              description:
-                "Log a commit every day for a full week. Momentum is the compound interest of learning.",
-              reward: "+150 XP · Streak protection (1 day)",
-              requirements: [
-                { label: "Commit 7 days in a row", done: true },
-                { label: "Solve 1 problem daily", done: true },
-                { label: "Zero missed days this cycle", done: false },
-              ],
-            },
-            {
-              name: "Contest Winner",
-              icon: Trophy,
-              tone: "locked",
-              progress: 0,
-              status: "Locked",
-              locked: true,
-              category: "Competitive",
-              description:
-                "Place in the top 100 of a weekly contest. Reserved for elite tacticians only.",
-              reward: "+500 XP · Golden trophy frame",
-              requirements: [
-                { label: "Register for a weekly contest", done: false },
-                { label: "Submit 4 correct solutions", done: false },
-                { label: "Finish in the top 100", done: false },
-              ],
-            },
-            {
-              name: "Bug Squasher",
-              icon: Bug,
-              tone: "emerald",
-              progress: 33,
-              status: "1 / 3 Fixed",
-              category: "Debugging",
-              description:
-                "Fix failing test cases across three different problem categories to prove your debugging chops.",
-              reward: "+180 XP · Emerald tag",
-              requirements: [
-                { label: "Fix a failing array problem", done: true },
-                { label: "Fix a failing graph problem", done: false },
-                { label: "Fix a failing DP problem", done: false },
-              ],
-            },
-            {
-              name: "Night Owl",
-              icon: Moon,
-              tone: "slate",
-              progress: 80,
-              status: "4 / 5 Nights",
-              category: "Consistency",
-              description:
-                "Commit code between midnight and 4am on five separate nights. For the nocturnal builders.",
-              reward: "+120 XP · Night Owl avatar frame",
-              requirements: [
-                { label: "Commit after midnight (5 nights)", done: true },
-                { label: "Ship one PR after 2am", done: true },
-                { label: "Complete a challenge before dawn", done: false },
-              ],
-            },
-          ],
-    [forceEmpty],
+      [...badges]
+        .filter((b) => !b.locked && b.progress < 100)
+        .sort((a, b) => b.progress - a.progress)[0] ?? null,
+    [badges],
   );
 
   const [selected, setSelected] = useState<BadgeItem | null>(null);
@@ -323,26 +448,27 @@ function BadgesPage() {
         <section className="grid grid-cols-2 gap-3">
           <MiniStat
             label="Current Streak"
-            value="14"
-            unit="Days"
+            value={String(streak)}
+            unit={streak === 1 ? "Day" : "Days"}
             icon={<Flame className="h-5 w-5" />}
             footer={
               <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-600">
-                On fire · Top 5%
+                {streak > 0 ? `Best · ${best} days` : "Start today to ignite it"}
               </span>
             }
           />
           <MiniStat
             label="Experience Points"
-            value="2.4k"
+            value={formatXP(xp)}
             unit="XP"
             icon={<Star className="h-5 w-5" />}
             footer={
               <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-600">
-                +180 this week
+                +{formatXP(xpWeek)} this week
               </span>
             }
           />
+
         </section>
 
         {/* Collection */}
@@ -371,34 +497,52 @@ function BadgesPage() {
             </span>
           </div>
 
-          <div className={`${SURFACE} p-5`}>
-            <div className="flex items-start gap-4">
-              <div className="flex h-14 w-14 flex-shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500 to-indigo-700 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_16px_32px_-16px_rgba(79,70,229,0.6)]">
-                <Sparkles className="h-6 w-6" />
+          {activeQuest ? (
+            <button
+              type="button"
+              onClick={() => setSelected(activeQuest)}
+              className={`${SURFACE} w-full p-5 text-left transition hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.99]`}
+            >
+              <div className="flex items-start gap-4">
+                <div className={`flex h-14 w-14 flex-shrink-0 items-center justify-center rounded-2xl ${TONE[activeQuest.tone].tile}`}>
+                  <activeQuest.icon className="h-6 w-6" strokeWidth={2.2} />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <h4 className="font-display text-lg font-extrabold leading-tight text-[#0b1220]">
+                    {activeQuest.name}
+                  </h4>
+                  <p className="mt-1 text-sm text-slate-600">{activeQuest.description}</p>
+                </div>
               </div>
-              <div className="min-w-0 flex-1">
-                <h4 className="font-display text-lg font-extrabold leading-tight text-[#0b1220]">
-                  Algorithm Architect
-                </h4>
-                <p className="mt-1 text-sm text-slate-600">
-                  Complete 10 hard-level dynamic programming challenges to unlock this elite trophy.
+
+              <div className="mt-5">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-[10px] font-semibold uppercase tracking-[0.25em] text-slate-600">
+                    Progress
+                  </span>
+                  <span className="font-display text-sm font-black tabular-nums text-[#0b1220]">
+                    {activeQuest.progress}%
+                  </span>
+                </div>
+                <div className="mt-2 h-2 rounded-full bg-slate-100">
+                  <div
+                    className={`h-full rounded-full ${TONE[activeQuest.tone].bar}`}
+                    style={{ width: `${activeQuest.progress}%` }}
+                  />
+                </div>
+                <p className="mt-2 text-[11px] font-medium text-slate-600 tabular-nums">
+                  {activeQuest.status}
                 </p>
               </div>
+            </button>
+          ) : (
+            <div className={`${SURFACE} p-5 text-sm text-slate-600`}>
+              {badges.length === 0
+                ? "Link a coding account to start earning trophies."
+                : "Every unlocked trophy — nice work. New quests coming soon."}
             </div>
+          )}
 
-            <div className="mt-5">
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-[10px] font-semibold uppercase tracking-[0.25em] text-slate-600">
-                  Progress
-                </span>
-                <span className="font-display text-sm font-black tabular-nums text-[#0b1220]">80%</span>
-              </div>
-              <div className="mt-2 h-2 rounded-full bg-slate-100">
-                <div className="h-full w-[80%] rounded-full bg-indigo-600" />
-              </div>
-              <p className="mt-2 text-[11px] font-medium text-slate-600 tabular-nums">8 / 10 challenges solved</p>
-            </div>
-          </div>
         </section>
       </main>
 
