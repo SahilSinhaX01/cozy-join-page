@@ -1021,3 +1021,27 @@ function BadgeDrawerContent({
     </div>
   );
 }
+
+function MetricCell({
+  label,
+  value,
+  unit,
+  accent,
+}: {
+  label: string;
+  value: string;
+  unit: string;
+  accent: string;
+}) {
+  return (
+    <div className="rounded-xl border border-slate-200/70 bg-gradient-to-b from-slate-50 to-white p-2.5">
+      <p className="text-[9px] font-bold uppercase tracking-widest text-slate-500">
+        {label}
+      </p>
+      <p className={`mt-1 font-display text-lg font-black leading-none tabular-nums ${accent}`}>
+        {value}
+      </p>
+      <p className="mt-1 text-[10px] font-medium text-slate-500">{unit}</p>
+    </div>
+  );
+}
