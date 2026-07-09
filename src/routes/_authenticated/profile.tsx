@@ -225,6 +225,14 @@ function Profile() {
             </button>
           </div>
 
+          {demoState === "loading" ? (
+            <div className="space-y-3" aria-busy="true" aria-label="Loading portfolio">
+              <PortfolioSkeleton />
+              <PortfolioSkeleton />
+            </div>
+          ) : demoState === "empty" ? (
+            <PortfolioEmpty />
+          ) : (
           <div className="space-y-3">
             <div className={`${SURFACE} p-5`}>
               <div className="flex items-start justify-between">
@@ -286,6 +294,7 @@ function Profile() {
               </div>
             </div>
           </div>
+          )}
         </section>
 
         {/* Skill Mastery */}
@@ -297,6 +306,15 @@ function Profile() {
             <h3 className="font-display text-lg font-extrabold text-[#0b1220]">Skill Mastery</h3>
           </div>
 
+          {demoState === "loading" ? (
+            <div className={`${SURFACE} space-y-4 p-5`} aria-busy="true" aria-label="Loading skills">
+              <SkillRowSkeleton />
+              <SkillRowSkeleton />
+              <SkillRowSkeleton />
+            </div>
+          ) : demoState === "empty" ? (
+            <SkillMasteryEmpty />
+          ) : (
           <div className={`${SURFACE} space-y-4 p-5`}>
             <SkillRow
               icon={<Code2 className="h-4 w-4" />}
@@ -320,7 +338,9 @@ function Profile() {
               barTone="bg-orange-500"
             />
           </div>
+          )}
         </section>
+
 
         {/* Trophy Case */}
         <section>
