@@ -85,7 +85,13 @@ export function SyncStatusPanel({ userId }: Props) {
       : status.ok
         ? "ok"
         : "failed";
-    return { ...p, state, error: status?.error, handle: handleFor(p.id)! };
+    return {
+      ...p,
+      state,
+      error: status?.error,
+      at: status?.at ?? null,
+      handle: handleFor(p.id)!,
+    };
   });
 
   const failed = rows.filter((r) => r.state === "failed");
@@ -148,19 +154,34 @@ export function SyncStatusPanel({ userId }: Props) {
                 {icon}
               </span>
               <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                   <p className="truncate font-display text-sm font-bold text-[#0b1220]">
                     {r.label}
                   </p>
                   <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
                     {statusLabel}
                   </span>
+                  {r.at && (
+                    <span
+                      className={`text-[10px] font-medium ${r.state === "failed" ? "text-rose-600" : "text-slate-500"}`}
+                      title={new Date(r.at).toLocaleString()}
+                    >
+                      · {formatRelative(r.at)}
+                    </span>
+                  )}
                 </div>
-                <p className="truncate text-[11px] text-slate-600" title={r.error ?? r.handle}>
-                  {r.state === "failed" && r.error
-                    ? r.error
-                    : `@${r.handle}`}
-                </p>
+                {r.state === "failed" && r.error ? (
+                  <p
+                    className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-rose-700"
+                    title={r.error}
+                  >
+                    {r.error}
+                  </p>
+                ) : (
+                  <p className="truncate text-[11px] text-slate-600" title={r.handle}>
+                    @{r.handle}
+                  </p>
+                )}
               </div>
               <button
                 type="button"
@@ -190,4 +211,20 @@ export function SyncStatusPanel({ userId }: Props) {
 
 function labelFor(p: Platform): string {
   return PLATFORMS.find((x) => x.id === p)?.label ?? p;
+}
+
+function formatRelative(iso: string): string {
+  const then = new Date(iso).getTime();
+  if (!Number.isFinite(then)) return "";
+  const diff = Date.now() - then;
+  if (diff < 0) return "just now";
+  const s = Math.floor(diff / 1000);
+  if (s < 45) return "just now";
+  const m = Math.floor(s / 60);
+  if (m < 60) return `${m}m ago`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `${h}h ago`;
+  const d = Math.floor(h / 24);
+  if (d < 7) return `${d}d ago`;
+  return new Date(iso).toLocaleDateString();
 }

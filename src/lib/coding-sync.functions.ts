@@ -21,7 +21,7 @@ export type AccountsRow = {
   codeforces_handle: string | null;
   github_handle: string | null;
   last_synced_at: string | null;
-  last_sync_status: Record<string, { ok: boolean; error?: string }> | null;
+  last_sync_status: Record<string, { ok: boolean; error?: string; at?: string }> | null;
 };
 
 export const getCoderAccounts = createServerFn({ method: "GET" })
@@ -109,7 +109,7 @@ export const syncAllPlatforms = createServerFn({ method: "POST" })
     ].filter(Boolean) as Array<Promise<{ platform: "leetcode" | "codeforces" | "github"; handle: string; result: import("./platforms/leetcode.server").PlatformFetchResult; startedAt: string; durationMs: number }>>;
 
     const results = await Promise.all(jobs);
-    const status: Record<string, { ok: boolean; error?: string }> = {};
+    const status: Record<string, { ok: boolean; error?: string; at: string }> = {};
 
     // Record sync run history
     const runRows = results.map((r) => ({
@@ -130,7 +130,7 @@ export const syncAllPlatforms = createServerFn({ method: "POST" })
     const dailyMap = new Map<string, { leetcode: number; codeforces: number; github: number }>();
 
     for (const { platform, handle, result } of results) {
-      status[platform] = { ok: result.ok, error: result.error };
+      status[platform] = { ok: result.ok, error: result.error, at: new Date().toISOString() };
       if (!result.ok || !result.stats) continue;
 
       // Upsert platform_stats
@@ -310,8 +310,8 @@ export const syncPlatform = createServerFn({ method: "POST" })
     }
 
     // Merge status
-    const prev = (acc.last_sync_status ?? {}) as Record<string, { ok: boolean; error?: string }>;
-    const merged = { ...prev, [platform]: { ok: result.ok, error: result.error } };
+    const prev = (acc.last_sync_status ?? {}) as Record<string, { ok: boolean; error?: string; at?: string }>;
+    const merged = { ...prev, [platform]: { ok: result.ok, error: result.error, at: new Date().toISOString() } };
     await supabase
       .from("coder_accounts")
       .update({ last_sync_status: merged })
