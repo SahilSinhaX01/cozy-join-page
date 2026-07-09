@@ -2,7 +2,6 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   Award,
-  Award,
   BarChart3,
   Bolt,
   CalendarClock,
