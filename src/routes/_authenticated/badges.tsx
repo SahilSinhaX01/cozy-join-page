@@ -1,5 +1,6 @@
 import { createFileRoute, useNavigate, useSearch } from "@tanstack/react-router";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useMemo, useState } from "react";
 import {
   Bolt,
@@ -7,6 +8,7 @@ import {
   Filter,
   Flame,
   Grid3x3,
+  Github,
   Inbox,
   LogOut,
   Lock,
@@ -24,6 +26,20 @@ import type { LucideIcon } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { BottomNav } from "@/components/BottomNav";
 import { BadgesCollection } from "@/components/BadgesCollection";
+import { getHeatmap, getPlatformStats } from "@/lib/coding-sync.functions";
+import {
+  computeXP,
+  contestsTotal,
+  currentStreak,
+  formatXP,
+  githubContributions,
+  longestStreak,
+  platformSolved,
+  sumRange,
+  totalProblemsSolved,
+  type HeatmapDay,
+  type PlatformStat,
+} from "@/lib/coder-metrics";
 
 export const Route = createFileRoute("/_authenticated/badges")({
   head: () => ({
