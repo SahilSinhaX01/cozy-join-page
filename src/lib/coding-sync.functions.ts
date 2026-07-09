@@ -121,7 +121,7 @@ export const syncAllPlatforms = createServerFn({ method: "POST" })
           max_rating: result.stats.max_rating,
           rank: result.stats.rank,
           contests_count: result.stats.contests_count,
-          extra: result.stats.extra,
+          extra: result.stats.extra as never,
           synced_at: new Date().toISOString(),
         },
         { onConflict: "user_id,platform" },
