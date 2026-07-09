@@ -614,7 +614,6 @@ function BadgesPage() {
             retryingAll={statsQuery.isFetching || heatmapQuery.isFetching || accountsQuery.isFetching}
           />
         )}
-        )}
         {noAccountsLinked && (
           <NoAccountsBanner onLink={() => navigate({ to: "/profile" })} />
         )}
