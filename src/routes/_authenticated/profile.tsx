@@ -353,7 +353,7 @@ function Profile() {
             </div>
             <button
               onClick={() => navigate({ to: "/badges" })}
-              className="text-[11px] font-semibold uppercase tracking-wider text-slate-600 transition hover:text-[#0b1220]"
+              className="rounded-md px-1 text-[11px] font-semibold uppercase tracking-wider text-slate-600 transition hover:text-[#0b1220] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white"
             >
               See all
             </button>
