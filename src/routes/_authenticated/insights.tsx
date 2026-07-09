@@ -11,6 +11,7 @@ import {
   Terminal,
   Timer,
   TrendingUp,
+  User,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { BottomNav } from "@/components/BottomNav";
