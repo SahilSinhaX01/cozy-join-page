@@ -215,17 +215,33 @@ function BadgesPage() {
   const heatmapFn = useServerFn(getHeatmap);
   const accountsFn = useServerFn(getCoderAccounts);
 
+  const retryPolicy = (failureCount: number, err: unknown) => {
+    const msg = (err as Error | null)?.message?.toLowerCase() ?? "";
+    // Don't waste retries on auth / permission failures
+    if (msg.includes("unauthorized") || msg.includes("forbidden") || msg.includes("401") || msg.includes("403")) {
+      return false;
+    }
+    return failureCount < 3;
+  };
+  const retryDelay = (attempt: number) => Math.min(1000 * 2 ** attempt, 8000);
+
   const statsQuery = useQuery({
     queryKey: ["coder", "stats", user.id],
     queryFn: () => statsFn() as Promise<PlatformStat[]>,
+    retry: retryPolicy,
+    retryDelay,
   });
   const heatmapQuery = useQuery({
     queryKey: ["coder", "heatmap", user.id],
     queryFn: () => heatmapFn() as Promise<HeatmapDay[]>,
+    retry: retryPolicy,
+    retryDelay,
   });
   const accountsQuery = useQuery({
     queryKey: ["coder", "accounts", user.id],
     queryFn: () => accountsFn() as Promise<AccountsRow>,
+    retry: retryPolicy,
+    retryDelay,
   });
 
   const stats = statsQuery.data ?? [];
