@@ -519,7 +519,7 @@ function ActionRow({
   subtitle: string;
 }) {
   return (
-    <button className="flex w-full items-center gap-3 p-4 text-left transition hover:bg-slate-50">
+    <button className="flex w-full items-center gap-3 p-4 text-left transition hover:bg-slate-50 active:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-500">
       <div className={`flex h-11 w-11 items-center justify-center rounded-xl ${iconTone}`}>
         {icon}
       </div>
@@ -527,7 +527,7 @@ function ActionRow({
         <p className="font-display text-sm font-extrabold text-[#0b1220]">{title}</p>
         <p className="mt-0.5 text-[11px] text-slate-600">{subtitle}</p>
       </div>
-      <ChevronRight className="h-5 w-5 text-slate-400" />
+      <ChevronRight className="h-5 w-5 text-slate-400 transition group-hover:translate-x-0.5" />
     </button>
   );
 }
