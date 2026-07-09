@@ -1,24 +1,83 @@
 // Convert raw Supabase auth error messages into friendlier copy.
-export function friendlyAuthError(message?: string | null): string {
-  if (!message) return "Something went wrong. Please try again.";
+export type AuthErrorHint = "reset" | "verify" | "signup" | "retry" | "wait" | "network";
+
+export interface AuthErrorInfo {
+  title: string;
+  description: string;
+  hint?: AuthErrorHint;
+}
+
+export function authErrorInfo(message?: string | null): AuthErrorInfo {
+  if (!message)
+    return {
+      title: "Something went wrong",
+      description: "We couldn't complete that request. Please try again.",
+      hint: "retry",
+    };
   const m = message.toLowerCase();
+
   if (m.includes("invalid login") || m.includes("invalid credentials"))
-    return "That email and password don't match. Double-check and try again.";
+    return {
+      title: "Incorrect email or password",
+      description: "Double-check your details, or reset your password if you've forgotten it.",
+      hint: "reset",
+    };
   if (m.includes("email not confirmed"))
-    return "Please verify your email first — check your inbox for the link.";
+    return {
+      title: "Verify your email first",
+      description: "We sent a confirmation link when you signed up. Check your inbox to finish setting up your account.",
+      hint: "verify",
+    };
   if (m.includes("user already registered") || m.includes("already been registered"))
-    return "An account with this email already exists. Try signing in instead.";
+    return {
+      title: "You already have an account",
+      description: "An account with this email exists. Try signing in instead.",
+      hint: "signup",
+    };
   if (m.includes("password should be at least"))
-    return "Password is too short. Use at least 6 characters.";
+    return {
+      title: "Password is too short",
+      description: "Use at least 6 characters.",
+    };
   if (m.includes("rate limit") || m.includes("too many"))
-    return "Too many attempts. Please wait a moment and try again.";
-  if (m.includes("network") || m.includes("fetch"))
-    return "Network problem. Check your connection and try again.";
+    return {
+      title: "Too many attempts",
+      description: "Please wait a minute before trying again.",
+      hint: "wait",
+    };
+  if (m.includes("network") || m.includes("failed to fetch") || m.includes("fetch"))
+    return {
+      title: "Connection problem",
+      description: "Check your internet connection and try again.",
+      hint: "network",
+    };
   if (m.includes("unable to validate email") || m.includes("invalid email"))
-    return "That email address doesn't look right.";
+    return {
+      title: "That email doesn't look right",
+      description: "Enter a valid email address to continue.",
+    };
   if (m.includes("user not found"))
-    return "We couldn't find an account with that email.";
-  return message;
+    return {
+      title: "No account found",
+      description: "We couldn't find an account with that email. Try signing up instead.",
+      hint: "signup",
+    };
+  if (m.includes("cancel") || m.includes("popup closed") || m.includes("access_denied"))
+    return {
+      title: "Sign-in cancelled",
+      description: "You closed the sign-in window before finishing. Try again when you're ready.",
+      hint: "retry",
+    };
+  return {
+    title: "Sign-in failed",
+    description: message,
+    hint: "retry",
+  };
+}
+
+// Backwards-compatible one-liner for legacy callers.
+export function friendlyAuthError(message?: string | null): string {
+  return authErrorInfo(message).description;
 }
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
