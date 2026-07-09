@@ -48,6 +48,10 @@ type BadgeItem = {
   progress: number;
   status: string;
   locked?: boolean;
+  description: string;
+  requirements: { label: string; done: boolean }[];
+  reward: string;
+  category: string;
 };
 
 const TONE: Record<
