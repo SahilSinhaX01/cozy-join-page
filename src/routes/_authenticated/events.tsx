@@ -17,6 +17,7 @@ import {
   X,
 } from "lucide-react";
 import { BottomNav } from "@/components/BottomNav";
+import { DevpostHackathons } from "@/components/DevpostHackathons";
 import { EVENTS, type CodingEvent, type EventCategory } from "@/lib/events-data";
 import { listFavorites, subscribeFavorites } from "@/lib/event-favorites";
 import { FavoriteToggleButton } from "@/components/EventFavoriteControls";
@@ -290,6 +291,8 @@ function EventsPage() {
             </FilterRow>
           </div>
         </section>
+
+        <DevpostHackathons search={q} />
 
         {savedEvents.length > 0 && (
           <section className="space-y-3">
