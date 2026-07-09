@@ -87,6 +87,7 @@ type PlatformStat = {
   max_rating: number | null;
   rank: string | null;
   contests_count: number;
+  extra: Record<string, unknown> | null;
   synced_at: string;
 };
 
