@@ -1,8 +1,19 @@
-import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
+import { createFileRoute, Outlet, redirect, retainSearchParams } from "@tanstack/react-router";
+import { zodValidator, fallback } from "@tanstack/zod-adapter";
+import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
+
+const layoutSearchSchema = z.object({
+  range: fallback(z.string(), "7D").default("7D"),
+  focus: fallback(z.string(), "").default(""),
+});
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
+  validateSearch: zodValidator(layoutSearchSchema),
+  search: {
+    middlewares: [retainSearchParams(["range", "focus"])],
+  },
   beforeLoad: async () => {
     const { data, error } = await supabase.auth.getUser();
     if (error || !data.user) throw redirect({ to: "/signin" });
