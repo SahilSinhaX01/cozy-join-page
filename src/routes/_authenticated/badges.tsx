@@ -245,11 +245,36 @@ function BadgesPage() {
 
   const avatarUrl = user?.user_metadata?.avatar_url as string | undefined;
 
-  // Demo state hook: /badges?state=loading or /badges?state=empty
+  // Demo state hook: /badges?state=loading or /badges?state=empty or /badges?state=error
   const rawSearch = useSearch({ strict: false }) as { state?: string };
   const demoState = rawSearch?.state;
-  const loading = demoState === "loading" || statsQuery.isLoading || heatmapQuery.isLoading;
+  const loading =
+    demoState === "loading" ||
+    statsQuery.isLoading ||
+    heatmapQuery.isLoading ||
+    accountsQuery.isLoading;
   const forceEmpty = demoState === "empty";
+  const hasError =
+    demoState === "error" ||
+    statsQuery.isError ||
+    heatmapQuery.isError ||
+    accountsQuery.isError;
+  const errorMessage =
+    (statsQuery.error as Error | null)?.message ??
+    (heatmapQuery.error as Error | null)?.message ??
+    (accountsQuery.error as Error | null)?.message ??
+    "We couldn't load your stats right now.";
+  const noAccountsLinked = !loading && !hasError && linkedCount === 0;
+  const accountsLoadedNoStats =
+    !loading && !hasError && linkedCount > 0 && stats.length === 0;
+
+  async function handleRetry() {
+    await Promise.all([
+      statsQuery.refetch(),
+      heatmapQuery.refetch(),
+      accountsQuery.refetch(),
+    ]);
+  }
 
   // Real aggregates
   const streak = currentStreak(heatmap);
