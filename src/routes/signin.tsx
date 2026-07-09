@@ -109,7 +109,7 @@ function SignInPage() {
 
           {/* Form card */}
           <div className="rounded-xl border border-surface-container bg-white/95 p-5 shadow-tonal backdrop-blur-md sm:p-6">
-            <form className="space-y-4" onSubmit={(e) => e.preventDefault()}>
+            <form className="space-y-4" onSubmit={handleSignIn}>
               <div className="space-y-1.5">
                 <label
                   htmlFor="email"
@@ -122,6 +122,8 @@ function SignInPage() {
                   <input
                     id="email"
                     type="text"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
                     placeholder="coder_streak_99"
                     className="w-full rounded-xl border-2 border-surface-container bg-surface py-3 pl-12 pr-4 font-body text-base outline-none transition-all placeholder:text-outline-variant focus:border-primary"
                   />
@@ -136,18 +138,21 @@ function SignInPage() {
                   >
                     Password
                   </label>
-                  <a
-                    href="#"
+                  <button
+                    type="button"
+                    onClick={handleForgot}
                     className="font-body text-sm font-semibold text-primary transition-colors hover:text-primary-container"
                   >
                     Forgot Password?
-                  </a>
+                  </button>
                 </div>
                 <div className="group relative">
                   <Lock className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-outline transition-colors group-focus-within:text-primary" />
                   <input
                     id="password"
                     type={showPassword ? "text" : "password"}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
                     placeholder="••••••••"
                     className="w-full rounded-xl border-2 border-surface-container bg-surface py-3 pl-12 pr-12 font-body text-base outline-none transition-all placeholder:text-outline-variant focus:border-primary"
                   />
@@ -165,9 +170,10 @@ function SignInPage() {
               <div className="pt-1">
                 <button
                   type="submit"
-                  className="btn-3d flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-4 font-display text-lg font-bold text-on-primary transition-transform hover:bg-primary-container active:btn-3d-active"
+                  disabled={loading}
+                  className="btn-3d flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-4 font-display text-lg font-bold text-on-primary transition-transform hover:bg-primary-container active:btn-3d-active disabled:opacity-70"
                 >
-                  Sign In
+                  {loading ? "Signing in…" : "Sign In"}
                   <LogIn className="h-5 w-5" />
                 </button>
               </div>
@@ -187,15 +193,24 @@ function SignInPage() {
 
             {/* Socials */}
             <div className="grid grid-cols-2 gap-3">
-              <button className="flex items-center justify-center gap-2 rounded-xl border-2 border-surface-container bg-surface py-3 font-body text-sm font-semibold text-on-surface transition-all hover:border-outline-variant hover:bg-surface-container">
+              <button
+                type="button"
+                onClick={() => toast.info("GitHub sign-in is coming soon.")}
+                className="flex items-center justify-center gap-2 rounded-xl border-2 border-surface-container bg-surface py-3 font-body text-sm font-semibold text-on-surface transition-all hover:border-outline-variant hover:bg-surface-container"
+              >
                 <Github className="h-5 w-5" />
                 GitHub
               </button>
-              <button className="flex items-center justify-center gap-2 rounded-xl border border-surface-dim bg-surface-container-lowest py-3 font-body text-sm font-semibold text-on-surface shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md">
+              <button
+                type="button"
+                onClick={handleGoogle}
+                className="flex items-center justify-center gap-2 rounded-xl border border-surface-dim bg-surface-container-lowest py-3 font-body text-sm font-semibold text-on-surface shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md"
+              >
                 <GoogleIcon />
                 Google
               </button>
             </div>
+
           </div>
 
           {/* Footer */}
