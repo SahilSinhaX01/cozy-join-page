@@ -178,6 +178,21 @@ function Profile() {
     onError: (e) => toast.error(e instanceof Error ? e.message : "Sync failed"),
   });
 
+  const syncPlatformFn = useServerFn(syncPlatform);
+  const retryMutation = useMutation({
+    mutationFn: async (platform: "leetcode" | "codeforces" | "github") => {
+      const res = await syncPlatformFn({ data: { platform } });
+      return { ...res, platform };
+    },
+    onSuccess: (res) => {
+      queryClient.invalidateQueries({ queryKey: ["coder"] });
+      const label = PLATFORM_META[res.platform].label;
+      if (res.ok) toast.success(`${label} synced`);
+      else toast.error(`${label} retry failed`, { description: res.error });
+    },
+    onError: (e) => toast.error(e instanceof Error ? e.message : "Retry failed"),
+  });
+
   async function handleSignOut() {
     await queryClient.cancelQueries();
     queryClient.clear();
