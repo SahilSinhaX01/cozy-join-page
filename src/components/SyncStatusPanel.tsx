@@ -29,16 +29,58 @@ export function SyncStatusPanel({ userId }: Props) {
   const accountsFn = useServerFn(getCoderAccounts);
   const syncFn = useServerFn(syncPlatform);
 
+  // Platforms we're actively polling for post-retry updates.
+  const [pending, setPending] = useState<Record<Platform, number>>(
+    {} as Record<Platform, number>,
+  );
+  const baselinesRef = useRef<Partial<Record<Platform, string | null>>>({});
+  const isPolling = Object.keys(pending).length > 0;
+
   const accountsQuery = useQuery({
     queryKey: ["coder", "accounts", userId],
     queryFn: () => accountsFn() as Promise<AccountsRow>,
+    refetchInterval: isPolling ? POLL_INTERVAL_MS : false,
+    refetchIntervalInBackground: false,
   });
 
   const [busy, setBusy] = useState<Platform | null>(null);
 
+  // When accounts data or time changes, resolve/expire any pending polls.
+  useEffect(() => {
+    if (!isPolling) return;
+    const data = accountsQuery.data;
+    const now = Date.now();
+    const nextPending: Record<Platform, number> = { ...pending };
+    let changed = false;
+    (Object.keys(pending) as Platform[]).forEach((p) => {
+      const startedAt = pending[p];
+      const baseline = baselinesRef.current[p] ?? null;
+      const current = data?.last_sync_status?.[p]?.at ?? null;
+      const advanced = current && current !== baseline;
+      const expired = now - startedAt > POLL_TIMEOUT_MS;
+      if (advanced || expired) {
+        delete nextPending[p];
+        changed = true;
+        if (advanced) {
+          qc.invalidateQueries({ queryKey: ["coder"] });
+        }
+      }
+    });
+    if (changed) setPending(nextPending);
+    // Force a periodic re-tick even if data reference is stable.
+    if (isPolling && !changed) {
+      const t = setTimeout(() => setPending((p) => ({ ...p })), POLL_INTERVAL_MS);
+      return () => clearTimeout(t);
+    }
+  }, [accountsQuery.dataUpdatedAt, isPolling]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const retry = useMutation({
     mutationFn: async (platform: Platform) => {
       setBusy(platform);
+      // Capture baseline timestamp before firing sync.
+      const currentAt =
+        accountsQuery.data?.last_sync_status?.[platform]?.at ?? null;
+      baselinesRef.current[platform] = currentAt;
       return (await syncFn({ data: { platform } })) as {
         ok: boolean;
         error?: string;
@@ -49,7 +91,7 @@ export function SyncStatusPanel({ userId }: Props) {
       if (res.ok) {
         toast.success(`${labelFor(platform)} synced`, {
           id: `retry-${platform}`,
-          description: "Badge progress refreshed.",
+          description: "Refreshing badge progress…",
           icon: <CheckCircle2 className="h-4 w-4" />,
         });
       } else {
@@ -60,6 +102,8 @@ export function SyncStatusPanel({ userId }: Props) {
         });
       }
       qc.invalidateQueries({ queryKey: ["coder"] });
+      // Kick off polling until the account row reflects a new timestamp.
+      setPending((prev) => ({ ...prev, [platform]: Date.now() }));
     },
     onError: (err, platform) => {
       toast.error(`${labelFor(platform)} retry failed`, {
