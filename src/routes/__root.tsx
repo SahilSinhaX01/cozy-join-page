@@ -119,6 +119,27 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const router = useRouter();
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const { supabase } = await import("@/integrations/supabase/client");
+      if (cancelled) return;
+      const { data: sub } = supabase.auth.onAuthStateChange((event) => {
+        if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
+        router.invalidate();
+        if (event !== "SIGNED_OUT") queryClient.invalidateQueries();
+      });
+      (window as unknown as { __supaSub?: { unsubscribe: () => void } }).__supaSub = sub.subscription;
+    })();
+    return () => {
+      cancelled = true;
+      const w = window as unknown as { __supaSub?: { unsubscribe: () => void } };
+      w.__supaSub?.unsubscribe();
+      w.__supaSub = undefined;
+    };
+  }, [queryClient, router]);
 
   return (
     <QueryClientProvider client={queryClient}>
@@ -127,3 +148,4 @@ function RootComponent() {
     </QueryClientProvider>
   );
 }
+
