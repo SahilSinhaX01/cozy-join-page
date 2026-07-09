@@ -122,9 +122,9 @@ function Profile() {
 
 
   return (
-    <div className="min-h-dvh bg-[#fafaf9] pb-32 font-body text-[#0b1220]">
+    <div className="flex h-dvh flex-col overflow-hidden bg-[#fafaf9] font-body text-[#0b1220]">
       {/* Top App Bar */}
-      <nav className="sticky top-0 z-40 border-b border-slate-200 bg-white/85 backdrop-blur-xl">
+      <nav className="shrink-0 border-b border-slate-200 bg-white/85 backdrop-blur-xl">
         <div className="mx-auto flex w-full max-w-[1200px] items-center justify-between px-5 py-3">
           <div className="flex items-center gap-2.5">
             <div className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-2xl border border-slate-200 bg-slate-900 text-white">
@@ -153,7 +153,8 @@ function Profile() {
         </div>
       </nav>
 
-      <main className="mx-auto w-full max-w-[1200px] space-y-4 px-5 pt-5">
+      <main className="mx-auto w-full max-w-[1200px] flex-1 space-y-4 overflow-y-auto overscroll-contain px-5 pt-5 pb-32 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+
         {/* Hero Identity */}
         <section className="relative overflow-hidden rounded-3xl border border-slate-800/60 bg-gradient-to-br from-slate-900 via-slate-900 to-[#0b1220] p-6 text-white shadow-xl shadow-slate-900/20">
           <div className="pointer-events-none absolute inset-0 opacity-[0.05] [background-image:radial-gradient(rgba(255,255,255,0.9)_1px,transparent_1px)] [background-size:14px_14px]" />
