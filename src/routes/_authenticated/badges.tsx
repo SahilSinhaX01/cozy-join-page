@@ -443,7 +443,7 @@ function MiniStat({
   );
 }
 
-function BadgeCard({ badge }: { badge: BadgeItem }) {
+function BadgeCard({ badge, onOpen }: { badge: BadgeItem; onOpen: () => void }) {
   const t = TONE[badge.tone];
   const Icon = badge.icon;
   const done = badge.progress >= 100;
@@ -453,6 +453,7 @@ function BadgeCard({ badge }: { badge: BadgeItem }) {
   return (
     <button
       type="button"
+      onClick={onOpen}
       aria-label={label}
       className={`group ${SURFACE} p-4 text-left transition duration-200 ease-out
         hover:-translate-y-0.5 hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_1px_2px_rgba(15,23,42,0.05),0_18px_36px_-18px_rgba(15,23,42,0.35)]
