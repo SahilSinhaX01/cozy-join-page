@@ -387,7 +387,7 @@ function GoalsPage() {
                     role="img"
                     aria-label="Contribution heatmap for last 90 days"
                   >
-                    {heatmap.map((v, i) => (
+                    {heatmap91.map((v, i) => (
                       <div
                         key={i}
                         className={`aspect-square w-full rounded-[3px] ${heatColor[v]} ${
@@ -395,6 +395,7 @@ function GoalsPage() {
                         }`}
                       />
                     ))}
+
                   </div>
                 </div>
               </div>
