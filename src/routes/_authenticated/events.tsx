@@ -67,8 +67,9 @@ function inferDifficulty(e: CodingEvent): "Beginner" | "Intermediate" | "Advance
 function EventsPage() {
   const { q, cat, mode, difficulty, from, to } = Route.useSearch();
   const navigate = Route.useNavigate();
-  const setSearch = (patch: Partial<z.infer<typeof searchSchema>>) =>
-    navigate({ search: (prev) => ({ ...prev, ...patch }) });
+  type SearchState = z.infer<typeof searchSchema>;
+  const setSearch = (patch: Partial<SearchState>) =>
+    navigate({ search: (prev: SearchState) => ({ ...prev, ...patch }) });
 
   const favorites = useSyncExternalStore(
     subscribeFavorites,
