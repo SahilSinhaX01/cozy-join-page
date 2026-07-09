@@ -142,6 +142,16 @@ type TierSpec = {
   requires?: boolean;
 };
 
+function platformsFromSource(source: string): BadgePlatform[] {
+  const s = source.toLowerCase();
+  const out: BadgePlatform[] = [];
+  if (s.includes("leetcode")) out.push("leetcode");
+  if (s.includes("codeforces")) out.push("codeforces");
+  if (s.includes("github")) out.push("github");
+  if (out.length === 0) out.push("cross"); // e.g. "Daily activity"
+  return out;
+}
+
 function buildBadge(spec: TierSpec): BadgeItem {
   const gated = spec.requires === false;
   const last = spec.tiers[spec.tiers.length - 1];
@@ -169,6 +179,7 @@ function buildBadge(spec: TierSpec): BadgeItem {
     description: spec.description,
     reward: spec.reward,
     metric: spec.metric,
+    platforms: platformsFromSource(spec.metric.source),
     requirements: spec.tiers.map((t) => ({
       label: t.label,
       done: !gated && spec.value >= t.target,
