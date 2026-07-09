@@ -48,7 +48,7 @@ export async function syncUserAccounts(
   ].filter(Boolean) as Array<ReturnType<typeof timed>>;
 
   const results = await Promise.all(jobs);
-  const status: Record<string, { ok: boolean; error?: string }> = {};
+  const status: Record<string, { ok: boolean; error?: string; at: string }> = {};
 
   const runRows = results.map((r) => ({
     user_id: userId,
@@ -66,7 +66,7 @@ export async function syncUserAccounts(
   const dailyMap = new Map<string, { leetcode: number; codeforces: number; github: number }>();
 
   for (const { platform, handle, result } of results) {
-    status[platform] = { ok: result.ok, error: result.error };
+    status[platform] = { ok: result.ok, error: result.error, at: new Date().toISOString() };
     if (!result.ok || !result.stats) continue;
 
     await supabase.from("platform_stats").upsert(
