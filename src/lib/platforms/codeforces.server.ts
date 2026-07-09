@@ -21,23 +21,57 @@ type CFRatingChange = {
   ratingUpdateTimeSeconds: number;
 };
 
-async function cfGet<T>(path: string): Promise<T> {
-  const res = await fetch(`${CF}/${path}`, { headers: { "User-Agent": "GitFit tracker" } });
-  if (!res.ok) throw new Error(`Codeforces HTTP ${res.status}`);
+const UA =
+  "Mozilla/5.0 (compatible; GitFitTracker/1.0; +https://gitfit.app)";
+
+async function cfGet<T>(path: string, attempt = 0): Promise<T> {
+  const res = await fetch(`${CF}/${path}`, {
+    headers: {
+      "User-Agent": UA,
+      Accept: "application/json",
+      "Accept-Language": "en-US,en;q=0.9",
+    },
+  });
+  // Codeforces frequently rate-limits or 403s server IPs. Retry with backoff.
+  if ((res.status === 403 || res.status === 429 || res.status >= 500) && attempt < 3) {
+    const wait = 500 * Math.pow(2, attempt) + Math.floor(Math.random() * 300);
+    await new Promise((r) => setTimeout(r, wait));
+    return cfGet<T>(path, attempt + 1);
+  }
+  if (!res.ok) {
+    if (res.status === 403) {
+      throw new Error(
+        "Codeforces temporarily blocked our request (HTTP 403). Please retry in a minute.",
+      );
+    }
+    throw new Error(`Codeforces HTTP ${res.status}`);
+  }
   const json = (await res.json()) as { status: string; result?: T; comment?: string };
   if (json.status !== "OK" || json.result === undefined) throw new Error(json.comment || "Codeforces error");
   return json.result;
 }
 
+// Small delay between calls so a single sync doesn't hammer the API.
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
 export async function fetchCodeforces(handle: string): Promise<PlatformFetchResult> {
   try {
-    const [users, status, rating] = await Promise.all([
-      cfGet<CFUser[]>(`user.info?handles=${encodeURIComponent(handle)}`),
-      cfGet<CFSubmission[]>(`user.status?handle=${encodeURIComponent(handle)}&from=1&count=200`).catch(() => [] as CFSubmission[]),
-      cfGet<CFRatingChange[]>(`user.rating?handle=${encodeURIComponent(handle)}`).catch(() => [] as CFRatingChange[]),
-    ]);
+    // Serial calls with small gaps — CF rate-limits parallel requests hard.
+    const users = await cfGet<CFUser[]>(
+      `user.info?handles=${encodeURIComponent(handle)}`,
+    );
     const user = users[0];
     if (!user) return { ok: false, error: "Codeforces user not found" };
+
+    await sleep(400);
+    const status = await cfGet<CFSubmission[]>(
+      `user.status?handle=${encodeURIComponent(handle)}&from=1&count=200`,
+    ).catch(() => [] as CFSubmission[]);
+
+    await sleep(400);
+    const rating = await cfGet<CFRatingChange[]>(
+      `user.rating?handle=${encodeURIComponent(handle)}`,
+    ).catch(() => [] as CFRatingChange[]);
 
     // Distinct AC problems
     const seen = new Set<string>();
