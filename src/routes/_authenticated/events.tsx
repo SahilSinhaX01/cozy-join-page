@@ -1,5 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useMemo, useSyncExternalStore } from "react";
+import { z } from "zod";
+import { fallback, zodValidator } from "@tanstack/zod-adapter";
 import {
   ArrowLeft,
   Bolt,
@@ -12,12 +14,23 @@ import {
   Search,
   Sparkles,
   Trophy,
+  X,
 } from "lucide-react";
 import { BottomNav } from "@/components/BottomNav";
 import { EVENTS, type CodingEvent, type EventCategory } from "@/lib/events-data";
 import { listFavorites, subscribeFavorites } from "@/lib/event-favorites";
 import { FavoriteToggleButton } from "@/components/EventFavoriteControls";
 import { AddToCalendarButton } from "@/components/AddToCalendarButton";
+import { parseEventStart } from "@/lib/event-ics";
+
+const searchSchema = z.object({
+  q: fallback(z.string(), "").default(""),
+  cat: fallback(z.string(), "All").default("All"),
+  mode: fallback(z.string(), "All").default("All"),
+  difficulty: fallback(z.string(), "All").default("All"),
+  from: fallback(z.string(), "").default(""),
+  to: fallback(z.string(), "").default(""),
+});
 
 export const Route = createFileRoute("/_authenticated/events")({
   head: () => ({
@@ -30,11 +43,9 @@ export const Route = createFileRoute("/_authenticated/events")({
       },
     ],
   }),
+  validateSearch: zodValidator(searchSchema),
   component: EventsPage,
 });
-
-
-
 
 const CATEGORIES: (EventCategory | "All")[] = [
   "All",
@@ -43,10 +54,22 @@ const CATEGORIES: (EventCategory | "All")[] = [
   "Conference",
   "Bootcamp",
 ];
+const MODES = ["All", "Online", "In-person", "Hybrid"] as const;
+const DIFFICULTIES = ["All", "Beginner", "Intermediate", "Advanced"] as const;
+
+function inferDifficulty(e: CodingEvent): "Beginner" | "Intermediate" | "Advanced" {
+  const hay = (e.tags.join(" ") + " " + (e.eligibility ?? "") + " " + (e.format ?? "")).toLowerCase();
+  if (/(beginner|intro|newcomer|first[- ]?time|student|novice)/.test(hay)) return "Beginner";
+  if (/(advanced|expert|elite|world final|icpc|hacker cup|grandmaster)/.test(hay)) return "Advanced";
+  return "Intermediate";
+}
 
 function EventsPage() {
-  const [query, setQuery] = useState("");
-  const [cat, setCat] = useState<(typeof CATEGORIES)[number]>("All");
+  const { q, cat, mode, difficulty, from, to } = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const setSearch = (patch: Record<string, string>) =>
+    navigate({ search: (prev) => ({ ...prev, ...patch }) });
+
   const favorites = useSyncExternalStore(
     subscribeFavorites,
     listFavorites,
@@ -56,18 +79,38 @@ function EventsPage() {
     .map((f) => EVENTS.find((e) => e.id === f.eventId))
     .filter(Boolean) as CodingEvent[];
 
+  const fromTs = from ? Date.parse(from) : NaN;
+  const toTs = to ? Date.parse(to) + 24 * 60 * 60 * 1000 - 1 : NaN;
+
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const term = q.trim().toLowerCase();
     return EVENTS.filter((e) => {
       if (cat !== "All" && e.category !== cat) return false;
-      if (!q) return true;
+      if (mode !== "All" && e.mode !== mode) return false;
+      if (difficulty !== "All" && inferDifficulty(e) !== difficulty) return false;
+      if (!Number.isNaN(fromTs) || !Number.isNaN(toTs)) {
+        const eventTs = parseEventStart(e.starts).date.getTime();
+        if (!Number.isNaN(fromTs) && eventTs < fromTs) return false;
+        if (!Number.isNaN(toTs) && eventTs > toTs) return false;
+      }
+      if (!term) return true;
       return (
-        e.title.toLowerCase().includes(q) ||
-        e.host.toLowerCase().includes(q) ||
-        e.tags.some((t) => t.toLowerCase().includes(q))
+        e.title.toLowerCase().includes(term) ||
+        e.host.toLowerCase().includes(term) ||
+        e.tags.some((t) => t.toLowerCase().includes(term))
       );
     });
-  }, [query, cat]);
+  }, [q, cat, mode, difficulty, fromTs, toTs]);
+
+  const featured = filtered.filter((e) => e.featured);
+  const rest = filtered.filter((e) => !e.featured);
+  const activeCount =
+    (cat !== "All" ? 1 : 0) +
+    (mode !== "All" ? 1 : 0) +
+    (difficulty !== "All" ? 1 : 0) +
+    (from ? 1 : 0) +
+    (to ? 1 : 0);
+
 
   const featured = filtered.filter((e) => e.featured);
   const rest = filtered.filter((e) => !e.featured);
