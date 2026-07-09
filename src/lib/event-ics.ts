@@ -23,7 +23,7 @@ function toICSDate(d: Date) {
  * Best-effort parse of the human-readable `starts` string on CodingEvent.
  * Falls back to "one week from now at noon UTC" if it cannot be parsed.
  */
-function parseEventStart(starts: string): { date: Date; recurring: boolean } {
+export function parseEventStart(starts: string): { date: Date; recurring: boolean } {
   // Direct ISO / RFC date attempt first.
   const direct = Date.parse(starts);
   if (!Number.isNaN(direct)) {

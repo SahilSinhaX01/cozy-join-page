@@ -1,5 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useMemo, useSyncExternalStore } from "react";
+import { z } from "zod";
+import { fallback, zodValidator } from "@tanstack/zod-adapter";
 import {
   ArrowLeft,
   Bolt,
@@ -12,12 +14,23 @@ import {
   Search,
   Sparkles,
   Trophy,
+  X,
 } from "lucide-react";
 import { BottomNav } from "@/components/BottomNav";
 import { EVENTS, type CodingEvent, type EventCategory } from "@/lib/events-data";
 import { listFavorites, subscribeFavorites } from "@/lib/event-favorites";
 import { FavoriteToggleButton } from "@/components/EventFavoriteControls";
 import { AddToCalendarButton } from "@/components/AddToCalendarButton";
+import { parseEventStart } from "@/lib/event-ics";
+
+const searchSchema = z.object({
+  q: fallback(z.string(), "").default(""),
+  cat: fallback(z.string(), "All").default("All"),
+  mode: fallback(z.string(), "All").default("All"),
+  difficulty: fallback(z.string(), "All").default("All"),
+  from: fallback(z.string(), "").default(""),
+  to: fallback(z.string(), "").default(""),
+});
 
 export const Route = createFileRoute("/_authenticated/events")({
   head: () => ({
@@ -30,11 +43,9 @@ export const Route = createFileRoute("/_authenticated/events")({
       },
     ],
   }),
+  validateSearch: zodValidator(searchSchema),
   component: EventsPage,
 });
-
-
-
 
 const CATEGORIES: (EventCategory | "All")[] = [
   "All",
@@ -43,10 +54,23 @@ const CATEGORIES: (EventCategory | "All")[] = [
   "Conference",
   "Bootcamp",
 ];
+const MODES = ["All", "Online", "In-person", "Hybrid"] as const;
+const DIFFICULTIES = ["All", "Beginner", "Intermediate", "Advanced"] as const;
+
+function inferDifficulty(e: CodingEvent): "Beginner" | "Intermediate" | "Advanced" {
+  const hay = (e.tags.join(" ") + " " + (e.eligibility ?? "") + " " + (e.format ?? "")).toLowerCase();
+  if (/(beginner|intro|newcomer|first[- ]?time|student|novice)/.test(hay)) return "Beginner";
+  if (/(advanced|expert|elite|world final|icpc|hacker cup|grandmaster)/.test(hay)) return "Advanced";
+  return "Intermediate";
+}
 
 function EventsPage() {
-  const [query, setQuery] = useState("");
-  const [cat, setCat] = useState<(typeof CATEGORIES)[number]>("All");
+  const { q, cat, mode, difficulty, from, to } = Route.useSearch();
+  const navigate = Route.useNavigate();
+  type SearchState = z.infer<typeof searchSchema>;
+  const setSearch = (patch: Partial<SearchState>) =>
+    navigate({ search: (prev: SearchState) => ({ ...prev, ...patch }) });
+
   const favorites = useSyncExternalStore(
     subscribeFavorites,
     listFavorites,
@@ -56,21 +80,37 @@ function EventsPage() {
     .map((f) => EVENTS.find((e) => e.id === f.eventId))
     .filter(Boolean) as CodingEvent[];
 
+  const fromTs = from ? Date.parse(from) : NaN;
+  const toTs = to ? Date.parse(to) + 24 * 60 * 60 * 1000 - 1 : NaN;
+
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const term = q.trim().toLowerCase();
     return EVENTS.filter((e) => {
       if (cat !== "All" && e.category !== cat) return false;
-      if (!q) return true;
+      if (mode !== "All" && e.mode !== mode) return false;
+      if (difficulty !== "All" && inferDifficulty(e) !== difficulty) return false;
+      if (!Number.isNaN(fromTs) || !Number.isNaN(toTs)) {
+        const eventTs = parseEventStart(e.starts).date.getTime();
+        if (!Number.isNaN(fromTs) && eventTs < fromTs) return false;
+        if (!Number.isNaN(toTs) && eventTs > toTs) return false;
+      }
+      if (!term) return true;
       return (
-        e.title.toLowerCase().includes(q) ||
-        e.host.toLowerCase().includes(q) ||
-        e.tags.some((t) => t.toLowerCase().includes(q))
+        e.title.toLowerCase().includes(term) ||
+        e.host.toLowerCase().includes(term) ||
+        e.tags.some((t) => t.toLowerCase().includes(term))
       );
     });
-  }, [query, cat]);
+  }, [q, cat, mode, difficulty, fromTs, toTs]);
 
   const featured = filtered.filter((e) => e.featured);
   const rest = filtered.filter((e) => !e.featured);
+  const activeCount =
+    (cat !== "All" ? 1 : 0) +
+    (mode !== "All" ? 1 : 0) +
+    (difficulty !== "All" ? 1 : 0) +
+    (from ? 1 : 0) +
+    (to ? 1 : 0);
 
   return (
     <div className="min-h-dvh bg-slate-50 pb-28 font-body text-[#0b1220]">
@@ -137,32 +177,117 @@ function EventsPage() {
           <label className="flex items-center gap-2 rounded-2xl border border-slate-200/70 bg-white px-4 py-3 shadow-xs">
             <Search className="h-4 w-4 text-slate-500" />
             <input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              value={q}
+              onChange={(e) => setSearch({ q: e.target.value })}
               placeholder="Search hackathons, hosts, tags…"
               className="w-full bg-transparent text-sm text-[#0b1220] placeholder:text-slate-400 focus:outline-none"
             />
+            {q && (
+              <button
+                type="button"
+                onClick={() => setSearch({ q: "" })}
+                className="rounded-full p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                aria-label="Clear search"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
           </label>
-          <div className="flex items-center gap-2 overflow-x-auto pb-1">
-            <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-              <Filter className="h-3.5 w-3.5" /> Filter
-            </div>
-            {CATEGORIES.map((c) => {
-              const active = cat === c;
-              return (
+
+          <div className="rounded-2xl border border-slate-200/70 bg-white p-3 shadow-xs">
+            <div className="mb-2 flex items-center justify-between">
+              <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                <Filter className="h-3.5 w-3.5" /> Filters
+                {activeCount > 0 && (
+                  <span className="ml-1 rounded-full bg-slate-900 px-1.5 py-0.5 text-[9px] font-bold text-white">
+                    {activeCount}
+                  </span>
+                )}
+              </div>
+              {activeCount > 0 && (
                 <button
-                  key={c}
-                  onClick={() => setCat(c)}
-                  className={
-                    active
-                      ? "rounded-full bg-slate-900 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-white"
-                      : "rounded-full border border-slate-200/70 bg-white px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-slate-600 hover:text-[#0b1220]"
+                  type="button"
+                  onClick={() =>
+                    setSearch({
+                      cat: "All",
+                      mode: "All",
+                      difficulty: "All",
+                      from: "",
+                      to: "",
+                    })
                   }
+                  className="text-[11px] font-semibold text-slate-600 underline-offset-2 hover:text-[#0b1220] hover:underline"
+                >
+                  Clear all
+                </button>
+              )}
+            </div>
+
+            <FilterRow label="Category">
+              {CATEGORIES.map((c) => (
+                <Chip
+                  key={c}
+                  active={cat === c}
+                  onClick={() => setSearch({ cat: c })}
                 >
                   {c}
-                </button>
-              );
-            })}
+                </Chip>
+              ))}
+            </FilterRow>
+
+            <FilterRow label="Mode">
+              {MODES.map((m) => (
+                <Chip
+                  key={m}
+                  active={mode === m}
+                  onClick={() => setSearch({ mode: m })}
+                >
+                  {m}
+                </Chip>
+              ))}
+            </FilterRow>
+
+            <FilterRow label="Difficulty">
+              {DIFFICULTIES.map((d) => (
+                <Chip
+                  key={d}
+                  active={difficulty === d}
+                  onClick={() => setSearch({ difficulty: d })}
+                >
+                  {d}
+                </Chip>
+              ))}
+            </FilterRow>
+
+            <FilterRow label="Date range">
+              <div className="flex items-center gap-2">
+                <input
+                  type="date"
+                  value={from}
+                  max={to || undefined}
+                  onChange={(e) => setSearch({ from: e.target.value })}
+                  className="rounded-full border border-slate-200/70 bg-white px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-slate-700 focus:border-slate-900 focus:outline-none"
+                />
+                <span className="text-[11px] font-semibold text-slate-500">→</span>
+                <input
+                  type="date"
+                  value={to}
+                  min={from || undefined}
+                  onChange={(e) => setSearch({ to: e.target.value })}
+                  className="rounded-full border border-slate-200/70 bg-white px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-slate-700 focus:border-slate-900 focus:outline-none"
+                />
+                {(from || to) && (
+                  <button
+                    type="button"
+                    onClick={() => setSearch({ from: "", to: "" })}
+                    className="rounded-full p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                    aria-label="Clear dates"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+            </FilterRow>
           </div>
         </section>
 
@@ -262,6 +387,47 @@ function SectionHeader({
         </div>
       </div>
     </div>
+  );
+}
+
+function FilterRow({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 py-2 first:border-t-0">
+      <div className="w-24 shrink-0 text-[10px] font-semibold uppercase tracking-widest text-slate-500">
+        {label}
+      </div>
+      <div className="flex flex-wrap items-center gap-1.5">{children}</div>
+    </div>
+  );
+}
+
+function Chip({
+  active,
+  onClick,
+  children,
+}: {
+  active: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={
+        active
+          ? "rounded-full bg-slate-900 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-white"
+          : "rounded-full border border-slate-200/70 bg-white px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-slate-600 hover:text-[#0b1220]"
+      }
+    >
+      {children}
+    </button>
   );
 }
 
