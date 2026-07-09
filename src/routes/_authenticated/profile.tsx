@@ -490,11 +490,15 @@ function PortfolioCard({
   handle,
   stat,
   status,
+  onRetry,
+  retrying,
 }: {
   platform: "leetcode" | "codeforces" | "github";
   handle: string;
   stat: PlatformStat | undefined;
   status: { ok: boolean; error?: string } | undefined;
+  onRetry?: () => void;
+  retrying?: boolean;
 }) {
   const meta = PLATFORM_META[platform];
   const Icon = meta.icon;
