@@ -1,18 +1,25 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMemo, useSyncExternalStore } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import { z } from "zod";
 import { fallback, zodValidator } from "@tanstack/zod-adapter";
 import {
   ArrowLeft,
+  ArrowUpDown,
   Bolt,
   Calendar,
+  ChevronDown,
+  ChevronUp,
+  Clock,
   ExternalLink,
   Filter,
   Globe,
   Heart,
   MapPin,
   Search,
+  Sliders,
   Sparkles,
+  Star,
+  Tags,
   Trophy,
   X,
 } from "lucide-react";
@@ -33,6 +40,11 @@ const searchSchema = z.object({
   difficulty: fallback(z.string(), "All").default("All"),
   from: fallback(z.string(), "").default(""),
   to: fallback(z.string(), "").default(""),
+  prize: fallback(z.string(), "All").default("All"),
+  duration: fallback(z.string(), "All").default("All"),
+  theme: fallback(z.string(), "All").default("All"),
+  sort: fallback(z.string(), "featured").default("featured"),
+  saved: fallback(z.string(), "off").default("off"),
 });
 
 export const Route = createFileRoute("/_authenticated/events")({
@@ -59,6 +71,99 @@ const CATEGORIES: (EventCategory | "All")[] = [
 ];
 const MODES = ["All", "Online", "In-person", "Hybrid"] as const;
 const DIFFICULTIES = ["All", "Beginner", "Intermediate", "Advanced"] as const;
+const PRIZES = [
+  { key: "All", label: "Any" },
+  { key: "Free", label: "Free / None" },
+  { key: "Any", label: "Has prize" },
+  { key: "1k", label: "$1k+" },
+  { key: "10k", label: "$10k+" },
+  { key: "100k", label: "$100k+" },
+] as const;
+const DURATIONS = [
+  { key: "All", label: "Any" },
+  { key: "Sprint", label: "≤ 24h Sprint" },
+  { key: "Weekend", label: "24–72h Weekend" },
+  { key: "Extended", label: "> 72h Extended" },
+  { key: "Ongoing", label: "Ongoing / Rolling" },
+] as const;
+const THEMES = [
+  { key: "All", label: "All", match: [] as string[] },
+  { key: "ai", label: "AI / ML", match: ["ai", "ml", "machine learning", "data science", "data"] },
+  { key: "web3", label: "Web3", match: ["web3", "blockchain", "crypto", "eth"] },
+  { key: "dsa", label: "DSA / CP", match: ["algorithm", "dsa", "competitive", "rated", "div"] },
+  { key: "web", label: "Web / DevTools", match: ["web", "devtools", "frontend", "backend"] },
+  { key: "cloud", label: "Cloud / K8s", match: ["cloud", "k8s", "kubernetes", "cncf"] },
+  { key: "oss", label: "Open Source", match: ["oss", "open source", "opensource"] },
+  { key: "student", label: "Student", match: ["student", "collegiate", "university", "school"] },
+  { key: "mobile", label: "Mobile / iOS", match: ["ios", "swift", "mobile", "android"] },
+] as const;
+const SORTS = [
+  { key: "featured", label: "Featured" },
+  { key: "prize", label: "Prize $" },
+  { key: "az", label: "A–Z" },
+  { key: "latest", label: "Soonest" },
+] as const;
+
+function parsePrizeUsd(prize?: string): number {
+  if (!prize) return 0;
+  const s = prize.toLowerCase().replace(/,/g, "").replace(/\s/g, "");
+  const m = s.match(/(?:\$|usd|inr|₹)?([\d.]+)([klmb]?)(\+)?/);
+  if (!m) return 0;
+  const n = parseFloat(m[1]);
+  if (!Number.isFinite(n)) return 0;
+  const mult =
+    m[2] === "k" ? 1_000 : m[2] === "l" ? 100_000 : m[2] === "m" ? 1_000_000 : m[2] === "b" ? 1_000_000_000 : 1;
+  const inr = s.includes("₹") || s.includes("inr") || s.includes("lakh") || m[2] === "l";
+  return n * mult * (inr ? 0.012 : 1);
+}
+
+function matchPrize(e: CodingEvent, key: string): boolean {
+  const usd = parsePrizeUsd(e.prize);
+  if (key === "All") return true;
+  if (key === "Free") return !e.prize || usd < 50;
+  if (key === "Any") return usd > 0;
+  if (key === "1k") return usd >= 1_000;
+  if (key === "10k") return usd >= 10_000;
+  if (key === "100k") return usd >= 100_000;
+  return true;
+}
+
+function classifyDuration(e: CodingEvent): "Sprint" | "Weekend" | "Extended" | "Ongoing" {
+  const hay = ((e.format ?? "") + " " + e.starts).toLowerCase();
+  if (/(rolling|every|weekly|monthly|annual|alt\.)/.test(hay)) return "Ongoing";
+  const hourMatch = hay.match(/(\d{1,3})\s*(?:h|hours|hour|hr)/);
+  if (hourMatch) {
+    const h = parseInt(hourMatch[1], 10);
+    if (h <= 24) return "Sprint";
+    if (h <= 72) return "Weekend";
+    return "Extended";
+  }
+  const dayMatch = hay.match(/(\d{1,2})\s*day/);
+  if (dayMatch) {
+    const d = parseInt(dayMatch[1], 10);
+    if (d <= 1) return "Sprint";
+    if (d <= 3) return "Weekend";
+    return "Extended";
+  }
+  if (/(week|month)/.test(hay)) return "Extended";
+  return "Ongoing";
+}
+
+function matchTheme(e: CodingEvent, key: string): boolean {
+  if (key === "All") return true;
+  const theme = THEMES.find((t) => t.key === key);
+  if (!theme) return true;
+  const hay = (
+    e.title +
+    " " +
+    e.tags.join(" ") +
+    " " +
+    (e.format ?? "") +
+    " " +
+    (e.description ?? "")
+  ).toLowerCase();
+  return theme.match.some((m) => hay.includes(m));
+}
 
 function inferDifficulty(e: CodingEvent): "Beginner" | "Intermediate" | "Advanced" {
   const hay = (e.tags.join(" ") + " " + (e.eligibility ?? "") + " " + (e.format ?? "")).toLowerCase();
