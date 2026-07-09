@@ -242,6 +242,42 @@ export type Database = {
         }
         Relationships: []
       }
+      sync_runs: {
+        Row: {
+          created_at: string
+          duration_ms: number
+          error: string | null
+          handle: string
+          id: string
+          ok: boolean
+          platform: string
+          started_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          duration_ms: number
+          error?: string | null
+          handle: string
+          id?: string
+          ok: boolean
+          platform: string
+          started_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          duration_ms?: number
+          error?: string | null
+          handle?: string
+          id?: string
+          ok?: boolean
+          platform?: string
+          started_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
