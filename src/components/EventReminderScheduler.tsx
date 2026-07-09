@@ -11,11 +11,12 @@ import { getEventById } from "@/lib/events-data";
  * Mounted once (in the authenticated layout). Polls saved favorites for any
  * whose remindAt has passed and fires a browser notification + toast.
  */
+const EMPTY: readonly never[] = [];
 export function EventReminderScheduler() {
   const favorites = useSyncExternalStore(
     subscribeFavorites,
     listFavorites,
-    () => [],
+    () => EMPTY as unknown as ReturnType<typeof listFavorites>,
   );
 
   useEffect(() => {
