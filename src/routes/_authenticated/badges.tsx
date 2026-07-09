@@ -902,6 +902,67 @@ function BadgeDrawerContent({
         </p>
       </div>
 
+      {/* How progress is earned — synced metric breakdown */}
+      {badge.metric && (
+        <div className="mt-5">
+          <div className="mb-2 flex items-center gap-2">
+            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 text-indigo-700">
+              <Bolt className="h-4 w-4" />
+            </div>
+            <h4 className="font-display text-sm font-extrabold uppercase tracking-wider text-[#0b1220]">
+              How Progress Is Earned
+            </h4>
+          </div>
+          <div className="rounded-2xl border border-slate-200/70 bg-white p-4">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-[10px] font-bold uppercase tracking-widest text-slate-500">
+                  Source
+                </p>
+                <p className="mt-0.5 text-sm font-semibold text-[#0b1220]">
+                  {badge.metric.source}
+                </p>
+              </div>
+              <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest text-slate-600">
+                Live sync
+              </span>
+            </div>
+            <p className="mt-3 text-[13px] leading-relaxed text-slate-600">
+              <span className="font-semibold text-[#0b1220]">{badge.metric.label}.</span>{" "}
+              {badge.metric.detail}
+            </p>
+            <div className="mt-4 grid grid-cols-3 gap-2">
+              <MetricCell
+                label="Current"
+                value={badge.metric.current.toLocaleString()}
+                unit={badge.metric.unit}
+                accent="text-[#0b1220]"
+              />
+              <MetricCell
+                label="Required"
+                value={badge.metric.required.toLocaleString()}
+                unit={badge.metric.unit}
+                accent="text-slate-700"
+              />
+              <MetricCell
+                label="Remaining"
+                value={Math.max(
+                  0,
+                  badge.metric.required - badge.metric.current,
+                ).toLocaleString()}
+                unit={badge.metric.unit}
+                accent={
+                  badge.metric.current >= badge.metric.required
+                    ? "text-emerald-600"
+                    : "text-indigo-700"
+                }
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
+
       {/* Requirements */}
       <div className="mt-5">
         <div className="mb-2 flex items-center gap-2">
