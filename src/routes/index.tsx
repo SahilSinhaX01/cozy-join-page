@@ -37,7 +37,7 @@ function SignUpPage() {
       email,
       password,
       options: {
-        emailRedirectTo: window.location.origin,
+        emailRedirectTo: `${window.location.origin}/verify-email`,
         data: { full_name: fullName },
       },
     });
@@ -50,7 +50,10 @@ function SignUpPage() {
       toast.success("Account created!");
       navigate({ to: "/dashboard" });
     } else {
-      toast.success("Check your email to confirm your account.");
+      navigate({
+        to: "/verify-email",
+        search: { email },
+      });
     }
   }
 
