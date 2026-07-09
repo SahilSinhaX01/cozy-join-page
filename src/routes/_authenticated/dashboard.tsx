@@ -311,23 +311,51 @@ function TimeChunk({ value, label }: { value: string; label: string }) {
 }
 
 function StatCard({
+  id,
+  focus,
   label,
   value,
   unit,
   icon,
   footer,
 }: {
+  id: string;
+  focus: string;
   label: string;
   value: string;
   unit?: string;
   icon: React.ReactNode;
   footer: React.ReactNode;
 }) {
+  const navigate = useNavigate();
+  const active = focus === id;
   return (
-    <div className="rounded-2xl border border-slate-200/70 bg-gradient-to-b from-white to-slate-50/60 p-4 ring-1 ring-slate-900/[0.03] shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_1px_2px_rgba(15,23,42,0.04),0_10px_22px_-16px_rgba(15,23,42,0.22)] transition hover:-translate-y-0.5 hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_2px_4px_rgba(15,23,42,0.06),0_18px_32px_-18px_rgba(15,23,42,0.3)]">
+    <button
+      type="button"
+      onClick={() =>
+        navigate({
+          to: ".",
+          search: (prev: Record<string, unknown>) => ({
+            ...prev,
+            focus: active ? "" : id,
+          }),
+          replace: true,
+        })
+      }
+      aria-pressed={active}
+      className={`w-full text-left rounded-2xl border p-4 ring-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_1px_2px_rgba(15,23,42,0.04),0_10px_22px_-16px_rgba(15,23,42,0.22)] transition hover:-translate-y-0.5 ${
+        active
+          ? "border-indigo-500/60 ring-indigo-500/20 bg-gradient-to-b from-white to-indigo-50/40"
+          : "border-slate-200/70 ring-slate-900/[0.03] bg-gradient-to-b from-white to-slate-50/60"
+      }`}
+    >
       <div className="flex items-start justify-between">
         <p className="text-[10px] font-semibold uppercase tracking-widest text-slate-600">{label}</p>
-        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-50 text-indigo-700">
+        <div
+          className={`flex h-8 w-8 items-center justify-center rounded-lg ${
+            active ? "bg-indigo-600 text-white" : "bg-indigo-50 text-indigo-700"
+          }`}
+        >
           {icon}
         </div>
       </div>
@@ -336,9 +364,10 @@ function StatCard({
         {unit && <span className="text-xs font-semibold uppercase tracking-wider text-slate-600">{unit}</span>}
       </div>
       <div className="mt-2">{footer}</div>
-    </div>
+    </button>
   );
 }
+
 
 function ActivityItem({
   icon,
