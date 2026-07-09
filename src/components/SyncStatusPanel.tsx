@@ -235,7 +235,7 @@ export function SyncStatusPanel({ userId }: Props) {
               <button
                 type="button"
                 onClick={() => retry.mutate(r.id)}
-                disabled={isBusy}
+                disabled={showSpinner}
                 aria-label={`Retry ${r.label} sync`}
                 className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider transition ${
                   r.state === "failed"
@@ -243,12 +243,18 @@ export function SyncStatusPanel({ userId }: Props) {
                     : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
                 } disabled:cursor-not-allowed disabled:opacity-60`}
               >
-                {isBusy ? (
+                {showSpinner ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
                 ) : (
                   <RefreshCw className="h-3.5 w-3.5" />
                 )}
-                {isBusy ? "Syncing" : r.state === "failed" ? "Retry" : "Sync"}
+                {isBusy
+                  ? "Syncing"
+                  : isPollingRow
+                    ? "Refreshing"
+                    : r.state === "failed"
+                      ? "Retry"
+                      : "Sync"}
               </button>
             </li>
           );
