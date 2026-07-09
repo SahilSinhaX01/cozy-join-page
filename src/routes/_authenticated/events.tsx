@@ -165,6 +165,21 @@ function EventsPage() {
           </div>
         </section>
 
+        {savedEvents.length > 0 && (
+          <section className="space-y-3">
+            <SectionHeader
+              icon={<Heart className="h-4 w-4" />}
+              title="Saved"
+              subtitle={`${savedEvents.length} event${savedEvents.length === 1 ? "" : "s"} you saved`}
+            />
+            <div className="grid gap-3 md:grid-cols-2">
+              {savedEvents.map((e) => (
+                <EventCard key={"saved-" + e.id} event={e} />
+              ))}
+            </div>
+          </section>
+        )}
+
         {featured.length > 0 && (
           <section className="space-y-3">
             <SectionHeader
