@@ -85,20 +85,46 @@ export const syncAllPlatforms = createServerFn({ method: "POST" })
       import("./platforms/github.server"),
     ]);
 
+    const timed = async <T>(platform: "leetcode" | "codeforces" | "github", handle: string, p: Promise<T>) => {
+      const startedAt = new Date().toISOString();
+      const t0 = Date.now();
+      try {
+        const result = await p;
+        return { platform, handle, result, startedAt, durationMs: Date.now() - t0 };
+      } catch (e) {
+        return {
+          platform,
+          handle,
+          result: { ok: false, error: e instanceof Error ? e.message : String(e) } as import("./platforms/leetcode.server").PlatformFetchResult,
+          startedAt,
+          durationMs: Date.now() - t0,
+        };
+      }
+    };
+
     const jobs = [
-      acc.leetcode_handle
-        ? fetchLeetCode(acc.leetcode_handle).then((r) => ({ platform: "leetcode" as const, handle: acc.leetcode_handle!, result: r }))
-        : null,
-      acc.codeforces_handle
-        ? fetchCodeforces(acc.codeforces_handle).then((r) => ({ platform: "codeforces" as const, handle: acc.codeforces_handle!, result: r }))
-        : null,
-      acc.github_handle
-        ? fetchGitHub(acc.github_handle).then((r) => ({ platform: "github" as const, handle: acc.github_handle!, result: r }))
-        : null,
-    ].filter(Boolean) as Array<Promise<{ platform: "leetcode" | "codeforces" | "github"; handle: string; result: import("./platforms/leetcode.server").PlatformFetchResult }>>;
+      acc.leetcode_handle ? timed("leetcode", acc.leetcode_handle, fetchLeetCode(acc.leetcode_handle)) : null,
+      acc.codeforces_handle ? timed("codeforces", acc.codeforces_handle, fetchCodeforces(acc.codeforces_handle)) : null,
+      acc.github_handle ? timed("github", acc.github_handle, fetchGitHub(acc.github_handle)) : null,
+    ].filter(Boolean) as Array<Promise<{ platform: "leetcode" | "codeforces" | "github"; handle: string; result: import("./platforms/leetcode.server").PlatformFetchResult; startedAt: string; durationMs: number }>>;
 
     const results = await Promise.all(jobs);
     const status: Record<string, { ok: boolean; error?: string }> = {};
+
+    // Record sync run history
+    const runRows = results.map((r) => ({
+      user_id: userId,
+      platform: r.platform,
+      handle: r.handle,
+      ok: r.result.ok,
+      duration_ms: r.durationMs,
+      error: r.result.ok ? null : (r.result.error ?? "Unknown error"),
+      started_at: r.startedAt,
+    }));
+    if (runRows.length) {
+      await supabase.from("sync_runs").insert(runRows);
+    }
+
 
     // Aggregate daily activity
     const dailyMap = new Map<string, { leetcode: number; codeforces: number; github: number }>();
