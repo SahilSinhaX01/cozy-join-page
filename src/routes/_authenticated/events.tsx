@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import {
   ArrowLeft,
   Bolt,
@@ -7,6 +7,7 @@ import {
   ExternalLink,
   Filter,
   Globe,
+  Heart,
   MapPin,
   Search,
   Sparkles,
@@ -14,6 +15,8 @@ import {
 } from "lucide-react";
 import { BottomNav } from "@/components/BottomNav";
 import { EVENTS, type CodingEvent, type EventCategory } from "@/lib/events-data";
+import { listFavorites, subscribeFavorites } from "@/lib/event-favorites";
+import { FavoriteToggleButton } from "@/components/EventFavoriteControls";
 
 export const Route = createFileRoute("/_authenticated/events")({
   head: () => ({
