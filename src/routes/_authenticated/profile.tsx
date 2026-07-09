@@ -493,6 +493,8 @@ function Profile() {
           github: accounts?.github_handle ?? "",
         }}
       />
+
+      <PreferencesModal open={prefsOpen} onClose={() => setPrefsOpen(false)} />
     </div>
   );
 }
