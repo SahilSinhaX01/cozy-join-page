@@ -219,6 +219,19 @@ function BadgesPage() {
     [forceEmpty],
   );
 
+  const [selected, setSelected] = useState<BadgeItem | null>(null);
+  useEffect(() => {
+    if (!selected) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setSelected(null);
+    window.addEventListener("keydown", onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prev;
+    };
+  }, [selected]);
+
   return (
     <div className="min-h-dvh bg-[#fafaf9] pb-32 font-body text-[#0b1220]">
       {/* Top App Bar — mirrors dashboard */}
