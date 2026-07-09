@@ -552,6 +552,23 @@ function PortfolioCard({
           {status?.error ?? "Tap Sync to fetch data."}
         </p>
       )}
+
+      {!ok && onRetry && (
+        <div className="mt-3 flex items-center justify-between gap-3 rounded-2xl border border-rose-200/70 bg-rose-50/70 px-3 py-2">
+          <p className="min-w-0 flex-1 truncate text-[11px] font-medium text-rose-700">
+            {status?.error ? `Last error: ${status.error}` : "Sync failed for this platform."}
+          </p>
+          <button
+            type="button"
+            onClick={onRetry}
+            disabled={retrying}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-rose-600 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-white shadow-sm transition hover:bg-rose-700 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${retrying ? "animate-spin" : ""}`} />
+            {retrying ? "Retrying…" : "Retry"}
+          </button>
+        </div>
+      )}
     </div>
   );
 }
