@@ -289,17 +289,17 @@ function EventsPage() {
               contest, ship a weekend project, or meet the community.
             </p>
             <div className="mt-4 grid grid-cols-3 gap-2">
-              <StatChip label="Events" value={String(EVENTS.length)} />
+              <StatChip label="Events" value={String(filtered.length)} />
               <StatChip
                 label="Hackathons"
                 value={String(
-                  EVENTS.filter((e) => e.category === "Hackathon").length,
+                  filtered.filter((e) => e.category === "Hackathon").length,
                 )}
               />
               <StatChip
                 label="Contests"
                 value={String(
-                  EVENTS.filter((e) => e.category === "Contest").length,
+                  filtered.filter((e) => e.category === "Contest").length,
                 )}
               />
             </div>
