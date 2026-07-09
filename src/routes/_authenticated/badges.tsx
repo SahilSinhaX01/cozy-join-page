@@ -565,6 +565,16 @@ function BadgesPage() {
       </nav>
 
       <main className="mx-auto w-full max-w-[1200px] space-y-4 px-5 pt-5">
+        {hasError && (
+          <ErrorBanner message={errorMessage} onRetry={handleRetry} retrying={statsQuery.isFetching || heatmapQuery.isFetching || accountsQuery.isFetching} />
+        )}
+        {noAccountsLinked && (
+          <NoAccountsBanner onLink={() => navigate({ to: "/profile" })} />
+        )}
+        {accountsLoadedNoStats && (
+          <NoStatsBanner onRetry={handleRetry} retrying={statsQuery.isFetching} />
+        )}
+
         {/* Hero — matches dashboard hero exactly */}
         <section className="relative overflow-hidden rounded-3xl border border-slate-800/60 bg-gradient-to-br from-slate-900 via-slate-900 to-[#0b1220] p-6 text-white shadow-xl shadow-slate-900/20">
           <div className="pointer-events-none absolute inset-0 opacity-[0.05] [background-image:radial-gradient(rgba(255,255,255,0.9)_1px,transparent_1px)] [background-size:14px_14px]" />
