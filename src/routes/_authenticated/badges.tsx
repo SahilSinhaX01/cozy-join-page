@@ -237,6 +237,15 @@ function BadgesPage() {
           "Awarded for grinding through problems across LeetCode and Codeforces. Every rep counts.",
         reward: "+250 XP · Indigo profile ring",
         value: totalSolved,
+        metric: {
+          source: "LeetCode + Codeforces",
+          label: "Total accepted problems",
+          detail:
+            "Every accepted submission across your linked LeetCode and Codeforces accounts counts once. Duplicates on the same problem don't stack.",
+          current: totalSolved,
+          required: 500,
+          unit: "problems",
+        },
         tiers: [
           { label: "Solve 50 problems", target: 50 },
           { label: "Solve 200 problems", target: 200 },
@@ -252,6 +261,15 @@ function BadgesPage() {
         reward: "+180 XP · Emerald tag",
         requires: hasLC,
         value: lcHard,
+        metric: {
+          source: "LeetCode",
+          label: "Hard problems solved",
+          detail:
+            "Pulled from your LeetCode profile's hard-difficulty counter after each sync.",
+          current: lcHard,
+          required: 25,
+          unit: "hard problems",
+        },
         tiers: [
           { label: "Solve 3 hard problems", target: 3 },
           { label: "Solve 10 hard problems", target: 10 },
@@ -267,6 +285,15 @@ function BadgesPage() {
           "Log activity every day for a full week. Momentum is the compound interest of learning.",
         reward: "+150 XP · Streak protection",
         value: streak,
+        metric: {
+          source: "Daily activity",
+          label: "Current daily streak",
+          detail:
+            "Any accepted submission or GitHub contribution on a day keeps the streak alive. Miss a day and it resets.",
+          current: streak,
+          required: 7,
+          unit: "days",
+        },
         tiers: [
           { label: "Reach a 3-day streak", target: 3 },
           { label: "Reach a 5-day streak", target: 5 },
@@ -281,6 +308,15 @@ function BadgesPage() {
         description: "Sustain a long streak — for the builders who keep showing up.",
         reward: "+300 XP · Night Owl avatar frame",
         value: best,
+        metric: {
+          source: "Daily activity",
+          label: "Longest streak on record",
+          detail:
+            "Highest consecutive-day count seen across your synced history. Only goes up.",
+          current: best,
+          required: 30,
+          unit: "days",
+        },
         tiers: [
           { label: "10-day best streak", target: 10 },
           { label: "20-day best streak", target: 20 },
@@ -296,6 +332,15 @@ function BadgesPage() {
         reward: "+500 XP · Golden trophy frame",
         requires: hasLC || hasCF,
         value: contests,
+        metric: {
+          source: "LeetCode + Codeforces contests",
+          label: "Rated contests entered",
+          detail:
+            "Counts rated contest appearances synced from LeetCode and Codeforces. Practice rounds don't count.",
+          current: contests,
+          required: 15,
+          unit: "contests",
+        },
         tiers: [
           { label: "Enter 1 contest", target: 1 },
           { label: "Enter 5 contests", target: 5 },
@@ -311,6 +356,15 @@ function BadgesPage() {
         reward: "+220 XP · Codeforces badge",
         requires: hasCF,
         value: cfSolved,
+        metric: {
+          source: "Codeforces",
+          label: "Codeforces problems solved",
+          detail:
+            "Unique problems with an accepted verdict on your Codeforces handle.",
+          current: cfSolved,
+          required: 150,
+          unit: "problems",
+        },
         tiers: [
           { label: "Solve 10 CF problems", target: 10 },
           { label: "Solve 50 CF problems", target: 50 },
@@ -326,6 +380,15 @@ function BadgesPage() {
         reward: "+200 XP · Green square badge",
         requires: hasGH,
         value: ghContribs,
+        metric: {
+          source: "GitHub",
+          label: "Public contributions (last year)",
+          detail:
+            "Uses the contribution total from your GitHub profile — commits, PRs, issues, and reviews on public repos.",
+          current: ghContribs,
+          required: 1000,
+          unit: "contributions",
+        },
         tiers: [
           { label: "50 contributions", target: 50 },
           { label: "250 contributions", target: 250 },
@@ -341,6 +404,14 @@ function BadgesPage() {
         reward: "+120 XP · Builder tag",
         requires: hasGH,
         value: ghRepos,
+        metric: {
+          source: "GitHub",
+          label: "Public repositories owned",
+          detail: "The public_repos count returned by the GitHub user API.",
+          current: ghRepos,
+          required: 25,
+          unit: "repos",
+        },
         tiers: [
           { label: "3 public repos", target: 3 },
           { label: "10 public repos", target: 10 },
