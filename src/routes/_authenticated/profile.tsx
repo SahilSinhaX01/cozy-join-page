@@ -387,7 +387,7 @@ function Profile() {
             />
             <button
               onClick={handleSignOut}
-              className="flex w-full items-center gap-3 p-4 text-left transition hover:bg-red-50/50"
+              className="flex w-full items-center gap-3 p-4 text-left transition hover:bg-red-50/50 active:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-red-500"
             >
               <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-red-50 text-red-600">
                 <LogOut className="h-5 w-5" />
