@@ -2,6 +2,7 @@ import { createFileRoute, Outlet, redirect, retainSearchParams } from "@tanstack
 import { zodValidator, fallback } from "@tanstack/zod-adapter";
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
+import { BadgeUnlockNotifier } from "@/components/BadgeUnlockNotifier";
 
 const layoutSearchSchema = z.object({
   range: fallback(z.string(), "7D").default("7D"),
@@ -19,5 +20,15 @@ export const Route = createFileRoute("/_authenticated")({
     if (error || !data.user) throw redirect({ to: "/signin" });
     return { user: data.user };
   },
-  component: () => <Outlet />,
+  component: AuthenticatedLayout,
 });
+
+function AuthenticatedLayout() {
+  const { user } = Route.useRouteContext();
+  return (
+    <>
+      <BadgeUnlockNotifier userId={user.id} />
+      <Outlet />
+    </>
+  );
+}
