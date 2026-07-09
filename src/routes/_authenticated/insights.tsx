@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { BottomNav } from "@/components/BottomNav";
+import { RangeTabs, normalizeRange } from "@/components/RangeTabs";
 
 export const Route = createFileRoute("/_authenticated/insights")({
   head: () => ({
