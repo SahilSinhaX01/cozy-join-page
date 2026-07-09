@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import {
   ArrowRight,
@@ -164,9 +164,9 @@ function SignUpPage() {
             <div className="mt-6 border-t border-outline-variant/40 pt-4 text-center">
               <p className="font-body text-sm text-on-surface-variant">
                 Already have an account?{" "}
-                <a href="#" className="font-bold text-primary hover:underline">
+                <Link to="/signin" className="font-bold text-primary hover:underline">
                   Sign In
-                </a>
+                </Link>
               </p>
             </div>
           </section>
