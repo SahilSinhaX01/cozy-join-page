@@ -181,14 +181,13 @@ function GoalsPage() {
     return list;
   }, [today, streak, accounts, stats]);
 
-  const initialCompleted = derivedQuests.filter((q) => q.status === "done").length;
+  const derivedCompleted = derivedQuests.filter((q) => q.status === "done").length;
   const [questCounts, setQuestCounts] = useState({
-    completed: initialCompleted,
+    completed: derivedCompleted,
     total: derivedQuests.length,
   });
 
-  // Refresh quest counts when derived quests change (e.g. after sync updates data).
-  useMemoCounts(derivedQuests, setQuestCounts);
+
 
 
   return (
