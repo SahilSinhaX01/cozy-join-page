@@ -56,13 +56,22 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export async function fetchCodeforces(handle: string): Promise<PlatformFetchResult> {
   try {
-    const [users, status, rating] = await Promise.all([
-      cfGet<CFUser[]>(`user.info?handles=${encodeURIComponent(handle)}`),
-      cfGet<CFSubmission[]>(`user.status?handle=${encodeURIComponent(handle)}&from=1&count=200`).catch(() => [] as CFSubmission[]),
-      cfGet<CFRatingChange[]>(`user.rating?handle=${encodeURIComponent(handle)}`).catch(() => [] as CFRatingChange[]),
-    ]);
+    // Serial calls with small gaps — CF rate-limits parallel requests hard.
+    const users = await cfGet<CFUser[]>(
+      `user.info?handles=${encodeURIComponent(handle)}`,
+    );
     const user = users[0];
     if (!user) return { ok: false, error: "Codeforces user not found" };
+
+    await sleep(400);
+    const status = await cfGet<CFSubmission[]>(
+      `user.status?handle=${encodeURIComponent(handle)}&from=1&count=200`,
+    ).catch(() => [] as CFSubmission[]);
+
+    await sleep(400);
+    const rating = await cfGet<CFRatingChange[]>(
+      `user.rating?handle=${encodeURIComponent(handle)}`,
+    ).catch(() => [] as CFRatingChange[]);
 
     // Distinct AC problems
     const seen = new Set<string>();
