@@ -213,6 +213,7 @@ function BadgesPage() {
 
   const statsFn = useServerFn(getPlatformStats);
   const heatmapFn = useServerFn(getHeatmap);
+  const accountsFn = useServerFn(getCoderAccounts);
 
   const statsQuery = useQuery({
     queryKey: ["coder", "stats", user.id],
@@ -222,9 +223,14 @@ function BadgesPage() {
     queryKey: ["coder", "heatmap", user.id],
     queryFn: () => heatmapFn() as Promise<HeatmapDay[]>,
   });
+  const accountsQuery = useQuery({
+    queryKey: ["coder", "accounts", user.id],
+    queryFn: () => accountsFn() as Promise<Array<{ platform: string; handle: string }>>,
+  });
 
   const stats = statsQuery.data ?? [];
   const heatmap = heatmapQuery.data ?? [];
+  const linkedAccounts = accountsQuery.data ?? [];
 
   async function handleSignOut() {
     await queryClient.cancelQueries();
