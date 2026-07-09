@@ -31,6 +31,7 @@ import { SyncHistory } from "@/components/SyncHistory";
 
 import { EditProfileModal, type ProfileValues } from "@/components/EditProfileModal";
 import { LinkAccountsModal } from "@/components/LinkAccountsModal";
+import { PreferencesModal } from "@/components/PreferencesModal";
 import {
   getCoderAccounts,
   getPlatformStats,
@@ -119,6 +120,7 @@ function Profile() {
   const queryClient = useQueryClient();
   const [editOpen, setEditOpen] = useState(false);
   const [linkOpen, setLinkOpen] = useState(false);
+  const [prefsOpen, setPrefsOpen] = useState(false);
 
   const fallbackName =
     (user?.user_metadata?.full_name as string | undefined) ?? user?.email?.split("@")[0] ?? "Coder";
@@ -455,7 +457,7 @@ function Profile() {
           </div>
           <div className={`${SURFACE} divide-y divide-slate-100 overflow-hidden`}>
             <ActionRow icon={<Link2 className="h-5 w-5" />} iconTone="bg-indigo-50 text-indigo-700" title="Linked Accounts" subtitle="Manage LeetCode, Codeforces, GitHub" onClick={() => setLinkOpen(true)} />
-            <ActionRow icon={<Settings className="h-5 w-5" />} iconTone="bg-slate-100 text-slate-700" title="Preferences" subtitle="Notifications, Theme, Privacy" />
+            <ActionRow icon={<Settings className="h-5 w-5" />} iconTone="bg-slate-100 text-slate-700" title="Preferences" subtitle="Notifications, Theme, Privacy" onClick={() => setPrefsOpen(true)} />
             <ActionRow icon={<HelpCircle className="h-5 w-5" />} iconTone="bg-slate-100 text-slate-700" title="Support" subtitle="Guides, FAQs, Contact" />
             <button
               onClick={handleSignOut}
@@ -491,6 +493,8 @@ function Profile() {
           github: accounts?.github_handle ?? "",
         }}
       />
+
+      <PreferencesModal open={prefsOpen} onClose={() => setPrefsOpen(false)} />
     </div>
   );
 }
