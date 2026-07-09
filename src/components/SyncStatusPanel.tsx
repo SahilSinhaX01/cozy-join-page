@@ -85,7 +85,13 @@ export function SyncStatusPanel({ userId }: Props) {
       : status.ok
         ? "ok"
         : "failed";
-    return { ...p, state, error: status?.error, handle: handleFor(p.id)! };
+    return {
+      ...p,
+      state,
+      error: status?.error,
+      at: status?.at ?? null,
+      handle: handleFor(p.id)!,
+    };
   });
 
   const failed = rows.filter((r) => r.state === "failed");
