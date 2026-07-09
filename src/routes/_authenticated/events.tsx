@@ -1,18 +1,25 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMemo, useSyncExternalStore } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import { z } from "zod";
 import { fallback, zodValidator } from "@tanstack/zod-adapter";
 import {
   ArrowLeft,
+  ArrowUpDown,
   Bolt,
   Calendar,
+  ChevronDown,
+  ChevronUp,
+  Clock,
   ExternalLink,
   Filter,
   Globe,
   Heart,
   MapPin,
   Search,
+  Sliders,
   Sparkles,
+  Star,
+  Tags,
   Trophy,
   X,
 } from "lucide-react";
@@ -33,6 +40,11 @@ const searchSchema = z.object({
   difficulty: fallback(z.string(), "All").default("All"),
   from: fallback(z.string(), "").default(""),
   to: fallback(z.string(), "").default(""),
+  prize: fallback(z.string(), "All").default("All"),
+  duration: fallback(z.string(), "All").default("All"),
+  theme: fallback(z.string(), "All").default("All"),
+  sort: fallback(z.string(), "featured").default("featured"),
+  saved: fallback(z.string(), "off").default("off"),
 });
 
 export const Route = createFileRoute("/_authenticated/events")({
@@ -59,6 +71,99 @@ const CATEGORIES: (EventCategory | "All")[] = [
 ];
 const MODES = ["All", "Online", "In-person", "Hybrid"] as const;
 const DIFFICULTIES = ["All", "Beginner", "Intermediate", "Advanced"] as const;
+const PRIZES = [
+  { key: "All", label: "Any" },
+  { key: "Free", label: "Free / None" },
+  { key: "Any", label: "Has prize" },
+  { key: "1k", label: "$1k+" },
+  { key: "10k", label: "$10k+" },
+  { key: "100k", label: "$100k+" },
+] as const;
+const DURATIONS = [
+  { key: "All", label: "Any" },
+  { key: "Sprint", label: "≤ 24h Sprint" },
+  { key: "Weekend", label: "24–72h Weekend" },
+  { key: "Extended", label: "> 72h Extended" },
+  { key: "Ongoing", label: "Ongoing / Rolling" },
+] as const;
+const THEMES = [
+  { key: "All", label: "All", match: [] as string[] },
+  { key: "ai", label: "AI / ML", match: ["ai", "ml", "machine learning", "data science", "data"] },
+  { key: "web3", label: "Web3", match: ["web3", "blockchain", "crypto", "eth"] },
+  { key: "dsa", label: "DSA / CP", match: ["algorithm", "dsa", "competitive", "rated", "div"] },
+  { key: "web", label: "Web / DevTools", match: ["web", "devtools", "frontend", "backend"] },
+  { key: "cloud", label: "Cloud / K8s", match: ["cloud", "k8s", "kubernetes", "cncf"] },
+  { key: "oss", label: "Open Source", match: ["oss", "open source", "opensource"] },
+  { key: "student", label: "Student", match: ["student", "collegiate", "university", "school"] },
+  { key: "mobile", label: "Mobile / iOS", match: ["ios", "swift", "mobile", "android"] },
+] as const;
+const SORTS = [
+  { key: "featured", label: "Featured" },
+  { key: "prize", label: "Prize $" },
+  { key: "az", label: "A–Z" },
+  { key: "latest", label: "Soonest" },
+] as const;
+
+function parsePrizeUsd(prize?: string): number {
+  if (!prize) return 0;
+  const s = prize.toLowerCase().replace(/,/g, "").replace(/\s/g, "");
+  const m = s.match(/(?:\$|usd|inr|₹)?([\d.]+)([klmb]?)(\+)?/);
+  if (!m) return 0;
+  const n = parseFloat(m[1]);
+  if (!Number.isFinite(n)) return 0;
+  const mult =
+    m[2] === "k" ? 1_000 : m[2] === "l" ? 100_000 : m[2] === "m" ? 1_000_000 : m[2] === "b" ? 1_000_000_000 : 1;
+  const inr = s.includes("₹") || s.includes("inr") || s.includes("lakh") || m[2] === "l";
+  return n * mult * (inr ? 0.012 : 1);
+}
+
+function matchPrize(e: CodingEvent, key: string): boolean {
+  const usd = parsePrizeUsd(e.prize);
+  if (key === "All") return true;
+  if (key === "Free") return !e.prize || usd < 50;
+  if (key === "Any") return usd > 0;
+  if (key === "1k") return usd >= 1_000;
+  if (key === "10k") return usd >= 10_000;
+  if (key === "100k") return usd >= 100_000;
+  return true;
+}
+
+function classifyDuration(e: CodingEvent): "Sprint" | "Weekend" | "Extended" | "Ongoing" {
+  const hay = ((e.format ?? "") + " " + e.starts).toLowerCase();
+  if (/(rolling|every|weekly|monthly|annual|alt\.)/.test(hay)) return "Ongoing";
+  const hourMatch = hay.match(/(\d{1,3})\s*(?:h|hours|hour|hr)/);
+  if (hourMatch) {
+    const h = parseInt(hourMatch[1], 10);
+    if (h <= 24) return "Sprint";
+    if (h <= 72) return "Weekend";
+    return "Extended";
+  }
+  const dayMatch = hay.match(/(\d{1,2})\s*day/);
+  if (dayMatch) {
+    const d = parseInt(dayMatch[1], 10);
+    if (d <= 1) return "Sprint";
+    if (d <= 3) return "Weekend";
+    return "Extended";
+  }
+  if (/(week|month)/.test(hay)) return "Extended";
+  return "Ongoing";
+}
+
+function matchTheme(e: CodingEvent, key: string): boolean {
+  if (key === "All") return true;
+  const theme = THEMES.find((t) => t.key === key);
+  if (!theme) return true;
+  const hay = (
+    e.title +
+    " " +
+    e.tags.join(" ") +
+    " " +
+    (e.format ?? "") +
+    " " +
+    (e.description ?? "")
+  ).toLowerCase();
+  return theme.match.some((m) => hay.includes(m));
+}
 
 function inferDifficulty(e: CodingEvent): "Beginner" | "Intermediate" | "Advanced" {
   const hay = (e.tags.join(" ") + " " + (e.eligibility ?? "") + " " + (e.format ?? "")).toLowerCase();
@@ -68,30 +173,38 @@ function inferDifficulty(e: CodingEvent): "Beginner" | "Intermediate" | "Advance
 }
 
 function EventsPage() {
-  const { q, cat, mode, difficulty, from, to } = Route.useSearch();
+  const { q, cat, mode, difficulty, from, to, prize, duration, theme, sort, saved } =
+    Route.useSearch();
   const navigate = Route.useNavigate();
   type SearchState = z.infer<typeof searchSchema>;
   const setSearch = (patch: Partial<SearchState>) =>
     navigate({ search: (prev: SearchState) => ({ ...prev, ...patch }) });
+  const [advancedOpen, setAdvancedOpen] = useState(false);
 
   const favorites = useSyncExternalStore(
     subscribeFavorites,
     listFavorites,
     () => [],
   );
+  const savedIds = new Set(favorites.map((f) => f.eventId));
   const savedEvents = favorites
     .map((f) => EVENTS.find((e) => e.id === f.eventId))
     .filter(Boolean) as CodingEvent[];
 
   const fromTs = from ? Date.parse(from) : NaN;
   const toTs = to ? Date.parse(to) + 24 * 60 * 60 * 1000 - 1 : NaN;
+  const savedOnly = saved === "on";
 
   const filtered = useMemo(() => {
     const term = q.trim().toLowerCase();
-    return EVENTS.filter((e) => {
+    const list = EVENTS.filter((e) => {
       if (cat !== "All" && e.category !== cat) return false;
       if (mode !== "All" && e.mode !== mode) return false;
       if (difficulty !== "All" && inferDifficulty(e) !== difficulty) return false;
+      if (!matchPrize(e, prize)) return false;
+      if (duration !== "All" && classifyDuration(e) !== duration) return false;
+      if (!matchTheme(e, theme)) return false;
+      if (savedOnly && !savedIds.has(e.id)) return false;
       if (!Number.isNaN(fromTs) || !Number.isNaN(toTs)) {
         const eventTs = parseEventStart(e.starts).date.getTime();
         if (!Number.isNaN(fromTs) && eventTs < fromTs) return false;
@@ -104,7 +217,21 @@ function EventsPage() {
         e.tags.some((t) => t.toLowerCase().includes(term))
       );
     });
-  }, [q, cat, mode, difficulty, fromTs, toTs]);
+
+    const sorted = [...list];
+    if (sort === "prize") {
+      sorted.sort((a, b) => parsePrizeUsd(b.prize) - parsePrizeUsd(a.prize));
+    } else if (sort === "az") {
+      sorted.sort((a, b) => a.title.localeCompare(b.title));
+    } else if (sort === "latest") {
+      sorted.sort(
+        (a, b) => parseEventStart(a.starts).date.getTime() - parseEventStart(b.starts).date.getTime(),
+      );
+    } else {
+      sorted.sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0));
+    }
+    return sorted;
+  }, [q, cat, mode, difficulty, prize, duration, theme, sort, savedOnly, savedIds, fromTs, toTs]);
 
   const featured = filtered.filter((e) => e.featured);
   const rest = filtered.filter((e) => !e.featured);
@@ -112,6 +239,10 @@ function EventsPage() {
     (cat !== "All" ? 1 : 0) +
     (mode !== "All" ? 1 : 0) +
     (difficulty !== "All" ? 1 : 0) +
+    (prize !== "All" ? 1 : 0) +
+    (duration !== "All" ? 1 : 0) +
+    (theme !== "All" ? 1 : 0) +
+    (savedOnly ? 1 : 0) +
     (from ? 1 : 0) +
     (to ? 1 : 0);
 
@@ -198,7 +329,7 @@ function EventsPage() {
           </label>
 
           <div className="rounded-2xl border border-slate-200/70 bg-white p-3 shadow-xs">
-            <div className="mb-2 flex items-center justify-between">
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                 <Filter className="h-3.5 w-3.5" /> Filters
                 {activeCount > 0 && (
@@ -207,23 +338,41 @@ function EventsPage() {
                   </span>
                 )}
               </div>
-              {activeCount > 0 && (
+              <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() =>
-                    setSearch({
-                      cat: "All",
-                      mode: "All",
-                      difficulty: "All",
-                      from: "",
-                      to: "",
-                    })
+                  onClick={() => setSearch({ saved: savedOnly ? "off" : "on" })}
+                  className={
+                    savedOnly
+                      ? "inline-flex items-center gap-1 rounded-full bg-rose-600 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-white"
+                      : "inline-flex items-center gap-1 rounded-full border border-slate-200/70 bg-white px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-slate-600 hover:text-[#0b1220]"
                   }
-                  className="text-[11px] font-semibold text-slate-600 underline-offset-2 hover:text-[#0b1220] hover:underline"
                 >
-                  Clear all
+                  <Heart className={"h-3 w-3 " + (savedOnly ? "fill-current" : "")} />
+                  Saved
                 </button>
-              )}
+                {activeCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setSearch({
+                        cat: "All",
+                        mode: "All",
+                        difficulty: "All",
+                        prize: "All",
+                        duration: "All",
+                        theme: "All",
+                        saved: "off",
+                        from: "",
+                        to: "",
+                      })
+                    }
+                    className="text-[11px] font-semibold text-slate-600 underline-offset-2 hover:text-[#0b1220] hover:underline"
+                  >
+                    Clear all
+                  </button>
+                )}
+              </div>
             </div>
 
             <FilterRow label="Category">
@@ -240,57 +389,99 @@ function EventsPage() {
 
             <FilterRow label="Mode">
               {MODES.map((m) => (
-                <Chip
-                  key={m}
-                  active={mode === m}
-                  onClick={() => setSearch({ mode: m })}
-                >
+                <Chip key={m} active={mode === m} onClick={() => setSearch({ mode: m })}>
                   {m}
                 </Chip>
               ))}
             </FilterRow>
 
-            <FilterRow label="Difficulty">
-              {DIFFICULTIES.map((d) => (
-                <Chip
-                  key={d}
-                  active={difficulty === d}
-                  onClick={() => setSearch({ difficulty: d })}
-                >
-                  {d}
+            <FilterRow label={<><ArrowUpDown className="h-3 w-3" /> Sort</>}>
+              {SORTS.map((s) => (
+                <Chip key={s.key} active={sort === s.key} onClick={() => setSearch({ sort: s.key })}>
+                  {s.label}
                 </Chip>
               ))}
             </FilterRow>
 
-            <FilterRow label="Date range">
-              <div className="flex items-center gap-2">
-                <input
-                  type="date"
-                  value={from}
-                  max={to || undefined}
-                  onChange={(e) => setSearch({ from: e.target.value })}
-                  className="rounded-full border border-slate-200/70 bg-white px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-slate-700 focus:border-slate-900 focus:outline-none"
-                />
-                <span className="text-[11px] font-semibold text-slate-500">→</span>
-                <input
-                  type="date"
-                  value={to}
-                  min={from || undefined}
-                  onChange={(e) => setSearch({ to: e.target.value })}
-                  className="rounded-full border border-slate-200/70 bg-white px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-slate-700 focus:border-slate-900 focus:outline-none"
-                />
-                {(from || to) && (
-                  <button
-                    type="button"
-                    onClick={() => setSearch({ from: "", to: "" })}
-                    className="rounded-full p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-                    aria-label="Clear dates"
-                  >
-                    <X className="h-3.5 w-3.5" />
-                  </button>
-                )}
+            <div className="mt-1 flex items-center justify-between border-t border-slate-100 pt-2">
+              <button
+                type="button"
+                onClick={() => setAdvancedOpen((v) => !v)}
+                className="inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-[11px] font-semibold uppercase tracking-wider text-slate-600 hover:bg-slate-100 hover:text-[#0b1220]"
+              >
+                <Sliders className="h-3 w-3" /> Advanced
+                {advancedOpen ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
+              </button>
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                Prize · Duration · Theme · Difficulty · Dates
+              </span>
+            </div>
+
+            {advancedOpen && (
+              <div className="mt-1 space-y-0">
+                <FilterRow label={<><Trophy className="h-3 w-3" /> Prize</>}>
+                  {PRIZES.map((p) => (
+                    <Chip key={p.key} active={prize === p.key} onClick={() => setSearch({ prize: p.key })}>
+                      {p.label}
+                    </Chip>
+                  ))}
+                </FilterRow>
+
+                <FilterRow label={<><Clock className="h-3 w-3" /> Duration</>}>
+                  {DURATIONS.map((d) => (
+                    <Chip key={d.key} active={duration === d.key} onClick={() => setSearch({ duration: d.key })}>
+                      {d.label}
+                    </Chip>
+                  ))}
+                </FilterRow>
+
+                <FilterRow label={<><Tags className="h-3 w-3" /> Theme</>}>
+                  {THEMES.map((t) => (
+                    <Chip key={t.key} active={theme === t.key} onClick={() => setSearch({ theme: t.key })}>
+                      {t.label}
+                    </Chip>
+                  ))}
+                </FilterRow>
+
+                <FilterRow label={<><Star className="h-3 w-3" /> Difficulty</>}>
+                  {DIFFICULTIES.map((d) => (
+                    <Chip key={d} active={difficulty === d} onClick={() => setSearch({ difficulty: d })}>
+                      {d}
+                    </Chip>
+                  ))}
+                </FilterRow>
+
+                <FilterRow label={<><Calendar className="h-3 w-3" /> Dates</>}>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="date"
+                      value={from}
+                      max={to || undefined}
+                      onChange={(e) => setSearch({ from: e.target.value })}
+                      className="rounded-full border border-slate-200/70 bg-white px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-slate-700 focus:border-slate-900 focus:outline-none"
+                    />
+                    <span className="text-[11px] font-semibold text-slate-500">→</span>
+                    <input
+                      type="date"
+                      value={to}
+                      min={from || undefined}
+                      onChange={(e) => setSearch({ to: e.target.value })}
+                      className="rounded-full border border-slate-200/70 bg-white px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-slate-700 focus:border-slate-900 focus:outline-none"
+                    />
+                    {(from || to) && (
+                      <button
+                        type="button"
+                        onClick={() => setSearch({ from: "", to: "" })}
+                        className="rounded-full p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                        aria-label="Clear dates"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                  </div>
+                </FilterRow>
               </div>
-            </FilterRow>
+            )}
           </div>
         </section>
 
@@ -403,12 +594,12 @@ function FilterRow({
   label,
   children,
 }: {
-  label: string;
+  label: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (
     <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 py-2 first:border-t-0">
-      <div className="w-24 shrink-0 text-[10px] font-semibold uppercase tracking-widest text-slate-500">
+      <div className="flex w-24 shrink-0 items-center gap-1 text-[10px] font-semibold uppercase tracking-widest text-slate-500">
         {label}
       </div>
       <div className="flex flex-wrap items-center gap-1.5">{children}</div>
