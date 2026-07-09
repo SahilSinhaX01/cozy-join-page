@@ -58,6 +58,21 @@ export const Route = createFileRoute("/_authenticated/badges")({
 
 type BadgeTone = "indigo" | "orange" | "emerald" | "slate" | "locked";
 
+type BadgeMetric = {
+  /** Where the number comes from, e.g. "LeetCode + Codeforces" */
+  source: string;
+  /** What we count, e.g. "Total accepted problems" */
+  label: string;
+  /** Short explanation of how progress ticks up */
+  detail: string;
+  /** Current value pulled from synced stats */
+  current: number;
+  /** Value needed for full unlock */
+  required: number;
+  /** Unit suffix, e.g. "problems", "days", "contributions" */
+  unit: string;
+};
+
 type BadgeItem = {
   name: string;
   icon: LucideIcon;
@@ -69,6 +84,7 @@ type BadgeItem = {
   requirements: { label: string; done: boolean }[];
   reward: string;
   category: string;
+  metric: BadgeMetric;
 };
 
 const TONE: Record<
@@ -113,6 +129,7 @@ type TierSpec = {
   category: string;
   description: string;
   reward: string;
+  metric: BadgeMetric;
   /** Ordered tier thresholds; badge unlocks fully at the last one. */
   tiers: { label: string; target: number }[];
   /** Current progress value against those tiers. */
@@ -147,6 +164,7 @@ function buildBadge(spec: TierSpec): BadgeItem {
     category: spec.category,
     description: spec.description,
     reward: spec.reward,
+    metric: spec.metric,
     requirements: spec.tiers.map((t) => ({
       label: t.label,
       done: !gated && spec.value >= t.target,
