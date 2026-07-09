@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import {
   ArrowLeft,
   Bolt,
@@ -7,6 +7,7 @@ import {
   ExternalLink,
   Filter,
   Globe,
+  Heart,
   MapPin,
   Search,
   Sparkles,
@@ -14,6 +15,8 @@ import {
 } from "lucide-react";
 import { BottomNav } from "@/components/BottomNav";
 import { EVENTS, type CodingEvent, type EventCategory } from "@/lib/events-data";
+import { listFavorites, subscribeFavorites } from "@/lib/event-favorites";
+import { FavoriteToggleButton } from "@/components/EventFavoriteControls";
 
 export const Route = createFileRoute("/_authenticated/events")({
   head: () => ({
@@ -43,6 +46,14 @@ const CATEGORIES: (EventCategory | "All")[] = [
 function EventsPage() {
   const [query, setQuery] = useState("");
   const [cat, setCat] = useState<(typeof CATEGORIES)[number]>("All");
+  const favorites = useSyncExternalStore(
+    subscribeFavorites,
+    listFavorites,
+    () => [],
+  );
+  const savedEvents = favorites
+    .map((f) => EVENTS.find((e) => e.id === f.eventId))
+    .filter(Boolean) as CodingEvent[];
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -153,6 +164,21 @@ function EventsPage() {
             })}
           </div>
         </section>
+
+        {savedEvents.length > 0 && (
+          <section className="space-y-3">
+            <SectionHeader
+              icon={<Heart className="h-4 w-4" />}
+              title="Saved"
+              subtitle={`${savedEvents.length} event${savedEvents.length === 1 ? "" : "s"} you saved`}
+            />
+            <div className="grid gap-3 md:grid-cols-2">
+              {savedEvents.map((e) => (
+                <EventCard key={"saved-" + e.id} event={e} />
+              ))}
+            </div>
+          </section>
+        )}
 
         {featured.length > 0 && (
           <section className="space-y-3">
@@ -275,7 +301,10 @@ function EventCard({
             {event.title}
           </h4>
         </div>
-        <ExternalLink className="h-4 w-4 shrink-0 text-slate-400 transition group-hover:text-[#0b1220]" />
+        <div className="flex shrink-0 items-center gap-2">
+          <FavoriteToggleButton eventId={event.id} />
+          <ExternalLink className="h-4 w-4 text-slate-400 transition group-hover:text-[#0b1220]" />
+        </div>
       </div>
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-slate-600">
