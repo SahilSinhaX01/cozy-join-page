@@ -952,14 +952,19 @@ function BadgeDrawer({
 function BadgeDrawerContent({
   badge,
   onClose,
+  context,
 }: {
   badge: BadgeItem;
   onClose: () => void;
+  context: BadgeDrawerContext;
 }) {
   const t = TONE[badge.tone];
   const Icon = badge.icon;
   const done = badge.progress >= 100;
   const doneCount = badge.requirements.filter((r) => r.done).length;
+  const tiers = badge.tiers ?? [];
+  const earnedTiers = tiers.filter((tt) => tt.done).length;
+  const nextTier = tiers.find((tt) => !tt.done);
 
   return (
     <div className="max-h-[80dvh] overflow-y-auto px-5 pb-6 pt-4">
