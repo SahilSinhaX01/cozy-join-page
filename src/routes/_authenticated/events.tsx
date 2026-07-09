@@ -301,7 +301,10 @@ function EventCard({
             {event.title}
           </h4>
         </div>
-        <ExternalLink className="h-4 w-4 shrink-0 text-slate-400 transition group-hover:text-[#0b1220]" />
+        <div className="flex shrink-0 items-center gap-2">
+          <FavoriteToggleButton eventId={event.id} />
+          <ExternalLink className="h-4 w-4 text-slate-400 transition group-hover:text-[#0b1220]" />
+        </div>
       </div>
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-slate-600">
