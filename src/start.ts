@@ -1,3 +1,13 @@
+function getSafeRedirectUrl(path: string) {
+  if (typeof window !== "undefined") {
+    const origin = window.location.origin;
+    if (origin.startsWith("http://") || origin.startsWith("https://")) {
+      return origin + path;
+    }
+  }
+  return "http://localhost" + path;
+}
+
 if (typeof window !== "undefined") {
   // Listen to deep links inside Capacitor
   if ((window as any).Capacitor) {
@@ -18,7 +28,7 @@ if (typeof window !== "undefined") {
               try {
                 const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
                 if (!exchangeError) {
-                  window.location.href = "/dashboard";
+                  window.location.replace(getSafeRedirectUrl("/dashboard"));
                 }
               } catch (err) {
                 console.error("Error exchanging deep-link OAuth code:", err);
@@ -32,13 +42,13 @@ if (typeof window !== "undefined") {
               import("@/integrations/supabase/client").then(async ({ supabase }) => {
                 const { error } = await supabase.auth.setSession({ access_token, refresh_token });
                 if (!error) {
-                  window.location.href = "/dashboard";
+                  window.location.replace(getSafeRedirectUrl("/dashboard"));
                 }
               });
             }
           }
         } catch (e) {
-          console.error("Error parsing deep link URL:", e);
+          console.error("Error parsed deep link URL:", e);
         }
       });
     });
@@ -67,7 +77,7 @@ if (typeof window !== "undefined") {
       try {
         const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
         if (!exchangeError) {
-          window.location.href = "/dashboard";
+          window.location.replace(getSafeRedirectUrl("/dashboard"));
         }
       } catch (err) {
         console.error("Error exchanging OAuth code:", err);
