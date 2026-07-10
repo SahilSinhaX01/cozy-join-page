@@ -1,4 +1,4 @@
-package app.lovable.gitfit;
+package app.gitfits;
 
 import android.os.Bundle;
 import android.webkit.WebSettings;

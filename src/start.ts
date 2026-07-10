@@ -6,8 +6,8 @@ if (typeof window !== "undefined") {
         console.log("App opened with URL:", data.url);
         try {
           let urlStr = data.url;
-          if (urlStr.startsWith("app.lovable.gitfit://")) {
-            urlStr = urlStr.replace("app.lovable.gitfit://", "http://localhost/");
+          if (urlStr.startsWith("gitfits://")) {
+            urlStr = urlStr.replace("gitfits://", "http://localhost/");
           }
           const parsedUrl = new URL(urlStr);
           const code = parsedUrl.searchParams.get("code");

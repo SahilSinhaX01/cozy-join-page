@@ -1,13 +1,12 @@
 import type { CapacitorConfig } from "@capacitor/cli";
 
 const config: CapacitorConfig = {
-  appId: "app.lovable.gitfit",
+  appId: "app.gitfits",
   appName: "GitFit",
   webDir: ".output/public",
   server: {
     // TanStack Start is SSR - must load from a hosted server.
-    // All auth now goes through Supabase directly (no Lovable auth SDK).
-    url: "https://cozy-join-page.lovable.app",
+    url: "https://gitfits.app",
     cleartext: false,
   },
   android: {

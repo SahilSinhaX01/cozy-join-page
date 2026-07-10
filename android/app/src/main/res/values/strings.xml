@@ -2,6 +2,6 @@
 <resources>
     <string name="app_name">GitFit</string>
     <string name="title_activity_main">GitFit</string>
-    <string name="package_name">app.lovable.gitfit</string>
-    <string name="custom_url_scheme">app.lovable.gitfit</string>
+    <string name="package_name">app.gitfits</string>
+    <string name="custom_url_scheme">gitfits</string>
 </resources>
