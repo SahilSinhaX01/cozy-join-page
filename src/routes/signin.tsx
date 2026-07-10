@@ -125,10 +125,12 @@ function SignInPage() {
   async function handleGoogle() {
     setFormError(null);
     setGoogleLoading(true);
+    const isCapacitor = typeof window !== "undefined" && (window as any).Capacitor;
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
         redirectTo: getAuthRedirectUrl(),
+        flowType: isCapacitor ? "implicit" : "pkce",
       },
     });
     if (error) {
@@ -146,10 +148,12 @@ function SignInPage() {
   async function handleGithub() {
     setFormError(null);
     setGithubLoading(true);
+    const isCapacitor = typeof window !== "undefined" && (window as any).Capacitor;
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "github",
       options: {
         redirectTo: getAuthRedirectUrl(),
+        flowType: isCapacitor ? "implicit" : "pkce",
       },
     });
     if (error) {
