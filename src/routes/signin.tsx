@@ -95,15 +95,20 @@ function SignInPage() {
     });
 
     const code = search.code;
-    const errorParam = search.error || search.error_description;
+    const errorParam = search.error;
+    const errorDescParam = search.error_description;
     const hash = typeof window !== "undefined" ? window.location.hash : "";
 
-    if (errorParam) {
+    if (errorParam || errorDescParam) {
+      const displayMessage = errorDescParam || errorParam || "Server error";
+      console.error("Supabase OAuth callback returned error:", {
+        error: errorParam,
+        error_description: errorDescParam,
+      });
       navigate({ search: {}, replace: true });
-      const info = authErrorInfo(errorParam);
-      setFormError(info.description);
+      setFormError(displayMessage);
       toast.error("Authentication failed", {
-        description: info.description,
+        description: displayMessage,
       });
     } else if (code) {
       setIsProcessingOAuth(true);
@@ -112,12 +117,16 @@ function SignInPage() {
       supabase.auth.exchangeCodeForSession(code).then(({ data, error }) => {
         if (!active) return;
         if (error) {
-          console.error("OAuth code exchange error:", error);
+          console.error("OAuth code exchange API error:", {
+            message: error.message,
+            status: error.status,
+            name: error.name,
+            error: error,
+          });
           setIsProcessingOAuth(false);
-          const info = authErrorInfo(error.message);
-          setFormError(info.description);
+          setFormError(error.message);
           toast.error("Authentication failed", {
-            description: info.description,
+            description: error.message,
           });
         } else if (data.session) {
           toast.success("Signed in successfully!");
@@ -130,14 +139,19 @@ function SignInPage() {
       const params = new URLSearchParams(hash.substring(1));
       const access_token = params.get("access_token");
       const refresh_token = params.get("refresh_token");
-      const hashError = params.get("error") || params.get("error_description");
+      const hashError = params.get("error");
+      const hashErrorDesc = params.get("error_description");
 
-      if (hashError) {
+      if (hashError || hashErrorDesc) {
         window.history.replaceState(null, "", window.location.pathname);
-        const info = authErrorInfo(hashError);
-        setFormError(info.description);
+        const displayMessage = hashErrorDesc || hashError || "Server error";
+        console.error("Supabase OAuth hash callback returned error:", {
+          error: hashError,
+          error_description: hashErrorDesc,
+        });
+        setFormError(displayMessage);
         toast.error("Authentication failed", {
-          description: info.description,
+          description: displayMessage,
         });
       } else if (access_token && refresh_token) {
         setIsProcessingOAuth(true);
@@ -146,12 +160,16 @@ function SignInPage() {
         supabase.auth.setSession({ access_token, refresh_token }).then(({ data, error }) => {
           if (!active) return;
           if (error) {
-            console.error("OAuth hash session error:", error);
+            console.error("OAuth hash session API error:", {
+              message: error.message,
+              status: error.status,
+              name: error.name,
+              error: error,
+            });
             setIsProcessingOAuth(false);
-            const info = authErrorInfo(error.message);
-            setFormError(info.description);
+            setFormError(error.message);
             toast.error("Authentication failed", {
-              description: info.description,
+              description: error.message,
             });
           } else if (data.session) {
             toast.success("Signed in successfully!");
