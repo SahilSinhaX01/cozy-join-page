@@ -1,4 +1,4 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate, redirect } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import {
   AlertCircle,
@@ -21,8 +21,24 @@ import {
   validatePassword,
 } from "@/lib/auth-errors";
 import { getAuthRedirectUrl } from "@/lib/auth-redirect";
+import { zodValidator } from "@tanstack/zod-adapter";
+import { z } from "zod";
+
+const signupSearchSchema = z.object({
+  code: z.string().optional(),
+  state: z.string().optional(),
+  error: z.string().optional(),
+  error_description: z.string().optional(),
+});
 
 export const Route = createFileRoute("/")({
+  validateSearch: zodValidator(signupSearchSchema),
+  beforeLoad: async () => {
+    const { data } = await supabase.auth.getSession();
+    if (data.session) {
+      throw redirect({ to: "/dashboard" });
+    }
+  },
   component: SignUpPage,
 });
 

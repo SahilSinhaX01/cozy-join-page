@@ -16,8 +16,14 @@ export const Route = createFileRoute("/_authenticated")({
     middlewares: [retainSearchParams(["range", "focus"])],
   },
   beforeLoad: async () => {
+    const { data: sessionData } = await supabase.auth.getSession();
+    if (!sessionData.session) {
+      throw redirect({ to: "/signin" });
+    }
     const { data, error } = await supabase.auth.getUser();
-    if (error || !data.user) throw redirect({ to: "/signin" });
+    if (error || !data.user) {
+      throw redirect({ to: "/signin" });
+    }
     return { user: data.user };
   },
   component: AuthenticatedLayout,

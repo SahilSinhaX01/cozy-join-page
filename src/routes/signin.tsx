@@ -1,4 +1,4 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate, redirect } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import {
   AlertCircle,
@@ -15,8 +15,10 @@ import {
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { authErrorInfo, validateEmail, type AuthErrorInfo } from "@/lib/auth-errors";
+import { authErrorInfo, validateEmail, friendlyAuthError, type AuthErrorInfo } from "@/lib/auth-errors";
 import { getAuthRedirectUrl } from "@/lib/auth-redirect";
+import { zodValidator } from "@tanstack/zod-adapter";
+import { z } from "zod";
 
 const SIGNIN_TOAST_ID = "signin-error";
 
@@ -41,7 +43,21 @@ function showAuthErrorToast(
   });
 }
 
+const signinSearchSchema = z.object({
+  code: z.string().optional(),
+  state: z.string().optional(),
+  error: z.string().optional(),
+  error_description: z.string().optional(),
+});
+
 export const Route = createFileRoute("/signin")({
+  validateSearch: zodValidator(signinSearchSchema),
+  beforeLoad: async () => {
+    const { data } = await supabase.auth.getSession();
+    if (data.session) {
+      throw redirect({ to: "/dashboard" });
+    }
+  },
   head: () => ({
     meta: [
       { title: "GitFit — Sign In" },
@@ -54,6 +70,7 @@ export const Route = createFileRoute("/signin")({
 });
 
 function SignInPage() {
+  const search = Route.useSearch();
   const [showPassword, setShowPassword] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -64,15 +81,87 @@ function SignInPage() {
   const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
   const [touched, setTouched] = useState<{ email?: boolean; password?: boolean }>({});
   const [formError, setFormError] = useState<string | null>(null);
+  const [isProcessingOAuth, setIsProcessingOAuth] = useState(false);
   const navigate = useNavigate();
 
   useEffect(() => {
     let active = true;
+
+    // Fast session recovery on mount
     supabase.auth.getSession().then(({ data }) => {
       if (active && data.session) {
         navigate({ to: "/dashboard", replace: true });
       }
     });
+
+    const code = search.code;
+    const errorParam = search.error || search.error_description;
+    const hash = typeof window !== "undefined" ? window.location.hash : "";
+
+    if (errorParam) {
+      navigate({ search: {}, replace: true });
+      const info = authErrorInfo(errorParam);
+      setFormError(info.description);
+      toast.error("Authentication failed", {
+        description: info.description,
+      });
+    } else if (code) {
+      setIsProcessingOAuth(true);
+      navigate({ search: {}, replace: true });
+
+      supabase.auth.exchangeCodeForSession(code).then(({ data, error }) => {
+        if (!active) return;
+        if (error) {
+          console.error("OAuth code exchange error:", error);
+          setIsProcessingOAuth(false);
+          const info = authErrorInfo(error.message);
+          setFormError(info.description);
+          toast.error("Authentication failed", {
+            description: info.description,
+          });
+        } else if (data.session) {
+          toast.success("Signed in successfully!");
+          navigate({ to: "/dashboard", replace: true });
+        } else {
+          setIsProcessingOAuth(false);
+        }
+      });
+    } else if (hash) {
+      const params = new URLSearchParams(hash.substring(1));
+      const access_token = params.get("access_token");
+      const refresh_token = params.get("refresh_token");
+      const hashError = params.get("error") || params.get("error_description");
+
+      if (hashError) {
+        window.history.replaceState(null, "", window.location.pathname);
+        const info = authErrorInfo(hashError);
+        setFormError(info.description);
+        toast.error("Authentication failed", {
+          description: info.description,
+        });
+      } else if (access_token && refresh_token) {
+        setIsProcessingOAuth(true);
+        window.history.replaceState(null, "", window.location.pathname);
+
+        supabase.auth.setSession({ access_token, refresh_token }).then(({ data, error }) => {
+          if (!active) return;
+          if (error) {
+            console.error("OAuth hash session error:", error);
+            setIsProcessingOAuth(false);
+            const info = authErrorInfo(error.message);
+            setFormError(info.description);
+            toast.error("Authentication failed", {
+              description: info.description,
+            });
+          } else if (data.session) {
+            toast.success("Signed in successfully!");
+            navigate({ to: "/dashboard", replace: true });
+          } else {
+            setIsProcessingOAuth(false);
+          }
+        });
+      }
+    }
 
     const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
       if (active && (event === "SIGNED_IN" || session)) {
@@ -84,7 +173,7 @@ function SignInPage() {
       active = false;
       sub.subscription.unsubscribe();
     };
-  }, [navigate]);
+  }, [search.code, search.error, search.error_description, navigate]);
 
   function validate() {
     const next = {
@@ -195,10 +284,37 @@ function SignInPage() {
       description: `We sent a password reset link to ${email.trim()}.`,
       duration: 6000,
     });
+  }  if (isProcessingOAuth) {
+    return (
+      <main className="relative min-h-dvh w-full overflow-hidden bg-background font-body text-on-surface flex items-center justify-center p-4">
+        {/* Floating ambient background */}
+        <div className="pointer-events-none absolute inset-0 -z-0 overflow-hidden">
+          <div className="animate-float absolute -top-[10%] -left-[5%] h-[45%] w-[45%] rounded-full bg-primary-container/15 blur-[110px]" />
+          <div
+            className="animate-float absolute -bottom-[10%] -right-[5%] h-[40%] w-[40%] rounded-full bg-tertiary-fixed/25 blur-[90px]"
+            style={{ animationDelay: "-2s" }}
+          />
+        </div>
+
+        <div className="relative z-10 text-center space-y-4">
+          <div className="flex justify-center">
+            <div className="flex h-16 w-16 animate-pulse items-center justify-center rounded-2xl bg-primary shadow-lg">
+              <Zap className="h-8 w-8 text-on-primary animate-spin" style={{ animationDuration: "3s" }} />
+            </div>
+          </div>
+          <h2 className="font-display text-2xl font-extrabold text-on-background">
+            Completing sign in...
+          </h2>
+          <p className="font-body text-sm font-semibold text-primary max-w-xs mx-auto animate-pulse">
+            Establishing secure connection to GitFit. Please wait.
+          </p>
+          <div className="flex justify-center pt-2">
+            <Loader2 className="h-6 w-6 animate-spin text-outline" />
+          </div>
+        </div>
+      </main>
+    );
   }
-
-
-
 
   return (
     <main className="relative min-h-dvh w-full overflow-y-auto bg-background font-body text-on-surface">
