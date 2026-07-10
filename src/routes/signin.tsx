@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   AlertCircle,
   ArrowRight,
@@ -14,9 +14,9 @@ import {
   Zap,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { lovable } from "@/integrations/lovable";
 import { toast } from "sonner";
 import { authErrorInfo, validateEmail, type AuthErrorInfo } from "@/lib/auth-errors";
+import { getAuthRedirectUrl } from "@/lib/auth-redirect";
 
 const SIGNIN_TOAST_ID = "signin-error";
 
@@ -59,11 +59,32 @@ function SignInPage() {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
+  const [githubLoading, setGithubLoading] = useState(false);
   const [forgotLoading, setForgotLoading] = useState(false);
   const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
   const [touched, setTouched] = useState<{ email?: boolean; password?: boolean }>({});
   const [formError, setFormError] = useState<string | null>(null);
   const navigate = useNavigate();
+
+  useEffect(() => {
+    let active = true;
+    supabase.auth.getSession().then(({ data }) => {
+      if (active && data.session) {
+        navigate({ to: "/dashboard", replace: true });
+      }
+    });
+
+    const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
+      if (active && (event === "SIGNED_IN" || session)) {
+        navigate({ to: "/dashboard", replace: true });
+      }
+    });
+
+    return () => {
+      active = false;
+      sub.subscription.unsubscribe();
+    };
+  }, [navigate]);
 
   function validate() {
     const next = {
@@ -104,12 +125,15 @@ function SignInPage() {
   async function handleGoogle() {
     setFormError(null);
     setGoogleLoading(true);
-    const result = await lovable.auth.signInWithOAuth("google", {
-      redirect_uri: window.location.origin,
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: {
+        redirectTo: getAuthRedirectUrl(),
+      },
     });
-    if (result.error) {
+    if (error) {
       setGoogleLoading(false);
-      const info = authErrorInfo(result.error.message ?? "Google sign-in failed.");
+      const info = authErrorInfo(error.message);
       setFormError(info.description);
       showAuthErrorToast(info, {
         onReset: handleForgot,
@@ -117,9 +141,27 @@ function SignInPage() {
       });
       return;
     }
-    if (result.redirected) return;
-    setGoogleLoading(false);
-    navigate({ to: "/dashboard" });
+  }
+
+  async function handleGithub() {
+    setFormError(null);
+    setGithubLoading(true);
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: "github",
+      options: {
+        redirectTo: getAuthRedirectUrl(),
+      },
+    });
+    if (error) {
+      setGithubLoading(false);
+      const info = authErrorInfo(error.message);
+      setFormError(info.description);
+      showAuthErrorToast(info, {
+        onReset: handleForgot,
+        navigate: (to) => navigate({ to }),
+      });
+      return;
+    }
   }
 
   async function handleForgot() {
@@ -155,7 +197,7 @@ function SignInPage() {
 
 
   return (
-    <main className="relative h-dvh w-full overflow-hidden bg-background font-body text-on-surface">
+    <main className="relative min-h-dvh w-full overflow-y-auto bg-background font-body text-on-surface">
       {/* Floating ambient background */}
       <div className="pointer-events-none absolute inset-0 -z-0 overflow-hidden">
         <div className="animate-float absolute -top-[10%] -left-[5%] h-[45%] w-[45%] rounded-full bg-primary-container/15 blur-[110px]" />
@@ -165,7 +207,7 @@ function SignInPage() {
         />
       </div>
 
-      <div className="relative z-10 flex h-full w-full items-center justify-center overflow-hidden p-4">
+      <div className="relative z-10 flex min-h-dvh w-full items-center justify-center p-4 py-8">
         <div className="w-full max-w-md">
           {/* Header */}
           <div className="mb-6 text-center">
@@ -331,7 +373,7 @@ function SignInPage() {
               <div className="pt-1">
                 <button
                   type="submit"
-                  disabled={loading || googleLoading}
+                  disabled={loading || googleLoading || githubLoading}
                   className="btn-3d flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-4 font-display text-lg font-bold text-on-primary transition-transform hover:bg-primary-container active:btn-3d-active disabled:cursor-not-allowed disabled:opacity-70"
                 >
                   {loading ? (
@@ -362,20 +404,29 @@ function SignInPage() {
             </div>
 
             {/* Socials */}
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <button
                 type="button"
-                onClick={() => toast.info("GitHub sign-in is coming soon.")}
-                disabled={loading || googleLoading}
+                onClick={handleGithub}
+                disabled={loading || googleLoading || githubLoading}
                 className="flex items-center justify-center gap-2 rounded-xl border-2 border-surface-container bg-surface py-3 font-body text-sm font-semibold text-on-surface transition-all hover:border-outline-variant hover:bg-surface-container disabled:cursor-not-allowed disabled:opacity-60"
               >
-                <Github className="h-5 w-5" />
-                GitHub
+                {githubLoading ? (
+                  <>
+                    <Loader2 className="h-5 w-5 animate-spin" />
+                    Connecting…
+                  </>
+                ) : (
+                  <>
+                    <Github className="h-5 w-5" />
+                    GitHub
+                  </>
+                )}
               </button>
               <button
                 type="button"
                 onClick={handleGoogle}
-                disabled={loading || googleLoading}
+                disabled={loading || googleLoading || githubLoading}
                 className="flex items-center justify-center gap-2 rounded-xl border border-surface-dim bg-surface-container-lowest py-3 font-body text-sm font-semibold text-on-surface shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0"
               >
                 {googleLoading ? (

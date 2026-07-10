@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   AlertCircle,
   ArrowRight,
@@ -13,7 +13,6 @@ import {
   Zap,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { lovable } from "@/integrations/lovable";
 import { toast } from "sonner";
 import {
   friendlyAuthError,
@@ -21,6 +20,7 @@ import {
   validateFullName,
   validatePassword,
 } from "@/lib/auth-errors";
+import { getAuthRedirectUrl } from "@/lib/auth-redirect";
 
 export const Route = createFileRoute("/")({
   component: SignUpPage,
@@ -33,6 +33,7 @@ function SignUpPage() {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
+  const [githubLoading, setGithubLoading] = useState(false);
   const [errors, setErrors] = useState<{
     fullName?: string;
     email?: string;
@@ -45,6 +46,26 @@ function SignUpPage() {
   }>({});
   const [formError, setFormError] = useState<string | null>(null);
   const navigate = useNavigate();
+
+  useEffect(() => {
+    let active = true;
+    supabase.auth.getSession().then(({ data }) => {
+      if (active && data.session) {
+        navigate({ to: "/dashboard", replace: true });
+      }
+    });
+
+    const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
+      if (active && (event === "SIGNED_IN" || session)) {
+        navigate({ to: "/dashboard", replace: true });
+      }
+    });
+
+    return () => {
+      active = false;
+      sub.subscription.unsubscribe();
+    };
+  }, [navigate]);
 
   function runValidation() {
     const next = {
@@ -67,7 +88,7 @@ function SignUpPage() {
       email: email.trim(),
       password,
       options: {
-        emailRedirectTo: `${window.location.origin}/verify-email`,
+        emailRedirectTo: getAuthRedirectUrl().replace("/signin", "/verify-email"),
         data: { full_name: fullName.trim() },
       },
     });
@@ -92,33 +113,51 @@ function SignUpPage() {
   async function handleGoogle() {
     setFormError(null);
     setGoogleLoading(true);
-    const result = await lovable.auth.signInWithOAuth("google", {
-      redirect_uri: window.location.origin,
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: {
+        redirectTo: getAuthRedirectUrl(),
+      },
     });
-    if (result.error) {
+    if (error) {
       setGoogleLoading(false);
-      const msg = friendlyAuthError(result.error.message ?? "Google sign-in failed.");
+      const msg = friendlyAuthError(error.message);
       setFormError(msg);
       toast.error(msg);
       return;
     }
-    if (result.redirected) return;
-    setGoogleLoading(false);
-    navigate({ to: "/dashboard" });
+  }
+
+  async function handleGithub() {
+    setFormError(null);
+    setGithubLoading(true);
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: "github",
+      options: {
+        redirectTo: getAuthRedirectUrl(),
+      },
+    });
+    if (error) {
+      setGithubLoading(false);
+      const msg = friendlyAuthError(error.message);
+      setFormError(msg);
+      toast.error(msg);
+      return;
+    }
   }
 
 
 
   return (
-    <main className="relative h-dvh w-full overflow-hidden bg-surface font-body text-on-surface">
+    <main className="relative min-h-dvh w-full overflow-y-auto bg-surface font-body text-on-surface py-4 sm:py-0">
       {/* Ambient background */}
       <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
         <div className="absolute -top-[20%] -left-[10%] h-[55%] w-[55%] rounded-full bg-primary/10 blur-[120px]" />
         <div className="absolute -bottom-[15%] -right-[10%] h-[45%] w-[45%] rounded-full bg-secondary-container/15 blur-[110px]" />
       </div>
 
-      <div className="relative z-10 flex h-full w-full items-center justify-center p-4 lg:p-8">
-        <div className="grid h-full max-h-[860px] w-full max-w-[1100px] grid-cols-1 overflow-hidden rounded-xl border border-outline-variant/40 bg-surface-container-lowest shadow-tonal lg:h-auto lg:grid-cols-2">
+      <div className="relative z-10 flex min-h-dvh w-full items-center justify-center p-4 lg:p-8">
+        <div className="grid w-full max-w-[1100px] grid-cols-1 rounded-xl border border-outline-variant/40 bg-surface-container-lowest shadow-tonal lg:h-auto lg:max-h-[860px] lg:grid-cols-2 lg:overflow-hidden">
           {/* Left: brand panel */}
           <aside className="relative hidden overflow-hidden bg-primary-container p-10 lg:flex lg:flex-col lg:justify-between">
             <div className="pointer-events-none absolute inset-0 opacity-20">
@@ -176,18 +215,18 @@ function SignUpPage() {
               Join thousands of coders gamifying their daily practice.
             </p>
 
-            <div className="mt-6 grid grid-cols-2 gap-3">
+            <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-3">
               <SocialButton
-                icon={<Github className="h-5 w-5" />}
-                label="GitHub"
-                onClick={() => toast.info("GitHub sign-in is coming soon.")}
-                disabled={loading || googleLoading}
+                icon={githubLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : <Github className="h-5 w-5" />}
+                label={githubLoading ? "Connecting…" : "GitHub"}
+                onClick={handleGithub}
+                disabled={loading || googleLoading || githubLoading}
               />
               <SocialButton
                 icon={googleLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : <GoogleIcon />}
                 label={googleLoading ? "Connecting…" : "Google"}
                 onClick={handleGoogle}
-                disabled={loading || googleLoading}
+                disabled={loading || googleLoading || githubLoading}
               />
             </div>
 
@@ -286,7 +325,7 @@ function SignUpPage() {
               <div className="pt-2">
                 <button
                   type="submit"
-                  disabled={loading || googleLoading}
+                  disabled={loading || googleLoading || githubLoading}
                   className="btn-3d flex w-full items-center justify-center gap-2 rounded-lg bg-primary py-4 font-display text-lg font-bold text-on-primary hover:bg-primary-container active:btn-3d-active disabled:cursor-not-allowed disabled:opacity-70"
                 >
                   {loading ? (

@@ -5,6 +5,7 @@ import { fallback, zodValidator } from "@tanstack/zod-adapter";
 import {
   ArrowLeft,
   ArrowUpDown,
+  Bell,
   Bolt,
   Calendar,
   ChevronDown,
@@ -26,7 +27,9 @@ import {
 import { BottomNav } from "@/components/BottomNav";
 import { DevpostHackathons } from "@/components/DevpostHackathons";
 import { UnstopOpportunities } from "@/components/UnstopOpportunities";
+import { InsideKampusCompetitions } from "@/components/InsideKampusCompetitions";
 import { PlatformsGrid } from "@/components/PlatformsGrid";
+import { PreferencesModal } from "@/components/PreferencesModal";
 import { EVENTS, type CodingEvent, type EventCategory } from "@/lib/events-data";
 import { listFavorites, subscribeFavorites } from "@/lib/event-favorites";
 import { FavoriteToggleButton } from "@/components/EventFavoriteControls";
@@ -178,8 +181,12 @@ function EventsPage() {
   const navigate = Route.useNavigate();
   type SearchState = z.infer<typeof searchSchema>;
   const setSearch = (patch: Partial<SearchState>) =>
-    navigate({ search: (prev: SearchState) => ({ ...prev, ...patch }) });
+    navigate({
+      to: ".",
+      search: (prev: SearchState) => ({ ...prev, ...patch }),
+    });
   const [advancedOpen, setAdvancedOpen] = useState(false);
+  const [prefsOpen, setPrefsOpen] = useState(false);
 
   const favorites = useSyncExternalStore(
     subscribeFavorites,
@@ -247,8 +254,15 @@ function EventsPage() {
     (to ? 1 : 0);
 
   return (
-    <div className="min-h-dvh bg-slate-50 pb-28 font-body text-[#0b1220]">
-      <nav className="sticky top-0 z-20 border-b border-slate-200/70 bg-white/90 backdrop-blur-xl">
+    <div className="relative min-h-dvh overflow-hidden bg-slate-50/50 pb-28 font-body text-[#0b1220]">
+      {/* Ambient background glow */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-full min-h-screen overflow-hidden">
+        <div className="absolute -left-[25%] -top-[10%] h-[600px] w-[600px] rounded-full bg-[#BCBBD8]/35 blur-[120px]" />
+        <div className="absolute -right-[25%] top-[15%] h-[600px] w-[600px] rounded-full bg-[#BCBBD8]/25 blur-[120px]" />
+        <div className="absolute -left-[10%] top-[50%] h-[700px] w-[700px] rounded-full bg-[#BCBBD8]/30 blur-[130px]" />
+      </div>
+
+      <nav className="sticky top-0 z-20 border-b border-slate-200/70 bg-white/70 backdrop-blur-xl">
         <div className="mx-auto flex w-full max-w-[1200px] items-center justify-between px-5 py-3">
           <div className="flex items-center gap-3">
             <Link
@@ -273,7 +287,7 @@ function EventsPage() {
         </div>
       </nav>
 
-      <main className="mx-auto w-full max-w-[1200px] space-y-5 px-5 pt-5">
+      <main className="mx-auto w-full max-w-[1200px] space-y-6 px-5 pt-5">
         {/* Hero */}
         <section className="relative overflow-hidden rounded-3xl border border-slate-800/60 bg-gradient-to-br from-slate-900 via-slate-900 to-[#0b1220] p-6 text-white shadow-xl shadow-slate-900/20">
           <div className="pointer-events-none absolute inset-0 opacity-[0.05] [background-image:radial-gradient(rgba(255,255,255,0.9)_1px,transparent_1px)] [background-size:14px_14px]" />
@@ -302,6 +316,15 @@ function EventsPage() {
                   filtered.filter((e) => e.category === "Contest").length,
                 )}
               />
+            </div>
+            <div className="mt-4">
+              <button
+                type="button"
+                onClick={() => setPrefsOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-white/10 px-3 py-2 text-[11px] font-bold uppercase tracking-wider text-white ring-1 ring-white/15 backdrop-blur transition hover:bg-white/20 active:scale-[0.98]"
+              >
+                <Bell className="h-3.5 w-3.5" /> Configure Mobile Alerts
+              </button>
             </div>
           </div>
         </section>
@@ -485,14 +508,16 @@ function EventsPage() {
           </div>
         </section>
 
-        <DevpostHackathons search={q} />
+        <DevpostHackathons search={q} category={cat} mode={mode} />
 
-        <UnstopOpportunities search={q} />
+        <UnstopOpportunities search={q} category={cat} mode={mode} />
+
+        <InsideKampusCompetitions search={q} category={cat} mode={mode} />
 
         <PlatformsGrid />
 
         {savedEvents.length > 0 && (
-          <section className="space-y-3">
+          <section className="space-y-4 rounded-3xl border border-slate-200/60 bg-slate-100/80 p-6 shadow-xs transition-all duration-300 hover:shadow-sm">
             <SectionHeader
               icon={<Heart className="h-4 w-4" />}
               title="Saved"
@@ -507,7 +532,7 @@ function EventsPage() {
         )}
 
         {featured.length > 0 && (
-          <section className="space-y-3">
+          <section className="space-y-4 rounded-3xl border border-slate-200/60 bg-slate-100/80 p-6 shadow-xs transition-all duration-300 hover:shadow-sm">
             <SectionHeader
               icon={<Trophy className="h-4 w-4" />}
               title="Featured"
@@ -521,7 +546,7 @@ function EventsPage() {
           </section>
         )}
 
-        <section className="space-y-3">
+        <section className="space-y-4 rounded-3xl border border-slate-200/60 bg-slate-100/80 p-6 shadow-xs transition-all duration-300 hover:shadow-sm">
           <SectionHeader
             icon={<Calendar className="h-4 w-4" />}
             title={cat === "All" ? "All events" : `${cat}s`}
@@ -547,6 +572,7 @@ function EventsPage() {
       </main>
 
       <BottomNav active="home" />
+      <PreferencesModal open={prefsOpen} onClose={() => setPrefsOpen(false)} />
     </div>
   );
 }
@@ -598,8 +624,8 @@ function FilterRow({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 py-2 first:border-t-0">
-      <div className="flex w-24 shrink-0 items-center gap-1 text-[10px] font-semibold uppercase tracking-widest text-slate-500">
+    <div className="flex flex-col sm:flex-row sm:items-center gap-2 border-t border-slate-100 py-2 first:border-t-0">
+      <div className="flex sm:w-24 shrink-0 items-center gap-1 text-[10px] font-semibold uppercase tracking-widest text-slate-500">
         {label}
       </div>
       <div className="flex flex-wrap items-center gap-1.5">{children}</div>
@@ -646,7 +672,7 @@ function EventCard({
         "group relative flex flex-col gap-3 rounded-3xl border p-5 shadow-xs transition hover:-translate-y-0.5 hover:shadow-md " +
         (featured
           ? "border-indigo-200 bg-gradient-to-br from-white to-indigo-50/40"
-          : "border-slate-200/70 bg-white")
+          : "border-slate-200/50 bg-white shadow-sm")
       }
     >
       <div className="flex items-start justify-between gap-3">

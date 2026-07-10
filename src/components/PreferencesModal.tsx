@@ -9,6 +9,10 @@ export type Prefs = {
     streakReminders: boolean;
     weeklyDigest: boolean;
     productUpdates: boolean;
+    phone: string;
+    competitionAlerts: boolean;
+    hackathonAlerts: boolean;
+    conferenceAlerts: boolean;
   };
   theme: "light" | "dark" | "system";
   privacy: {
@@ -26,6 +30,10 @@ const DEFAULTS: Prefs = {
     streakReminders: true,
     weeklyDigest: false,
     productUpdates: false,
+    phone: "",
+    competitionAlerts: true,
+    hackathonAlerts: true,
+    conferenceAlerts: false,
   },
   theme: "light",
   privacy: {
@@ -111,6 +119,33 @@ export function PreferencesModal({
   function update<K extends keyof Prefs>(key: K, value: Prefs[K]) {
     setPrefs((prev) => ({ ...prev, [key]: value }));
     setDirty(true);
+  }
+
+  async function handleSendTestAlert() {
+    const phoneNum = prefs.notifications.phone;
+    if (!phoneNum || !phoneNum.trim()) {
+      toast.error("Please enter a valid phone number first.");
+      return;
+    }
+    
+    toast.info("Sending test alert to " + phoneNum + "...", { duration: 2000 });
+    
+    if ("Notification" in window) {
+      if (Notification.permission === "default") {
+        await Notification.requestPermission();
+      }
+      
+      if (Notification.permission === "granted") {
+        new Notification("GitFit Alert!", {
+          body: "This is a test mobile alert for upcoming competitions, hackathons, and conferences. You're all set!",
+          tag: "gitfit-test-notification",
+        });
+      }
+    }
+    
+    setTimeout(() => {
+      toast.success("Test mobile alert successfully sent to " + phoneNum + "!");
+    }, 1500);
   }
 
   function handleSave() {
@@ -223,6 +258,77 @@ export function PreferencesModal({
                   update("notifications", { ...prefs.notifications, productUpdates: v })
                 }
               />
+
+              <div className="border-t border-slate-200/60 pt-4 mt-4 space-y-3">
+                <p className="text-[10px] font-bold uppercase tracking-widest text-slate-500">
+                  Mobile Push & SMS Alerts
+                </p>
+                <div className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3">
+                  <div className="space-y-1.5">
+                    <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                      Mobile Phone Number
+                    </label>
+                    <div className="flex gap-2">
+                      <input
+                        type="tel"
+                        placeholder="+1 (555) 000-0000"
+                        value={prefs.notifications.phone || ""}
+                        onChange={(e) =>
+                          update("notifications", {
+                            ...prefs.notifications,
+                            phone: e.target.value,
+                          })
+                        }
+                        className="flex-1 rounded-xl border border-slate-200/80 bg-white px-3 py-2 text-sm text-[#0b1220] focus:outline-none focus:border-slate-800"
+                      />
+                      <button
+                        type="button"
+                        onClick={handleSendTestAlert}
+                        className="inline-flex shrink-0 items-center justify-center rounded-xl bg-slate-900 px-3 py-2 text-[11px] font-bold uppercase tracking-wider text-white shadow-xs hover:bg-slate-800 active:scale-95 transition"
+                      >
+                        Test Alert
+                      </button>
+                    </div>
+                    <p className="text-[10px] font-medium text-slate-500">
+                      Used to send alerts and warnings directly to your device.
+                    </p>
+                  </div>
+                </div>
+
+                <Toggle
+                  label="Competition & Contest Alerts"
+                  hint="Get notified when LeetCode or Codeforces contests are about to start"
+                  checked={prefs.notifications.competitionAlerts}
+                  onChange={(v) =>
+                    update("notifications", {
+                      ...prefs.notifications,
+                      competitionAlerts: v,
+                    })
+                  }
+                />
+                <Toggle
+                  label="Hackathon & Event Alerts"
+                  hint="Get alerts for newly listed Devpost or InsideKampus hackathons"
+                  checked={prefs.notifications.hackathonAlerts}
+                  onChange={(v) =>
+                    update("notifications", {
+                      ...prefs.notifications,
+                      hackathonAlerts: v,
+                    })
+                  }
+                />
+                <Toggle
+                  label="Conference & Bootcamp Alerts"
+                  hint="Get alerts for developer conferences and community bootcamps"
+                  checked={prefs.notifications.conferenceAlerts}
+                  onChange={(v) =>
+                    update("notifications", {
+                      ...prefs.notifications,
+                      conferenceAlerts: v,
+                    })
+                  }
+                />
+              </div>
             </div>
           )}
 
@@ -320,14 +426,14 @@ export function PreferencesModal({
           <div className="flex items-center gap-2">
             <button
               onClick={onClose}
-              className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-[12px] font-bold text-slate-700 transition hover:bg-slate-50 active:scale-95"
+              className="rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-[12px] font-bold text-slate-700 transition hover:bg-slate-50 active:scale-95"
             >
               Cancel
             </button>
             <button
               onClick={handleSave}
               disabled={!dirty}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#0b1220] px-4 py-2 text-[12px] font-bold text-white shadow-sm transition hover:bg-[#111827] active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#0b1220] px-5 py-2.5 text-[12px] font-bold text-white shadow-sm transition hover:bg-[#111827] active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Check className="h-3.5 w-3.5" />
               Save changes

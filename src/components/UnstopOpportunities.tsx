@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { ExternalLink, Flame, Globe, MapPin, Trophy, Users } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { fetchUnstopOpportunities, type UnstopOpportunity } from "@/lib/unstop.functions";
 
 const TABS: { key: "hackathons" | "competitions"; label: string }[] = [
@@ -9,9 +9,25 @@ const TABS: { key: "hackathons" | "competitions"; label: string }[] = [
   { key: "competitions", label: "Competitions" },
 ];
 
-export function UnstopOpportunities({ search }: { search: string }) {
+export function UnstopOpportunities({
+  search,
+  category,
+  mode,
+}: {
+  search: string;
+  category: string;
+  mode: string;
+}) {
   const fn = useServerFn(fetchUnstopOpportunities);
   const [type, setType] = useState<"hackathons" | "competitions">("hackathons");
+
+  useEffect(() => {
+    if (category === "Hackathon") {
+      setType("hackathons");
+    } else if (category === "Contest") {
+      setType("competitions");
+    }
+  }, [category]);
   const query = useQuery({
     queryKey: ["unstop", type],
     queryFn: () => fn({ data: { type, perPage: 20 } }) as Promise<UnstopOpportunity[]>,
@@ -21,17 +37,30 @@ export function UnstopOpportunities({ search }: { search: string }) {
 
   const items = query.data ?? [];
   const filtered = useMemo(() => {
+    let list = items;
     const term = search.trim().toLowerCase();
-    if (!term) return items;
-    return items.filter(
-      (o) =>
-        o.title.toLowerCase().includes(term) ||
-        o.organization.toLowerCase().includes(term),
-    );
-  }, [items, search]);
+    if (term) {
+      list = list.filter(
+        (o) =>
+          o.title.toLowerCase().includes(term) ||
+          o.organization.toLowerCase().includes(term),
+      );
+    }
+    if (mode !== "All") {
+      list = list.filter((o) => {
+        const isOnline = o.region.toLowerCase() === "online";
+        return mode === "Online" ? isOnline : !isOnline;
+      });
+    }
+    return list;
+  }, [items, search, mode]);
+
+  if (category !== "All" && category !== "Hackathon" && category !== "Contest") {
+    return null;
+  }
 
   return (
-    <section className="space-y-3">
+    <section className="space-y-4 rounded-3xl border border-slate-200/60 bg-slate-100/80 p-6 shadow-xs transition-all duration-300 hover:shadow-sm">
       <div className="flex items-end justify-between gap-3">
         <div className="flex items-center gap-2">
           <div className="flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200/70 bg-white text-slate-700 shadow-xs">
@@ -50,22 +79,24 @@ export function UnstopOpportunities({ search }: { search: string }) {
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-1 rounded-full border border-slate-200/70 bg-white p-0.5 shadow-xs">
-          {TABS.map((t) => (
-            <button
-              key={t.key}
-              type="button"
-              onClick={() => setType(t.key)}
-              className={
-                type === t.key
-                  ? "rounded-full bg-slate-900 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-white"
-                  : "rounded-full px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-slate-600 hover:text-[#0b1220]"
-              }
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
+        {category === "All" && (
+          <div className="flex items-center gap-1 rounded-full border border-slate-200/70 bg-white p-0.5 shadow-xs">
+            {TABS.map((t) => (
+              <button
+                key={t.key}
+                type="button"
+                onClick={() => setType(t.key)}
+                className={
+                  type === t.key
+                    ? "rounded-full bg-slate-900 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-white"
+                    : "rounded-full px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-slate-600 hover:text-[#0b1220]"
+                }
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       {query.isLoading ? (
@@ -103,7 +134,7 @@ function UnstopCard({ o }: { o: UnstopOpportunity }) {
       href={o.url}
       target="_blank"
       rel="noopener noreferrer"
-      className="group relative flex gap-4 overflow-hidden rounded-3xl border border-slate-200/70 bg-white p-4 shadow-xs transition hover:-translate-y-0.5 hover:shadow-md"
+      className="group relative flex gap-4 overflow-hidden rounded-3xl border border-slate-200/50 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
     >
       {image ? (
         <img

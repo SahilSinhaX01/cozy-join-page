@@ -3,7 +3,7 @@ import type { CapacitorConfig } from "@capacitor/cli";
 const config: CapacitorConfig = {
   appId: "app.lovable.gitfit",
   appName: "GitFit",
-  webDir: "dist",
+  webDir: ".output/public",
   server: {
     // Points the Android shell at your published Lovable web app so you don't
     // have to rebuild the APK for every code change. Remove `url` and ship a

@@ -1,3 +1,81 @@
+if (typeof window !== "undefined") {
+  // Listen to deep links inside Capacitor
+  if ((window as any).Capacitor) {
+    import("@capacitor/app").then(({ App }) => {
+      App.addListener("appUrlOpen", (data) => {
+        console.log("App opened with URL:", data.url);
+        try {
+          let urlStr = data.url;
+          if (urlStr.startsWith("app.lovable.gitfit://")) {
+            urlStr = urlStr.replace("app.lovable.gitfit://", "http://localhost/");
+          }
+          const parsedUrl = new URL(urlStr);
+          const code = parsedUrl.searchParams.get("code");
+          const hash = parsedUrl.hash;
+
+          if (code) {
+            import("@/integrations/supabase/client").then(async ({ supabase }) => {
+              try {
+                const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
+                if (!exchangeError) {
+                  window.location.href = "/dashboard";
+                }
+              } catch (err) {
+                console.error("Error exchanging deep-link OAuth code:", err);
+              }
+            });
+          } else if (hash) {
+            const params = new URLSearchParams(hash.substring(1));
+            const access_token = params.get("access_token");
+            const refresh_token = params.get("refresh_token");
+            if (access_token && refresh_token) {
+              import("@/integrations/supabase/client").then(async ({ supabase }) => {
+                const { error } = await supabase.auth.setSession({ access_token, refresh_token });
+                if (!error) {
+                  window.location.href = "/dashboard";
+                }
+              });
+            }
+          }
+        } catch (e) {
+          console.error("Error parsing deep link URL:", e);
+        }
+      });
+    });
+  }
+
+  const url = new URL(window.location.href);
+  const code = url.searchParams.get("code");
+  const error = url.searchParams.get("error") || url.searchParams.get("error_description");
+
+  if (error) {
+    const cleanUrl = new URL(window.location.href);
+    cleanUrl.searchParams.delete("error");
+    cleanUrl.searchParams.delete("error_description");
+    window.history.replaceState(null, "", cleanUrl.toString());
+  }
+
+  if (code) {
+    // Strip code and state from URL immediately so router doesn't throw search param validation errors
+    const cleanUrl = new URL(window.location.href);
+    cleanUrl.searchParams.delete("code");
+    cleanUrl.searchParams.delete("state");
+    window.history.replaceState(null, "", cleanUrl.toString());
+
+    // Import Supabase client and exchange code for session
+    import("@/integrations/supabase/client").then(async ({ supabase }) => {
+      try {
+        const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
+        if (!exchangeError) {
+          window.location.href = "/dashboard";
+        }
+      } catch (err) {
+        console.error("Error exchanging OAuth code:", err);
+      }
+    });
+  }
+}
+
 import { createStart, createMiddleware } from "@tanstack/react-start";
 
 import { renderErrorPage } from "./lib/error-page";

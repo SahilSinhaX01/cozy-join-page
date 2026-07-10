@@ -9,7 +9,15 @@ const STATUS_TABS: { key: "open" | "upcoming"; label: string }[] = [
   { key: "upcoming", label: "Upcoming" },
 ];
 
-export function DevpostHackathons({ search }: { search: string }) {
+export function DevpostHackathons({
+  search,
+  category,
+  mode,
+}: {
+  search: string;
+  category: string;
+  mode: string;
+}) {
   const fn = useServerFn(fetchDevpostHackathons);
   const [status, setStatus] = useState<"open" | "upcoming">("open");
   const query = useQuery({
@@ -21,18 +29,33 @@ export function DevpostHackathons({ search }: { search: string }) {
 
   const items = query.data ?? [];
   const filtered = useMemo(() => {
+    let list = items;
     const term = search.trim().toLowerCase();
-    if (!term) return items;
-    return items.filter(
-      (h) =>
-        h.title.toLowerCase().includes(term) ||
-        h.organization.toLowerCase().includes(term) ||
-        h.themes.some((t) => t.toLowerCase().includes(term)),
-    );
-  }, [items, search]);
+    if (term) {
+      list = list.filter(
+        (h) =>
+          h.title.toLowerCase().includes(term) ||
+          h.organization.toLowerCase().includes(term) ||
+          h.themes.some((t) => t.toLowerCase().includes(term)),
+      );
+    }
+    if (mode !== "All") {
+      list = list.filter((h) => {
+        const isOnline =
+          h.location.toLowerCase().includes("online") ||
+          h.location.toLowerCase().includes("virtual");
+        return mode === "Online" ? isOnline : !isOnline;
+      });
+    }
+    return list;
+  }, [items, search, mode]);
+
+  if (category !== "All" && category !== "Hackathon") {
+    return null;
+  }
 
   return (
-    <section className="space-y-3">
+    <section className="space-y-4 rounded-3xl border border-slate-200/60 bg-slate-100/80 p-6 shadow-xs transition-all duration-300 hover:shadow-sm">
       <div className="flex items-end justify-between gap-3">
         <div className="flex items-center gap-2">
           <div className="flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200/70 bg-white text-slate-700 shadow-xs">
@@ -103,7 +126,7 @@ function DevpostCard({ h }: { h: DevpostHackathon }) {
       href={h.url}
       target="_blank"
       rel="noopener noreferrer"
-      className="group relative flex gap-4 overflow-hidden rounded-3xl border border-slate-200/70 bg-white p-4 shadow-xs transition hover:-translate-y-0.5 hover:shadow-md"
+      className="group relative flex gap-4 overflow-hidden rounded-3xl border border-slate-200/50 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
     >
       {h.thumbnailUrl ? (
         <img

@@ -143,7 +143,7 @@ export function LinkAccountsModal({ open, onClose, initial }: Props) {
             type="button"
             onClick={() => mutation.mutate({ andSync: false })}
             disabled={mutation.isPending}
-            className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-[12px] font-bold uppercase tracking-wider text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
+            className="rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-[12px] font-bold uppercase tracking-wider text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
           >
             Save
           </button>
@@ -151,7 +151,7 @@ export function LinkAccountsModal({ open, onClose, initial }: Props) {
             type="button"
             onClick={() => mutation.mutate({ andSync: true })}
             disabled={mutation.isPending}
-            className="inline-flex items-center gap-2 rounded-xl bg-[#0b1220] px-4 py-2 text-[12px] font-bold uppercase tracking-wider text-white shadow-[0_10px_24px_-14px_rgba(11,18,32,0.7),inset_0_1px_0_rgba(255,255,255,0.12)] transition hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-60"
+            className="inline-flex items-center gap-2 rounded-xl bg-[#0b1220] px-5 py-2.5 text-[12px] font-bold uppercase tracking-wider text-white shadow-[0_10px_24px_-14px_rgba(11,18,32,0.7),inset_0_1px_0_rgba(255,255,255,0.12)] transition hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-60"
           >
             {mutation.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
             {mutation.isPending ? "Syncing…" : "Save & Sync"}
