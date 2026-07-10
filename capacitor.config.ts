@@ -5,9 +5,8 @@ const config: CapacitorConfig = {
   appName: "GitFit",
   webDir: ".output/public",
   server: {
-    // Points the Android shell at your published Lovable web app so you don't
-    // have to rebuild the APK for every code change. Remove `url` and ship a
-    // static bundle inside `webDir` if you want a fully offline APK later.
+    // TanStack Start is SSR - must load from a hosted server.
+    // All auth now goes through Supabase directly (no Lovable auth SDK).
     url: "https://cozy-join-page.lovable.app",
     cleartext: false,
   },

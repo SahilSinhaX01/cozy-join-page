@@ -200,7 +200,7 @@ function SignUpPage() {
           </aside>
 
           {/* Right: form */}
-          <section className="flex flex-col justify-center overflow-hidden p-6 sm:p-10">
+          <section className="flex flex-col overflow-y-auto p-6 sm:p-10">
             <div className="mb-6 flex items-center gap-2 lg:hidden">
               <Zap className="h-6 w-6 fill-primary text-primary" />
               <span className="font-display text-xl font-black tracking-tight text-primary">
