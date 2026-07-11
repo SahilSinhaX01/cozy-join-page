@@ -18,7 +18,7 @@ export const Route = createFileRoute("/api/public/hooks/daily-sync")({
     handlers: {
       POST: async ({ request }) => {
         const apiKey = request.headers.get("apikey") ?? request.headers.get("x-api-key");
-        const expected = process.env.SUPABASE_PUBLISHABLE_KEY;
+        const expected = process.env.VITE_SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_PUBLISHABLE_KEY;
         if (!expected || apiKey !== expected) {
           return new Response(JSON.stringify({ error: "Unauthorized" }), {
             status: 401,
