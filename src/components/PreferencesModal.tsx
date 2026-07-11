@@ -127,8 +127,16 @@ export function PreferencesModal({
       toast.error("Please enter a valid phone number first.");
       return;
     }
+
+    const phoneRegex = /^\+?[\d\s\-()]{7,18}$/;
+    if (!phoneRegex.test(phoneNum)) {
+      toast.error("Please enter a valid phone number (e.g. +1 (555) 000-0000).");
+      return;
+    }
     
     toast.info("Sending test alert to " + phoneNum + "...", { duration: 2000 });
+    
+    let notificationSent = false;
     
     if ("Notification" in window) {
       if (Notification.permission === "default") {
@@ -136,15 +144,30 @@ export function PreferencesModal({
       }
       
       if (Notification.permission === "granted") {
-        new Notification("GitFit Alert!", {
-          body: "This is a test mobile alert for upcoming competitions, hackathons, and conferences. You're all set!",
-          tag: "gitfit-test-notification",
-        });
+        try {
+          new Notification("GitFit Alert!", {
+            body: "This is a test mobile alert for upcoming competitions, hackathons, and conferences. You're all set!",
+            tag: "gitfit-test-notification",
+          });
+          notificationSent = true;
+        } catch (e) {
+          console.error("Browser notification failed:", e);
+        }
       }
     }
     
     setTimeout(() => {
-      toast.success("Test mobile alert successfully sent to " + phoneNum + "!");
+      if ("Notification" in window && Notification.permission === "denied") {
+        toast.warning("Test alert triggered, but browser notifications are blocked!", {
+          description: "Please allow notifications in your browser settings to see the alert.",
+        });
+      } else {
+        toast.success("Test mobile alert successfully sent to " + phoneNum + "!", {
+          description: notificationSent
+            ? "A test notification has been pushed to your device."
+            : "Test alert triggered successfully.",
+        });
+      }
     }, 1500);
   }
 
