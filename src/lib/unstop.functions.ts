@@ -54,7 +54,12 @@ function formatPrize(prizes: RawItem["prizes"]): string {
   }, 0);
   if (total <= 0) return "";
   const currency = prizes[0]?.currency || "INR";
-  const symbol = currency === "USD" ? "$" : currency === "INR" ? "â‚¹" : currency + " ";
+  const symbol =
+    currency === "USD" || /dollar/i.test(currency)
+      ? "$"
+      : currency === "INR" || /rupee/i.test(currency)
+        ? "₹"
+        : currency + " ";
   if (total >= 100000) return `${symbol}${(total / 100000).toFixed(1)}L`;
   if (total >= 1000) return `${symbol}${(total / 1000).toFixed(0)}k`;
   return `${symbol}${total}`;

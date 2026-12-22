@@ -18,7 +18,11 @@ export type LiveListing = Listing & {
 };
 
 function cleanCurrency(value: string): string {
-  return value.replace(/â‚¹/g, "₹").trim();
+  return value
+    .replace(/â‚¹/g, "₹")
+    .replace(/fa-rupee\s*/gi, "₹")
+    .replace(/fa-dollar\s*/gi, "$")
+    .trim();
 }
 
 function formatDeadline(iso: string | null): string {
