@@ -2233,16 +2233,22 @@ function Session({ end, live }: { end: (message: string) => void; live?: MobileM
     return (
       <div>
         {visibleItems.map((item, i) => (
-          <div className="row" key={`${item.title}-${i}`}>
+          <button
+            className="row w-full text-left"
+            key={`${item.title}-${i}`}
+            onClick={() => showPlatform(item.platform)}
+          >
             <Logo p={item.platform} />
             <div className="grow min-w-0">
               <b className="block truncate">{item.title}</b>
               <p>
                 {platforms[item.platform]} · {item.detail}
+                {item.language ? ` · ${item.language}` : ""}
               </p>
             </div>
             <small>{item.time}</small>
-          </div>
+            <ChevronRight size={15} className="muted shrink-0" />
+          </button>
         ))}
       </div>
     );

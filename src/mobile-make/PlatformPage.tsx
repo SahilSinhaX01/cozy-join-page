@@ -23,7 +23,6 @@ import {
   Plus,
   RefreshCw,
   Search,
-  Sparkles,
   Star,
   Timer,
   Trophy,
@@ -104,6 +103,78 @@ function extractCodeforcesRef(item: Problem): string | null {
   const match = item.url.match(/problem(?:set\/problem)?\/(\d+)\/([A-Z0-9]+)/i);
   if (match) return `${match[1]}${match[2]}`;
   return null;
+}
+
+function formatLanguage(raw: string): string {
+  const key = raw.trim().toLowerCase();
+  const map: Record<string, string> = {
+    python3: "Python 3",
+    python: "Python",
+    cpp: "C++",
+    "c++": "C++",
+    c: "C",
+    java: "Java",
+    javascript: "JavaScript",
+    typescript: "TypeScript",
+    golang: "Go",
+    go: "Go",
+    rust: "Rust",
+    kotlin: "Kotlin",
+    swift: "Swift",
+  };
+  return map[key] ?? raw;
+}
+
+const LANG_COLORS = ["#4f46e5", "#06b6d4", "#f59e0b", "#10b981", "#ec4899"];
+const DIFF_COLORS: Record<"Easy" | "Medium" | "Hard", string> = {
+  Easy: "#10b981",
+  Medium: "#f59e0b",
+  Hard: "#f43f5e",
+};
+
+function DifficultyDonut({
+  rows,
+  total,
+}: {
+  rows: Array<{ level: "Easy" | "Medium" | "Hard"; count: number }>;
+  total: number;
+}) {
+  const r = 42;
+  const circumference = 2 * Math.PI * r;
+  const nonZero = rows.filter((row) => row.count > 0);
+  const gap = nonZero.length > 1 ? 5 : 0;
+  const usable = Math.max(circumference - gap * nonZero.length, 0);
+
+  let offset = 0;
+  return (
+    <div className="pd-donut-wrap">
+      <svg viewBox="0 0 108 108" className="pd-donut" aria-hidden="true">
+        <circle className="pd-donut-track" cx="54" cy="54" r={r} />
+        {nonZero.map((row) => {
+          const slice = (row.count / Math.max(total, 1)) * usable;
+          const dashArray = `${slice} ${circumference - slice}`;
+          const dashOffset = -offset;
+          offset += slice + gap;
+          return (
+            <circle
+              key={row.level}
+              className="pd-donut-arc"
+              cx="54"
+              cy="54"
+              r={r}
+              stroke={DIFF_COLORS[row.level]}
+              strokeDasharray={dashArray}
+              strokeDashoffset={dashOffset}
+            />
+          );
+        })}
+      </svg>
+      <div className="pd-donut-center">
+        <strong>{number(total)}</strong>
+        <small>SOLVED</small>
+      </div>
+    </div>
+  );
 }
 
 function metrics(items: [string | number, string][]) {
@@ -476,18 +547,17 @@ export default function PlatformPage({
         ]
       : [];
   const diffTotal = difficultyRows.reduce((acc, r) => acc + r.count, 0);
-  const maxDifficulty = Math.max(...difficultyRows.map((r) => r.count), 1);
 
   // Real language breakdown from synced submissions
   const langMap = new Map<string, number>();
   for (const item of history) {
     const lang = item.language?.trim();
     if (!lang) continue;
-    langMap.set(lang, (langMap.get(lang) ?? 0) + 1);
+    const pretty = formatLanguage(lang);
+    langMap.set(pretty, (langMap.get(pretty) ?? 0) + 1);
   }
   const languageBreakdown = Array.from(langMap.entries()).sort((a, b) => b[1] - a[1]);
   const langTotal = languageBreakdown.reduce((acc, [, n]) => acc + n, 0);
-  const maxLangCount = Math.max(...languageBreakdown.map(([, n]) => n), 1);
 
   // Real topic breakdown from synced submissions
   const tagMap = new Map<string, number>();
@@ -498,7 +568,8 @@ export default function PlatformPage({
   }
   const topicBreakdown = Array.from(tagMap.entries())
     .sort((a, b) => b[1] - a[1])
-    .slice(0, 10);
+    .slice(0, 8);
+  const maxTopicCount = Math.max(...topicBreakdown.map(([, n]) => n), 1);
 
   const platformContests = contests.filter((c) => c.platform === platformKey);
 
@@ -810,65 +881,49 @@ export default function PlatformPage({
             {!github && tab === 1 && (
               <>
                 {p === 0 && (
-                  <section className="panel pd-perf-panel">
-                    <div className="between mb-2">
-                      <div className="flex items-center gap-2.5">
-                        <span className="insights-icon-pill purple">
-                          <Sparkles size={16} />
-                        </span>
-                        <div>
-                          <h2>Difficulty breakdown</h2>
-                          <p>All-time synced problems solved on LeetCode.</p>
-                        </div>
-                      </div>
-                      <span className="pd-pct-pill">{number(total)} total</span>
+                  <section className="panel pd-editorial-card">
+                    <div className="between pd-ed-head">
+                      <h2>Difficulty breakdown</h2>
+                      <span className="pd-ed-meta">{number(total)} total</span>
                     </div>
 
                     {total === 0 ? (
                       <p className="mt-2">No problems solved on LeetCode yet.</p>
                     ) : (
-                      <>
-                        <div className="mix-bar">
-                          {difficultyRows.map((row) => (
-                            <i key={row.level} style={{ flex: diffTotal ? row.count : 1 }} />
-                          ))}
-                        </div>
-                        <div className="pd-diff-list">
+                      <div className="pd-donut-layout">
+                        <DifficultyDonut rows={difficultyRows} total={diffTotal || total} />
+                        <div className="pd-legend">
                           {difficultyRows.map(({ level, count }) => {
-                            const pct = Math.round((count / Math.max(total, 1)) * 100);
+                            const pct = Math.round((count / Math.max(diffTotal || total, 1)) * 100);
                             return (
-                              <div key={level} className="pd-diff-card" data-level={level}>
-                                <div className="between">
-                                  <span className="pd-diff-label">
-                                    <i className="pd-diff-dot" />
-                                    <b>{level}</b>
-                                  </span>
-                                  <span className="pd-diff-right">
-                                    <strong>{count}</strong>
-                                    <span className="pd-pct-pill">{pct}%</span>
-                                  </span>
-                                </div>
-                                <span className="meter">
-                                  <div style={{ width: `${(count / maxDifficulty) * 100}%` }} />
+                              <div key={level} className="pd-legend-row">
+                                <span className="pd-legend-left">
+                                  <i
+                                    className="pd-legend-bar"
+                                    style={{ background: DIFF_COLORS[level] }}
+                                  />
+                                  <span>{level}</span>
+                                </span>
+                                <span className="pd-legend-right">
+                                  <b>{count}</b>
+                                  <small>{pct}%</small>
                                 </span>
                               </div>
                             );
                           })}
                         </div>
-                      </>
+                      </div>
                     )}
                   </section>
                 )}
 
                 {p === 1 && (
-                  <section className="panel pd-perf-panel">
-                    <div className="between mb-2">
-                      <div className="flex items-center gap-2.5">
-                        <span className="insights-icon-pill teal">
-                          <Trophy size={16} />
-                        </span>
-                        <h2>Contest rating &amp; history</h2>
-                      </div>
+                  <section className="panel pd-editorial-card">
+                    <div className="between pd-ed-head">
+                      <h2>Contest rating &amp; history</h2>
+                      <span className="pd-ed-meta">
+                        {detail?.contests_count ?? platformContests.length} contests
+                      </span>
                     </div>
                     {platformContests.length === 0 && !detail?.rating ? (
                       <p>No Codeforces solves or rated contests synced yet.</p>
@@ -895,15 +950,10 @@ export default function PlatformPage({
                 )}
 
                 {timed.length > 0 && (
-                  <section className="panel pd-perf-panel">
-                    <div className="flex items-center gap-2.5 mb-2">
-                      <span className="insights-icon-pill amber">
-                        <Timer size={16} />
-                      </span>
-                      <div>
-                        <h2>Logged solve time</h2>
-                        <p>Average from solves you timed yourself.</p>
-                      </div>
+                  <section className="panel pd-editorial-card">
+                    <div className="between pd-ed-head">
+                      <h2>Logged solve time</h2>
+                      <span className="pd-ed-meta">{average}m avg</span>
                     </div>
                     {detailOptions.map((level) => {
                       const subset = timed.filter((l) => l.detail === level);
@@ -941,17 +991,9 @@ export default function PlatformPage({
                   </section>
                 )}
 
-                <section className="panel pd-perf-panel">
-                  <div className="between mb-3">
-                    <div className="flex items-center gap-2.5">
-                      <span className="insights-icon-pill teal">
-                        <CodeXml size={16} />
-                      </span>
-                      <div>
-                        <h2>Languages &amp; topics</h2>
-                        <p>Derived from your recent synced submissions.</p>
-                      </div>
-                    </div>
+                <section className="panel pd-editorial-card">
+                  <div className="between pd-ed-head">
+                    <h2>Languages &amp; topics</h2>
                     {onSyncNow && (
                       <button className="link" onClick={() => void onSyncNow()}>
                         <RefreshCw size={13} /> Sync
@@ -964,39 +1006,54 @@ export default function PlatformPage({
                   ) : (
                     <>
                       {languageBreakdown.length > 0 && (
-                        <div className="pd-diff-list">
-                          {languageBreakdown.map(([lang, count]) => {
-                            const pct = Math.round((count / Math.max(langTotal, 1)) * 100);
-                            return (
-                              <div key={lang} className="pd-diff-card">
-                                <div className="between">
-                                  <span className="pd-diff-label">
-                                    <b>{lang}</b>
-                                  </span>
-                                  <span className="pd-diff-right">
-                                    <strong>
-                                      {count} {count === 1 ? "solve" : "solves"}
-                                    </strong>
-                                    <span className="pd-pct-pill">{pct}%</span>
-                                  </span>
+                        <>
+                          <div className="pd-seg-track" aria-label="Language distribution">
+                            {languageBreakdown.map(([lang, count], idx) => (
+                              <span
+                                key={lang}
+                                style={{
+                                  flex: count,
+                                  background: LANG_COLORS[idx % LANG_COLORS.length],
+                                }}
+                              />
+                            ))}
+                          </div>
+                          <div className="pd-lang-grid">
+                            {languageBreakdown.map(([lang, count], idx) => {
+                              const pct = Math.round((count / Math.max(langTotal, 1)) * 100);
+                              return (
+                                <div key={lang} className="pd-lang-item">
+                                  <i
+                                    className="pd-lang-dot"
+                                    style={{ background: LANG_COLORS[idx % LANG_COLORS.length] }}
+                                  />
+                                  <span className="pd-lang-name">{lang}</span>
+                                  <b className="pd-lang-val">{pct}%</b>
+                                  <small className="pd-lang-count">({count})</small>
                                 </div>
-                                <span className="meter">
-                                  <div style={{ width: `${(count / maxLangCount) * 100}%` }} />
-                                </span>
-                              </div>
-                            );
-                          })}
-                        </div>
+                              );
+                            })}
+                          </div>
+                        </>
                       )}
 
                       {topicBreakdown.length > 0 && (
-                        <div className="mt-4">
-                          <small className="block mb-2 font-semibold">Synced topic tags</small>
-                          <div className="pd-chips">
+                        <div className="pd-topics-block">
+                          <div className="between pd-topics-head">
+                            <span>Topics practiced</span>
+                            <small>{topicBreakdown.length}</small>
+                          </div>
+                          <div className="pd-topic-bars">
                             {topicBreakdown.map(([topic, count]) => (
-                              <span key={topic}>
-                                {topic} · {count}
-                              </span>
+                              <div key={topic} className="pd-topic-row">
+                                <div className="between">
+                                  <span>{topic}</span>
+                                  <b>{count}</b>
+                                </div>
+                                <div className="pd-topic-track">
+                                  <i style={{ width: `${(count / maxTopicCount) * 100}%` }} />
+                                </div>
+                              </div>
                             ))}
                           </div>
                         </div>
