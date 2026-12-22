@@ -252,23 +252,28 @@ function WeekOverview({
   series,
   saved,
   goals,
+  openSolves,
+  openQuests,
   events,
 }: {
   plan: ReturnType<typeof useGoals>;
   series: number[];
   saved: Listing[];
   goals: () => void;
+  openSolves: () => void;
+  openQuests: () => void;
   events: (id: string) => void;
 }) {
   const weekly = plan.quests.filter((q) => q.weekly);
   const solved = series.slice(-(monday + 1)).reduce((sum, n) => sum + n, 0);
   const metrics = [
-    { name: "Solves", count: solved, target: plan.weeklyGoal, Icon: CodeXml },
+    { name: "Solves", count: solved, target: plan.weeklyGoal, Icon: CodeXml, onOpen: openSolves },
     {
       name: "Quests",
       count: weekly.filter((q) => q.count >= q.target).length,
       target: weekly.length,
       Icon: Zap,
+      onOpen: openQuests,
     },
   ];
   const event = saved
@@ -282,9 +287,15 @@ function WeekOverview({
           View goals <ChevronRight size={15} />
         </button>
       </div>
-      <button className="week-metrics" onClick={goals}>
-        {metrics.map(({ name, count, target, Icon }) => (
-          <span key={name}>
+      <div className="week-metrics">
+        {metrics.map(({ name, count, target, Icon, onOpen }) => (
+          <button
+            type="button"
+            className="week-metric-btn"
+            key={name}
+            onClick={onOpen}
+            aria-label={`Open ${name} details`}
+          >
             <span className="week-ring" aria-hidden="true">
               <svg viewBox="0 0 44 44" fill="none" strokeWidth="4">
                 <circle cx="22" cy="22" r="19" stroke="var(--line)" />
@@ -311,11 +322,13 @@ function WeekOverview({
                   "Add"
                 )}
               </b>
-              <small>{name}</small>
+              <small className="week-metric-label">
+                {name} <ChevronRight size={12} />
+              </small>
             </span>
-          </span>
+          </button>
         ))}
-      </button>
+      </div>
       <button className="week-event" onClick={() => events(event?.id ?? "")}>
         <span>{event ? <Bookmark size={19} /> : <CalendarDays size={19} />}</span>
         <span>
@@ -325,6 +338,265 @@ function WeekOverview({
         <ChevronRight size={17} />
       </button>
     </section>
+  );
+}
+
+function WeekSectionView({
+  section,
+  plan,
+  history,
+  feed,
+  back,
+  log,
+  editTarget,
+  openPlatform,
+  openProblem,
+}: {
+  section: "solves" | "quests";
+  plan: ReturnType<typeof useGoals>;
+  history: ReturnType<typeof buildLiveHistory>;
+  feed: Array<{
+    title: string;
+    platform: number;
+    detail: string;
+    time: string;
+    language?: string;
+    dateKey?: string;
+  }>;
+  back: () => void;
+  log: () => void;
+  editTarget: () => void;
+  openPlatform: (index: number) => void;
+  openProblem: (platformIndex: number, title: string) => void;
+}) {
+  const [questPeriod, setQuestPeriod] = useState<"weekly" | "daily">("weekly");
+
+  const weekDays = Array.from({ length: monday + 1 }, (_, i) => {
+    const offset = monday - i;
+    const entries = history[offset] ?? [];
+    return {
+      offset,
+      dayName: weekday(offset),
+      dateText: shortDate(offset),
+      dateKey: dateAgo(offset).toLocaleDateString("sv-SE"),
+      entries,
+    };
+  });
+  const weekSolved = weekDays.reduce((sum, d) => sum + d.entries.length, 0);
+  const weekPercent = Math.min(100, Math.round((weekSolved / Math.max(plan.weeklyGoal, 1)) * 100));
+  const platformSplit = [0, 1, 2].map((p) =>
+    weekDays.reduce((sum, d) => sum + d.entries.filter((e) => e.platform === p).length, 0),
+  );
+  const weekDateKeys = new Set(weekDays.map((d) => d.dateKey));
+  const weekFeed = feed.filter((item) => !item.dateKey || weekDateKeys.has(item.dateKey));
+
+  const isWeekly = questPeriod === "weekly";
+  const questList = plan.quests.filter((q) => q.weekly === isWeekly);
+  const questDone = questList.filter((q) => q.count >= q.target);
+  const xpEarned = questDone.reduce((sum, q) => sum + q.xp, 0);
+  const xpTotal = questList.reduce((sum, q) => sum + q.xp, 0);
+  const questPercent = Math.min(100, Math.round((questDone.length / Math.max(questList.length, 1)) * 100));
+
+  function toggleQuest(q: Quest, nextCount: number) {
+    plan.setQuests(plan.quests.map((item) => (item.id === q.id ? { ...item, count: nextCount } : item)));
+  }
+
+  return (
+    <div className="pd-stack">
+      <div className="pd-top">
+        <button aria-label="Back to Home" onClick={back}>
+          <ArrowLeft size={20} />
+        </button>
+        <h1>{section === "solves" ? "Weekly solves" : "Weekly quests"}</h1>
+        {section === "solves" ? (
+          <button className="link" onClick={log}>
+            <Plus size={16} />
+            Log
+          </button>
+        ) : (
+          <span className="pd-ed-meta">
+            {xpEarned} XP
+          </span>
+        )}
+      </div>
+
+      {section === "solves" ? (
+        <>
+          <section className="panel pd-problem">
+            <div className="between">
+              <span className="pd-tag">
+                {shortDate(monday)} – {shortDate(0)}
+              </span>
+              <button className="link" onClick={editTarget}>
+                <Pencil size={13} /> Edit target
+              </button>
+            </div>
+            <h1>
+              {weekSolved} <span className="muted text-xl font-semibold">/ {plan.weeklyGoal} solves</span>
+            </h1>
+            <p>
+              {weekSolved >= plan.weeklyGoal
+                ? "Weekly target reached!"
+                : `${plan.weeklyGoal - weekSolved} more ${plan.weeklyGoal - weekSolved === 1 ? "solve" : "solves"} to reach your weekly goal.`}
+            </p>
+            <div className="meter mt-3 mb-4" role="progressbar" aria-valuenow={weekPercent}>
+              <div style={{ width: `${weekPercent}%` }} />
+            </div>
+            <div className="pd-numbers pd-numbers-light">
+              {[0, 1, 2].map((p) => (
+                <button key={p} type="button" onClick={() => openPlatform(p)}>
+                  <b>{platformSplit[p]}</b>
+                  <small>{platforms[p]}</small>
+                </button>
+              ))}
+            </div>
+          </section>
+
+          <section className="panel pd-editorial-card">
+            <div className="between pd-ed-head">
+              <h2>Day-by-day this week</h2>
+              <span className="pd-ed-meta">{weekSolved} total</span>
+            </div>
+            <div className="streak-recent-days">
+              {weekDays
+                .slice()
+                .reverse()
+                .map((d) => (
+                  <div className="streak-day-row" key={d.dateKey}>
+                    <div>
+                      <b>
+                        {d.dayName} · {d.dateText}
+                      </b>
+                      <small>
+                        {d.entries.length > 0
+                          ? `${d.entries.filter((e) => e.platform === 0).length} LC · ${d.entries.filter((e) => e.platform === 1).length} CF · ${d.entries.filter((e) => e.platform === 2).length} GH`
+                          : "No solves logged"}
+                      </small>
+                    </div>
+                    <span className={d.entries.length > 0 ? "is-done" : ""}>
+                      {d.entries.length} {d.entries.length === 1 ? "solve" : "solves"}
+                    </span>
+                  </div>
+                ))}
+            </div>
+          </section>
+
+          <section className="panel pd-list">
+            <div className="between">
+              <h2>Solved &amp; synced items</h2>
+              <button className="link" onClick={log}>
+                <Plus size={15} /> Log solve
+              </button>
+            </div>
+            {weekFeed.length === 0 ? (
+              <p className="muted py-3 text-sm">
+                No synced or logged solves recorded this week yet. Tap Log solve to add one now.
+              </p>
+            ) : (
+              weekFeed.map((item, i) => (
+                <button
+                  className="row w-full text-left"
+                  key={`${item.title}-${i}`}
+                  onClick={() => openProblem(item.platform, item.title)}
+                >
+                  <Logo p={item.platform} />
+                  <div className="grow min-w-0">
+                    <b className="block truncate">{item.title}</b>
+                    <p>
+                      {platforms[item.platform]} · {item.detail}
+                      {item.language ? ` · ${item.language}` : ""}
+                    </p>
+                  </div>
+                  <small>{item.time}</small>
+                  <ChevronRight size={15} className="muted shrink-0" />
+                </button>
+              ))
+            )}
+          </section>
+        </>
+      ) : (
+        <>
+          <div className="period-switch" data-week={isWeekly}>
+            {(["weekly", "daily"] as const).map((mode) => (
+              <button
+                key={mode}
+                aria-pressed={questPeriod === mode}
+                onClick={() => setQuestPeriod(mode)}
+              >
+                {mode === "weekly" ? "This week" : "Today"}
+              </button>
+            ))}
+          </div>
+
+          <section className="panel pd-problem">
+            <div className="between">
+              <span className="pd-tag">{isWeekly ? "Weekly quests" : "Daily quests"}</span>
+              <small>{isWeekly ? `${shortDate(monday)} – ${shortDate(0)}` : shortDate(0)}</small>
+            </div>
+            <h1>
+              {questDone.length} <span className="muted text-xl font-semibold">/ {questList.length} completed</span>
+            </h1>
+            <p>
+              {xpEarned} of {xpTotal} XP earned ·{" "}
+              {questDone.length === questList.length
+                ? "All quests completed!"
+                : `${xpTotal - xpEarned} XP remaining`}
+            </p>
+            <div className="meter mt-3" role="progressbar" aria-valuenow={questPercent}>
+              <div style={{ width: `${questPercent}%` }} />
+            </div>
+          </section>
+
+          <section className="panel quest-panel">
+            {questList.map((q) => {
+              const complete = q.count >= q.target;
+              return (
+                <div className="quest-line row" key={q.id}>
+                  {q.rule ? (
+                    <div className="quest-check auto-count">
+                      <span>{complete ? <CircleCheck size={17} /> : <RefreshCw size={14} />}</span>
+                    </div>
+                  ) : (
+                    <button
+                      className="quest-check"
+                      aria-label={`${complete ? "Undo" : "Advance"} ${q.title}`}
+                      aria-pressed={complete}
+                      onClick={() => toggleQuest(q, complete ? q.target - 1 : q.count + 1)}
+                    >
+                      <span>
+                        {complete ? (
+                          <Check size={16} strokeWidth={3} />
+                        ) : q.target > 1 ? (
+                          <Plus size={16} />
+                        ) : null}
+                      </span>
+                    </button>
+                  )}
+                  <div className="quest-copy grow">
+                    <b className={complete ? "line-through muted" : ""}>{q.title}</b>
+                    {q.rule && (
+                      <p className="quest-rule">
+                        Auto · {platforms[q.rule.platform] ?? "Both platforms"} ·{" "}
+                        {q.rule.difficulty === "Any" ? "All levels" : q.rule.difficulty}
+                      </p>
+                    )}
+                    <div>
+                      <span className="xp-chip">+{q.xp} XP</span>
+                      {q.target > 1 && (
+                        <small>
+                          {q.count} / {q.target}
+                        </small>
+                      )}
+                      {complete && <small className="green">Completed</small>}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </section>
+        </>
+      )}
+    </div>
   );
 }
 // Build all reporting periods strictly from real synced heatmap + submissions + session logs.
@@ -2186,6 +2458,7 @@ function Session({ end, live }: { end: (message: string) => void; live?: MobileM
     ]);
   }, [live?.displayName, live?.handles?.leetcode, live?.handles?.codeforces, live?.handles?.github]);
   const [platform, setPlatform] = useState<number | null>(null);
+  const [weekSection, setWeekSection] = useState<"solves" | "quests" | null>(null);
   const [initialProblemTitle, setInitialProblemTitle] = useState<string>("");
   const [workspace, setWorkspace] = useState<WorkspaceData>({
     reviews: {},
@@ -2196,20 +2469,29 @@ function Session({ end, live }: { end: (message: string) => void; live?: MobileM
   function showPlatform(index: number, problemTitle = "") {
     returnScroll.current = window.scrollY;
     open("");
+    setWeekSection(null);
     setInitialProblemTitle(problemTitle);
     setPlatform(index);
     window.scrollTo(0, 0);
   }
+  function showWeekSection(section: "solves" | "quests") {
+    returnScroll.current = window.scrollY;
+    open("");
+    setPlatform(null);
+    setWeekSection(section);
+    window.scrollTo(0, 0);
+  }
   useLayoutEffect(() => {
-    if (platform === null && returnScroll.current !== null) {
+    if (platform === null && weekSection === null && returnScroll.current !== null) {
       window.scrollTo(0, returnScroll.current);
       returnScroll.current = null;
     }
-  }, [platform]);
+  }, [platform, weekSection]);
   function go(i: number) {
     previewEvent("");
     returnScroll.current = null;
     setInitialProblemTitle("");
+    setWeekSection(null);
     setPlatform(null);
     showSettings(false);
     inspectBadge(null);
@@ -2844,7 +3126,22 @@ function Session({ end, live }: { end: (message: string) => void; live?: MobileM
           </Suspense>
         </main>
       )}
-      <main hidden={platform !== null} className="wrap" key={page}>
+      {weekSection !== null && platform === null && (
+        <main className="wrap">
+          <WeekSectionView
+            section={weekSection}
+            plan={plan}
+            history={history}
+            feed={feed}
+            back={() => setWeekSection(null)}
+            log={() => open("Log solve")}
+            editTarget={() => open("Coding targets")}
+            openPlatform={(idx) => showPlatform(idx)}
+            openProblem={(pIdx, title) => showPlatform(pIdx, title)}
+          />
+        </main>
+      )}
+      <main hidden={platform !== null || weekSection !== null} className="wrap" key={page}>
         {page === 1 && (
           <div className="heading">
             <h1>Performance Insights</h1>
@@ -2914,6 +3211,8 @@ function Session({ end, live }: { end: (message: string) => void; live?: MobileM
                 plan.setWeekly(true);
                 go(2);
               }}
+              openSolves={() => showWeekSection("solves")}
+              openQuests={() => showWeekSection("quests")}
               events={(id) => {
                 go(4);
                 previewEvent(id);

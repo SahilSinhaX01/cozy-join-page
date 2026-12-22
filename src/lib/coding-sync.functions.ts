@@ -510,3 +510,304 @@ export const getLeetCodeProblemDetails = createServerFn({ method: "GET" })
     }
   });
 
+export type GitHubRepoDetail = {
+  fullName: string;
+  name: string;
+  description: string;
+  homepage: string | null;
+  defaultBranch: string;
+  visibility: string;
+  isFork: boolean;
+  license: string | null;
+  stars: number;
+  forks: number;
+  openIssues: number;
+  watchers: number;
+  sizeKb: number;
+  topics: string[];
+  createdAt: string;
+  pushedAt: string;
+  htmlUrl: string;
+  languages: Array<{ name: string; bytes: number; percent: number }>;
+  commits: Array<{
+    sha: string;
+    shortSha: string;
+    message: string;
+    author: string;
+    date: string;
+    url: string;
+  }>;
+  readmeExcerpt: string | null;
+};
+
+function cleanMarkdownExcerpt(md: string): string | null {
+  const cleaned = md
+    .replace(/```[\s\S]*?```/g, "")
+    .replace(/!\[[^\]]*\]\([^)]+\)/g, "")
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/^#{1,6}\s*/gm, "")
+    .replace(/[*_`>#]/g, "")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+  if (!cleaned) return null;
+  return cleaned.length > 680 ? `${cleaned.slice(0, 680).trim()}…` : cleaned;
+}
+
+export const getGitHubRepoDetails = createServerFn({ method: "GET" })
+  .validator((input: { owner: string; repo: string }) =>
+    z.object({ owner: z.string().min(1), repo: z.string().min(1) }).parse(input),
+  )
+  .handler(async ({ data }): Promise<GitHubRepoDetail | null> => {
+    const owner = encodeURIComponent(data.owner.trim());
+    const repo = encodeURIComponent(data.repo.trim());
+    const headers = { "User-Agent": "GitFit tracker", Accept: "application/vnd.github+json" };
+    try {
+      const [metaRes, langRes, commitsRes, readmeRes] = await Promise.all([
+        fetch(`https://api.github.com/repos/${owner}/${repo}`, { headers }),
+        fetch(`https://api.github.com/repos/${owner}/${repo}/languages`, { headers }),
+        fetch(`https://api.github.com/repos/${owner}/${repo}/commits?per_page=8`, { headers }),
+        fetch(`https://api.github.com/repos/${owner}/${repo}/readme`, {
+          headers: { "User-Agent": "GitFit tracker", Accept: "application/vnd.github.raw+json" },
+        }),
+      ]);
+      if (!metaRes.ok) return null;
+      const meta = (await metaRes.json()) as {
+        full_name: string;
+        name: string;
+        description: string | null;
+        homepage: string | null;
+        default_branch: string;
+        visibility?: string;
+        fork: boolean;
+        license?: { spdx_id?: string | null; name?: string | null } | null;
+        stargazers_count: number;
+        forks_count: number;
+        open_issues_count: number;
+        subscribers_count?: number;
+        watchers_count?: number;
+        size: number;
+        topics?: string[];
+        created_at: string;
+        pushed_at: string;
+        html_url: string;
+      };
+
+      let languages: GitHubRepoDetail["languages"] = [];
+      if (langRes.ok) {
+        const langObj = (await langRes.json()) as Record<string, number>;
+        const totalBytes = Object.values(langObj).reduce((sum, n) => sum + n, 0);
+        if (totalBytes > 0) {
+          languages = Object.entries(langObj)
+            .sort((a, b) => b[1] - a[1])
+            .slice(0, 6)
+            .map(([name, bytes]) => ({
+              name,
+              bytes,
+              percent: Math.round((bytes / totalBytes) * 1000) / 10,
+            }));
+        }
+      }
+
+      let commits: GitHubRepoDetail["commits"] = [];
+      if (commitsRes.ok) {
+        const rawCommits = (await commitsRes.json()) as Array<{
+          sha: string;
+          html_url: string;
+          author?: { login?: string } | null;
+          commit: { message: string; author?: { name?: string; date?: string } | null };
+        }>;
+        commits = rawCommits.map((c) => ({
+          sha: c.sha,
+          shortSha: c.sha.slice(0, 7),
+          message: c.commit.message.split("\n")[0].trim(),
+          author: c.author?.login || c.commit.author?.name || data.owner,
+          date: c.commit.author?.date || meta.pushed_at,
+          url: c.html_url,
+        }));
+      }
+
+      const readmeText = readmeRes.ok ? await readmeRes.text() : "";
+      const readmeExcerpt = readmeText ? cleanMarkdownExcerpt(readmeText) : null;
+
+      return {
+        fullName: meta.full_name,
+        name: meta.name,
+        description: meta.description ?? "",
+        homepage: meta.homepage && /^https?:\/\//i.test(meta.homepage) ? meta.homepage : null,
+        defaultBranch: meta.default_branch || "main",
+        visibility: meta.visibility === "private" ? "Private" : "Public",
+        isFork: Boolean(meta.fork),
+        license: meta.license?.spdx_id && meta.license.spdx_id !== "NOASSERTION"
+          ? meta.license.spdx_id
+          : meta.license?.name || null,
+        stars: meta.stargazers_count ?? 0,
+        forks: meta.forks_count ?? 0,
+        openIssues: meta.open_issues_count ?? 0,
+        watchers: meta.subscribers_count ?? meta.watchers_count ?? 0,
+        sizeKb: meta.size ?? 0,
+        topics: Array.isArray(meta.topics) ? meta.topics : [],
+        createdAt: meta.created_at,
+        pushedAt: meta.pushed_at,
+        htmlUrl: meta.html_url,
+        languages,
+        commits,
+        readmeExcerpt,
+      };
+    } catch {
+      return null;
+    }
+  });
+
+export type CodeforcesProblemDetail = {
+  contestId: number;
+  index: string;
+  name: string;
+  contestName: string | null;
+  rating: number | null;
+  tags: string[];
+  timeLimit: string | null;
+  memoryLimit: string | null;
+  statement: string;
+  inputSpec: string | null;
+  outputSpec: string | null;
+  examples: string[];
+};
+
+function stripCodeforcesHtml(raw: string): string {
+  return raw
+    .replace(/\$\$\$/g, "")
+    .replace(/<\/(p|div|li|tr)>/gi, "\n")
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<sup>(.*?)<\/sup>/gi, "^$1")
+    .replace(/<sub>(.*?)<\/sub>/gi, "_$1")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&le;/g, "<=")
+    .replace(/&ge;/g, ">=")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&amp;/g, "&")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+function parseCodeforcesHtml(html: string): Omit<
+  CodeforcesProblemDetail,
+  "contestId" | "index" | "name" | "contestName" | "rating" | "tags"
+> | null {
+  const start = html.indexOf('class="problem-statement"');
+  if (start < 0) return null;
+  const chunk = html.slice(start, start + 24000);
+
+  const timeMatch = chunk.match(/time limit per test<\/div>([\s\S]*?)<\/div>/i);
+  const memMatch = chunk.match(/memory limit per test<\/div>([\s\S]*?)<\/div>/i);
+  const inputMatch = chunk.match(/<div class="input-specification">[\s\S]*?<\/div>([\s\S]*?)<div class="output-specification">/i);
+  const outputMatch = chunk.match(/<div class="output-specification">[\s\S]*?<\/div>([\s\S]*?)<div class="sample-tests">/i);
+
+  const headerEnd = chunk.indexOf("<div>", chunk.indexOf('class="output-file"'));
+  const inputStart = chunk.indexOf('<div class="input-specification">');
+  const rawBody =
+    headerEnd > 0 && inputStart > headerEnd
+      ? chunk.slice(headerEnd, inputStart)
+      : inputStart > 0
+        ? chunk.slice(0, inputStart)
+        : "";
+
+  const examples: string[] = [];
+  const sampleRe =
+    /<div class="input">[\s\S]*?<pre[^>]*>([\s\S]*?)<\/pre>[\s\S]*?<div class="output">[\s\S]*?<pre[^>]*>([\s\S]*?)<\/pre>/gi;
+  let m: RegExpExecArray | null;
+  while ((m = sampleRe.exec(chunk)) && examples.length < 2) {
+    const inp = stripCodeforcesHtml(m[1]);
+    const out = stripCodeforcesHtml(m[2]);
+    if (inp || out) examples.push(`Input:\n${inp}\n\nOutput:\n${out}`);
+  }
+
+  return {
+    timeLimit: timeMatch ? stripCodeforcesHtml(timeMatch[1]) : null,
+    memoryLimit: memMatch ? stripCodeforcesHtml(memMatch[1]) : null,
+    statement: stripCodeforcesHtml(rawBody).slice(0, 1200),
+    inputSpec: inputMatch ? stripCodeforcesHtml(inputMatch[1]).slice(0, 500) : null,
+    outputSpec: outputMatch ? stripCodeforcesHtml(outputMatch[1]).slice(0, 500) : null,
+    examples,
+  };
+}
+
+export const getCodeforcesProblemDetails = createServerFn({ method: "GET" })
+  .validator((input: { contestId: number; index: string }) =>
+    z.object({ contestId: z.number().int().positive(), index: z.string().min(1).max(6) }).parse(input),
+  )
+  .handler(async ({ data }): Promise<CodeforcesProblemDetail | null> => {
+    const ua =
+      "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36";
+    const idx = data.index.toUpperCase();
+    try {
+      const [metaRes, pageRes] = await Promise.all([
+        fetch(
+          `https://codeforces.com/api/contest.standings?contestId=${data.contestId}&from=1&count=1`,
+          { headers: { "User-Agent": ua, Accept: "application/json" } },
+        ).catch(() => null),
+        fetch(`https://codeforces.com/contest/${data.contestId}/problem/${encodeURIComponent(idx)}`, {
+          headers: { "User-Agent": ua, "Accept-Language": "en-US,en;q=0.9" },
+        }).catch(() => null),
+      ]);
+
+      let name = `${idx}`;
+      let contestName: string | null = null;
+      let rating: number | null = null;
+      let tags: string[] = [];
+
+      if (metaRes?.ok) {
+        const json = (await metaRes.json()) as {
+          status?: string;
+          result?: {
+            contest?: { name?: string };
+            problems?: Array<{ index: string; name: string; rating?: number; tags?: string[] }>;
+          };
+        };
+        if (json.status === "OK" && json.result) {
+          contestName = json.result.contest?.name ?? null;
+          const prob = json.result.problems?.find((p) => p.index.toUpperCase() === idx);
+          if (prob) {
+            name = prob.name;
+            rating = prob.rating ?? null;
+            tags = prob.tags ?? [];
+          }
+        }
+      }
+
+      let html = pageRes?.ok ? await pageRes.text() : "";
+      let parsed = html ? parseCodeforcesHtml(html) : null;
+      if (!parsed) {
+        const proxied = await fetch(
+          `https://r.jina.ai/http://codeforces.com/contest/${data.contestId}/problem/${encodeURIComponent(idx)}`,
+          { headers: { "User-Agent": ua, "x-respond-with": "html" } },
+        ).catch(() => null);
+        if (proxied?.ok) {
+          html = await proxied.text();
+          parsed = parseCodeforcesHtml(html);
+        }
+      }
+
+      return {
+        contestId: data.contestId,
+        index: idx,
+        name,
+        contestName,
+        rating,
+        tags,
+        timeLimit: parsed?.timeLimit ?? null,
+        memoryLimit: parsed?.memoryLimit ?? null,
+        statement: parsed?.statement ?? "",
+        inputSpec: parsed?.inputSpec ?? null,
+        outputSpec: parsed?.outputSpec ?? null,
+        examples: parsed?.examples ?? [],
+      };
+    } catch {
+      return null;
+    }
+  });
+

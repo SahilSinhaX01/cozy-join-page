@@ -19,10 +19,24 @@ type GHEvent = {
   repo: { name: string };
   payload: {
     commits?: Array<{ sha: string; message: string; url: string }>;
-    pull_request?: { title: string; html_url: string; merged?: boolean };
+    head?: string;
+    ref?: string;
+    ref_type?: string;
+    size?: number;
+    pull_request?: { number?: number; title: string; html_url: string; merged?: boolean };
+    release?: { tag_name?: string; name?: string; html_url?: string };
     action?: string;
   };
   created_at: string;
+};
+
+type GHRepoCommit = {
+  sha: string;
+  html_url: string;
+  commit: {
+    message: string;
+    author?: { name?: string; date?: string } | null;
+  };
 };
 
 type GHRepo = {
@@ -107,37 +121,113 @@ export async function fetchGitHub(handle: string): Promise<PlatformFetchResult> 
     const daily = calendar.daily;
 
     const submissions: NonNullable<PlatformFetchResult["submissions"]> = [];
+    const seenShas = new Set<string>();
+    const repoLangMap = new Map<string, string>();
+    for (const r of repos) {
+      if (r.language) repoLangMap.set(`${handle}/${r.name}`.toLowerCase(), r.language);
+    }
+
     let commits = 0;
     let prs = 0;
     for (const ev of events) {
-      if (ev.type === "PushEvent" && ev.payload.commits) {
-        for (const c of ev.payload.commits) {
+      const repoLang = repoLangMap.get(ev.repo.name.toLowerCase()) ?? null;
+      if (ev.type === "PushEvent") {
+        if (ev.payload.commits?.length) {
+          for (const c of ev.payload.commits) {
+            commits++;
+            if (seenShas.has(c.sha)) continue;
+            seenShas.add(c.sha);
+            submissions.push({
+              external_id: `gh-${c.sha}`,
+              title: c.message.split("\n")[0].slice(0, 120),
+              url: `https://github.com/${ev.repo.name}/commit/${c.sha}`,
+              difficulty: null,
+              language: repoLang,
+              verdict: c.sha.slice(0, 7),
+              tags: [ev.repo.name],
+              solved_at: ev.created_at,
+            });
+          }
+        } else if (ev.payload.head) {
           commits++;
-          submissions.push({
-            external_id: `gh-${c.sha}`,
-            title: c.message.split("\n")[0].slice(0, 120),
-            url: `https://github.com/${ev.repo.name}/commit/${c.sha}`,
-            difficulty: null,
-            language: null,
-            verdict: "commit",
-            tags: [ev.repo.name],
-            solved_at: ev.created_at,
-          });
+          const sha = ev.payload.head;
+          if (!seenShas.has(sha)) {
+            seenShas.add(sha);
+            const branch = ev.payload.ref?.replace(/^refs\/heads\//, "") || "main";
+            submissions.push({
+              external_id: `gh-${sha}`,
+              title: `Pushed ${ev.payload.size || 1} ${(ev.payload.size || 1) === 1 ? "commit" : "commits"} to ${branch}`,
+              url: `https://github.com/${ev.repo.name}/commit/${sha}`,
+              difficulty: null,
+              language: repoLang,
+              verdict: sha.slice(0, 7),
+              tags: [ev.repo.name, branch],
+              solved_at: ev.created_at,
+            });
+          }
         }
-      } else if (ev.type === "PullRequestEvent" && ev.payload.pull_request && ev.payload.action === "opened") {
+      } else if (ev.type === "PullRequestEvent" && ev.payload.pull_request) {
         prs++;
+        const prTag = ev.payload.pull_request.merged
+          ? "merged"
+          : ev.payload.action || "pr";
         submissions.push({
           external_id: `gh-pr-${ev.id}`,
           title: `PR: ${ev.payload.pull_request.title}`,
           url: ev.payload.pull_request.html_url,
           difficulty: null,
-          language: null,
-          verdict: "pr",
+          language: repoLang,
+          verdict: ev.payload.pull_request.number ? `pr` : prTag,
+          tags: [ev.repo.name],
+          solved_at: ev.created_at,
+        });
+      } else if (ev.type === "CreateEvent" && (ev.payload.ref_type === "repository" || ev.payload.ref_type === "branch")) {
+        submissions.push({
+          external_id: `gh-create-${ev.id}`,
+          title:
+            ev.payload.ref_type === "repository"
+              ? `Created repository ${ev.repo.name.split("/").pop() || ev.repo.name}`
+              : `Created branch ${ev.payload.ref || "branch"}`,
+          url: `https://github.com/${ev.repo.name}`,
+          difficulty: null,
+          language: repoLang,
+          verdict: ev.payload.ref_type === "repository" ? "repo" : "branch",
           tags: [ev.repo.name],
           solved_at: ev.created_at,
         });
       }
     }
+
+    // Fetch actual commit messages from the top recently pushed public repos so Recent activity is always rich & detailed
+    const activeRepos = repos.filter((r) => !r.fork).slice(0, 6);
+    const repoCommitBatches = await Promise.all(
+      activeRepos.map((r) =>
+        ghGet<GHRepoCommit[]>(
+          `/repos/${encodeURIComponent(handle)}/${encodeURIComponent(r.name)}/commits?per_page=5`,
+        )
+          .then((list) => ({ repo: r, list }))
+          .catch(() => ({ repo: r, list: [] as GHRepoCommit[] })),
+      ),
+    );
+    for (const { repo: r, list } of repoCommitBatches) {
+      const fullName = `${handle}/${r.name}`;
+      for (const c of list) {
+        if (seenShas.has(c.sha)) continue;
+        seenShas.add(c.sha);
+        submissions.push({
+          external_id: `gh-${c.sha}`,
+          title: (c.commit.message.split("\n")[0] || "Update repository").slice(0, 120),
+          url: c.html_url,
+          difficulty: null,
+          language: r.language ?? null,
+          verdict: c.sha.slice(0, 7),
+          tags: [fullName],
+          solved_at: c.commit.author?.date || r.pushed_at,
+        });
+      }
+    }
+
+    submissions.sort((a, b) => new Date(b.solved_at).getTime() - new Date(a.solved_at).getTime());
 
     // Total contributions from calendar, falling back to heading count if needed
     const calendarTotal = daily.reduce((a, b) => a + b.count, 0);

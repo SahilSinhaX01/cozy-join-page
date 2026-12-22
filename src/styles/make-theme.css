@@ -3130,7 +3130,7 @@ header .mail-bell[aria-pressed="true"] {
 }
 .pick-main,
 .week-event,
-.week-metrics > span {
+.week-metrics > :is(span, button) {
   display: flex;
   align-items: center;
   text-align: left;
@@ -3199,11 +3199,33 @@ header .mail-bell[aria-pressed="true"] {
   display: grid;
   grid-template-columns: 1fr 1fr;
   width: 100%;
-  padding: 10px 0 19px;
+  padding: 6px 0 15px;
+  gap: 6px;
 }
-.week-metrics > span + span {
+.week-metric-btn {
+  appearance: none;
+  background: transparent;
+  border: 0;
+  border-radius: 14px;
+  padding: 8px 6px;
+  cursor: pointer;
+  color: inherit;
+  transition: background 0.16s ease, transform 0.12s ease;
+}
+.week-metric-btn:hover {
+  background: #5b55d60d;
+}
+.week-metric-btn:active {
+  transform: scale(0.98);
+}
+.week-metrics > :is(span, button) + :is(span, button) {
   border-left: 1px solid var(--line);
   padding-left: 14px;
+}
+.week-metric-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
 }
 .week-metrics b {
   font-size: 19px;
@@ -3223,7 +3245,7 @@ header .mail-bell[aria-pressed="true"] {
   color: var(--green);
   flex: none;
 }
-.week-metrics > span + span .week-ring {
+.week-metrics > :is(span, button) + :is(span, button) .week-ring {
   color: #10b995;
 }
 .week-ring svg:first-child {
@@ -3231,6 +3253,20 @@ header .mail-bell[aria-pressed="true"] {
   inset: 0;
   transform: rotate(-90deg);
   width: 100%;
+}
+.pd-numbers-light {
+  border-top-color: var(--line);
+}
+.pd-numbers-light > button {
+  appearance: none;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+  padding: 4px 0;
+}
+.pd-numbers-light > button + button {
+  border-left: 1px solid var(--line);
 }
 .week-event {
   width: 100%;
@@ -3246,7 +3282,7 @@ header .mail-bell[aria-pressed="true"] {
   border-radius: 13px;
 }
 @media (max-width: 360px) {
-  .week-metrics > span,
+  .week-metrics > :is(span, button),
   .pick-main {
     gap: 7px;
   }
@@ -3254,7 +3290,7 @@ header .mail-bell[aria-pressed="true"] {
     width: 36px;
     height: 36px;
   }
-  .week-metrics > span + span {
+  .week-metrics > :is(span, button) + :is(span, button) {
     padding-left: 8px;
   }
   .panel.home-week {

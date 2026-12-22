@@ -18,17 +18,25 @@ import {
   CodeXml,
   Copy,
   FolderGit2,
+  GitBranch,
   GitCommitHorizontal,
   GitFork,
+  GitPullRequest,
+  Globe,
   NotebookPen,
   Plus,
   RefreshCw,
+  Scale,
   Search,
   Star,
   Timer,
   Trophy,
 } from "lucide-react";
-import { getLeetCodeProblemDetails } from "@/lib/coding-sync.functions";
+import {
+  getCodeforcesProblemDetails,
+  getGitHubRepoDetails,
+  getLeetCodeProblemDetails,
+} from "@/lib/coding-sync.functions";
 import type { Problem, RepoSummary, SolveLog } from "./platformData";
 
 type Review = {
@@ -101,11 +109,24 @@ function extractLeetCodeSlug(item: Problem): string {
     .replace(/^-|-$/g, "");
 }
 
-function extractCodeforcesRef(item: Problem): string | null {
-  if (!item.url) return null;
-  const match = item.url.match(/problem(?:set\/problem)?\/(\d+)\/([A-Z0-9]+)/i);
-  if (match) return `${match[1]}${match[2]}`;
+function parseCodeforcesRef(item: Problem): { contestId: number; index: string } | null {
+  if (item.url) {
+    const match = item.url.match(/problem(?:set\/problem)?\/(\d+)\/([A-Z0-9]+)/i);
+    if (match?.[1] && match?.[2]) {
+      return { contestId: Number(match[1]), index: match[2].toUpperCase() };
+    }
+  }
   return null;
+}
+
+function parseRepoOwner(repoUrl: string, fallbackHandle: string): string {
+  const match = repoUrl.match(/github\.com\/([^/]+)\//i);
+  return match?.[1] || fallbackHandle || "";
+}
+
+function formatSizeKb(kb: number): string {
+  if (kb >= 1024) return `${(kb / 1024).toFixed(1)} MB`;
+  return `${kb} KB`;
 }
 
 function formatLanguage(raw: string): string {
@@ -128,11 +149,11 @@ function formatLanguage(raw: string): string {
   return map[key] ?? raw;
 }
 
-const LANG_COLORS = ["#4f46e5", "#06b6d4", "#f59e0b", "#10b981", "#ec4899"];
+const LANG_COLORS = ["#818cf8", "#67cfe0", "#f5b96b", "#6ee7b7", "#e89cc7"];
 const DIFF_COLORS: Record<"Easy" | "Medium" | "Hard", string> = {
-  Easy: "#10b981",
-  Medium: "#f59e0b",
-  Hard: "#f43f5e",
+  Easy: "#5ecaa6",
+  Medium: "#f5b96b",
+  Hard: "#f18b9b",
 };
 
 function DifficultyDonut({
@@ -226,15 +247,18 @@ function ProblemView({
   item,
   review,
   update,
+  onOpenRepo,
 }: {
   p: number;
   item: Problem;
   review: Review;
   update: (r: Review) => void;
+  onOpenRepo?: (repoName: string) => void;
 }) {
   const [writing, write] = useState(false);
   const lcSlug = p === 0 ? extractLeetCodeSlug(item) : "";
-  const cfRef = p === 1 ? extractCodeforcesRef(item) : null;
+  const cfParsed = p === 1 ? parseCodeforcesRef(item) : null;
+  const cfRef = cfParsed ? `${cfParsed.contestId}${cfParsed.index}` : null;
 
   const lcDetailQuery = useQuery({
     queryKey: ["lc-problem-detail", lcSlug],
@@ -244,11 +268,30 @@ function ProblemView({
     retry: 1,
   });
 
+  const cfDetailQuery = useQuery({
+    queryKey: ["cf-problem-detail", cfParsed?.contestId, cfParsed?.index],
+    queryFn: () =>
+      getCodeforcesProblemDetails({
+        data: { contestId: cfParsed!.contestId, index: cfParsed!.index },
+      }),
+    enabled: p === 1 && Boolean(cfParsed),
+    staleTime: 1000 * 60 * 60,
+    retry: 1,
+  });
+
   const lcInfo = lcDetailQuery.data;
+  const cfInfo = cfDetailQuery.data;
   const displayDifficulty =
-    lcInfo?.difficulty || (item.detail && item.detail !== "Solved" ? item.detail : "Accepted");
+    lcInfo?.difficulty ||
+    (cfInfo?.rating ? String(cfInfo.rating) : item.detail && item.detail !== "Solved" ? item.detail : "Accepted");
   const displayTags =
-    lcInfo?.topicTags?.length ? lcInfo.topicTags : (item.tags ?? []);
+    lcInfo?.topicTags?.length
+      ? lcInfo.topicTags
+      : cfInfo?.tags?.length
+        ? cfInfo.tags
+        : (item.tags ?? []);
+  const ghRepoFull = p === 2 ? item.tags?.[0] : undefined;
+  const ghRepoShort = ghRepoFull?.split("/").pop();
 
   return (
     <div className="pd-stack">
@@ -258,18 +301,20 @@ function ProblemView({
             {lcInfo?.questionFrontendId
               ? `#${lcInfo.questionFrontendId} · ${displayDifficulty}`
               : cfRef
-                ? `Problem ${cfRef} · ${displayDifficulty}`
+                ? `Problem ${cfRef} · ${cfInfo?.rating ? `Rated ${cfInfo.rating}` : displayDifficulty}`
                 : displayDifficulty}
           </span>
           <small>{item.time}</small>
         </div>
-        <h1>{lcInfo?.title || item.title}</h1>
+        <h1>{lcInfo?.title || (cfInfo?.name && cfRef ? `${cfParsed?.index}. ${cfInfo.name}` : item.title)}</h1>
         <p>
           {p === 0
             ? "LeetCode submission"
             : p === 1
-              ? "Codeforces submission"
-              : "GitHub activity"}
+              ? cfInfo?.contestName || "Codeforces submission"
+              : ghRepoFull
+                ? `${ghRepoFull}`
+                : "GitHub activity"}
           {item.language ? ` · ${item.language}` : ""}
         </p>
 
@@ -295,22 +340,36 @@ function ProblemView({
                   item.minutes ? "Time logged" : lcInfo?.likes ? "Likes" : "Verdict",
                 ],
               ]
-            : [
-                [item.detail || "Rated", p === 1 ? "Rating" : "Type"],
-                [item.language || item.tags?.[0] || "—", p === 1 ? "Language" : "Repository"],
-                [item.verdict || "Accepted", "Verdict"],
-              ],
+            : p === 1
+              ? [
+                  [cfInfo?.rating ?? (item.detail || "Rated"), "Rating"],
+                  [item.language || "—", "Language"],
+                  [cfInfo?.timeLimit || item.verdict || "Accepted", cfInfo?.timeLimit ? "Time limit" : "Verdict"],
+                ]
+              : [
+                  [item.detail || "Commit", "Event"],
+                  [item.language || "GitHub", "Language"],
+                  [item.verdict && item.verdict !== "commit" ? `#${item.verdict}` : "Synced", "Reference"],
+                ],
         )}
 
-        {item.url && (
-          <a className="primary mt-2" href={item.url} target="_blank" rel="noreferrer">
-            Open on {p === 0 ? "LeetCode" : p === 1 ? "Codeforces" : "GitHub"}{" "}
-            <ArrowUpRight size={16} />
-          </a>
-        )}
+        <div className="pd-btn-row mt-2">
+          {item.url && (
+            <a className="primary" href={item.url} target="_blank" rel="noreferrer">
+              Open on {p === 0 ? "LeetCode" : p === 1 ? "Codeforces" : "GitHub"}{" "}
+              <ArrowUpRight size={16} />
+            </a>
+          )}
+          {p === 2 && ghRepoShort && onOpenRepo && (
+            <button type="button" className="secondary" onClick={() => onOpenRepo(ghRepoShort)}>
+              <FolderGit2 size={15} />
+              Inspect repo
+            </button>
+          )}
+        </div>
       </section>
 
-      {p === 0 && (
+      {(p === 0 || p === 1) && (
         <section className="panel pd-perf-panel">
           <div className="between mb-2">
             <div className="flex items-center gap-2.5">
@@ -319,10 +378,17 @@ function ProblemView({
               </span>
               <h2>Problem description</h2>
             </div>
+            {p === 1 && (cfInfo?.timeLimit || cfInfo?.memoryLimit) && (
+              <small className="muted">
+                {[cfInfo.timeLimit, cfInfo.memoryLimit].filter(Boolean).join(" · ")}
+              </small>
+            )}
           </div>
-          {lcDetailQuery.isLoading ? (
-            <p className="muted">Loading statement &amp; examples from LeetCode…</p>
-          ) : lcInfo?.summary ? (
+          {(p === 0 ? lcDetailQuery.isLoading : cfDetailQuery.isLoading) ? (
+            <p className="muted">
+              Loading statement &amp; examples from {p === 0 ? "LeetCode" : "Codeforces"}…
+            </p>
+          ) : p === 0 && lcInfo?.summary ? (
             <>
               <p className="pd-statement">{lcInfo.summary}</p>
               {lcInfo.examples.length > 0 && (
@@ -335,9 +401,34 @@ function ProblemView({
                 </div>
               )}
             </>
+          ) : p === 1 && cfInfo?.statement ? (
+            <>
+              <p className="pd-statement">{cfInfo.statement}</p>
+              {cfInfo.inputSpec && (
+                <div className="pd-cf-spec">
+                  <b>Input</b>
+                  <p className="pd-statement">{cfInfo.inputSpec}</p>
+                </div>
+              )}
+              {cfInfo.outputSpec && (
+                <div className="pd-cf-spec">
+                  <b>Output</b>
+                  <p className="pd-statement">{cfInfo.outputSpec}</p>
+                </div>
+              )}
+              {cfInfo.examples.length > 0 && (
+                <div className="pd-examples">
+                  {cfInfo.examples.map((ex, idx) => (
+                    <pre className="pd-example-box" key={idx}>
+                      {ex}
+                    </pre>
+                  ))}
+                </div>
+              )}
+            </>
           ) : (
             <p className="muted">
-              Full statement is available on LeetCode using the button above.
+              Full statement is available on {p === 0 ? "LeetCode" : "Codeforces"} using the button above.
             </p>
           )}
         </section>
@@ -422,6 +513,213 @@ function ProblemView({
               </>
             )}
           </>
+        )}
+      </section>
+    </div>
+  );
+}
+
+function RepoView({
+  repo,
+  owner,
+  syncedHistory,
+}: {
+  repo: RepoSummary;
+  owner: string;
+  syncedHistory: Problem[];
+}) {
+  const resolvedOwner = parseRepoOwner(repo.url, owner);
+  const repoQuery = useQuery({
+    queryKey: ["gh-repo-detail", resolvedOwner, repo.name],
+    queryFn: () => getGitHubRepoDetails({ data: { owner: resolvedOwner, repo: repo.name } }),
+    enabled: Boolean(resolvedOwner && repo.name),
+    staleTime: 1000 * 60 * 15,
+    retry: 1,
+  });
+
+  const info = repoQuery.data;
+  const fallbackCommits = syncedHistory.filter((item) =>
+    (item.tags ?? []).some((tag) => tag.endsWith(`/${repo.name}`) || tag === repo.name),
+  );
+  const commits = info?.commits ?? [];
+
+  return (
+    <div className="pd-stack">
+      <section className="panel pd-problem">
+        <div className="between flex-wrap gap-2">
+          <div className="flex flex-wrap gap-1.5">
+            <span className="pd-tag">{repo.language || "Repository"}</span>
+            {info?.visibility && <span className="pd-chip-soft">{info.visibility}</span>}
+            {info?.license && (
+              <span className="pd-chip-soft">
+                <Scale size={11} /> {info.license}
+              </span>
+            )}
+            {info?.defaultBranch && (
+              <span className="pd-chip-soft">
+                <GitBranch size={11} /> {info.defaultBranch}
+              </span>
+            )}
+          </div>
+        </div>
+        <h1>{repo.name}</h1>
+        <p>{info?.description || repo.description || "Public GitHub repository"}</p>
+
+        {info?.topics && info.topics.length > 0 && (
+          <div className="pd-chips mt-3">
+            {info.topics.map((topic) => (
+              <span key={topic}>{topic}</span>
+            ))}
+          </div>
+        )}
+
+        {metrics([
+          [info?.stars ?? repo.stars, "Stars"],
+          [info?.forks ?? repo.forks, "Forks"],
+          [info ? formatSizeKb(info.sizeKb) : repo.language || "—", info ? "Size" : "Language"],
+        ])}
+
+        <div className="pd-repo-dates">
+          <span>{formatRepoDate(info?.pushedAt || repo.updated_at)}</span>
+          {info && (
+            <span>
+              {info.openIssues} {info.openIssues === 1 ? "issue" : "issues"} · Created{" "}
+              {new Date(info.createdAt).toLocaleDateString("en-IN", {
+                day: "numeric",
+                month: "short",
+                year: "numeric",
+              })}
+            </span>
+          )}
+        </div>
+
+        <div className="pd-btn-row mt-3">
+          <a className="primary" href={info?.htmlUrl || repo.url} target="_blank" rel="noreferrer">
+            Open on GitHub <ArrowUpRight size={16} />
+          </a>
+          {info?.homepage && (
+            <a className="secondary" href={info.homepage} target="_blank" rel="noreferrer">
+              <Globe size={15} /> Live demo
+            </a>
+          )}
+        </div>
+      </section>
+
+      <section className="panel pd-editorial-card">
+        <div className="between pd-ed-head">
+          <h2>Languages</h2>
+          <span className="pd-ed-meta">
+            {info?.languages.length ? `${info.languages.length} detected` : repo.language || "—"}
+          </span>
+        </div>
+        {repoQuery.isLoading ? (
+          <p className="muted">Loading repository languages…</p>
+        ) : info?.languages && info.languages.length > 0 ? (
+          <>
+            <div className="pd-seg-track" aria-label="Repository language distribution">
+              {info.languages.map((lang, idx) => (
+                <span
+                  key={lang.name}
+                  style={{
+                    flex: Math.max(lang.bytes, 1),
+                    background: LANG_COLORS[idx % LANG_COLORS.length],
+                  }}
+                />
+              ))}
+            </div>
+            <div className="pd-lang-grid">
+              {info.languages.map((lang, idx) => (
+                <div key={lang.name} className="pd-lang-item">
+                  <i
+                    className="pd-lang-dot"
+                    style={{ background: LANG_COLORS[idx % LANG_COLORS.length] }}
+                  />
+                  <span className="pd-lang-name">{lang.name}</span>
+                  <b className="pd-lang-val">{lang.percent}%</b>
+                </div>
+              ))}
+            </div>
+          </>
+        ) : (
+          <p className="muted">Primary language: {repo.language || "Not specified"}.</p>
+        )}
+      </section>
+
+      <section className="panel pd-editorial-card">
+        <div className="between pd-ed-head">
+          <h2>
+            <BookOpen size={17} />
+            README overview
+          </h2>
+        </div>
+        {repoQuery.isLoading ? (
+          <p className="muted">Loading README from GitHub…</p>
+        ) : info?.readmeExcerpt ? (
+          <p className="pd-statement pd-readme-excerpt">{info.readmeExcerpt}</p>
+        ) : (
+          <p className="muted">No README file found for this repository.</p>
+        )}
+      </section>
+
+      <section className="panel pd-editorial-card">
+        <div className="between pd-ed-head">
+          <h2>
+            <GitCommitHorizontal size={18} />
+            Recent commits
+          </h2>
+          <span className="pd-ed-meta">
+            {commits.length || fallbackCommits.length} latest
+          </span>
+        </div>
+        {repoQuery.isLoading ? (
+          <p className="muted">Loading commit history…</p>
+        ) : commits.length > 0 ? (
+          <div className="pd-commit-list">
+            {commits.map((c) => (
+              <a
+                className="pd-commit-row"
+                key={c.sha}
+                href={c.url}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <div className="pd-commit-top">
+                  <span className="pd-sha-pill">{c.shortSha}</span>
+                  <small>
+                    {c.author} ·{" "}
+                    {new Date(c.date).toLocaleDateString("en-IN", {
+                      day: "numeric",
+                      month: "short",
+                      year: "numeric",
+                    })}
+                  </small>
+                  <ArrowUpRight size={14} className="ml-auto muted" />
+                </div>
+                <b>{c.message}</b>
+              </a>
+            ))}
+          </div>
+        ) : fallbackCommits.length > 0 ? (
+          <div className="pd-commit-list">
+            {fallbackCommits.map((c) => (
+              <a
+                className="pd-commit-row"
+                key={c.id}
+                href={c.url || repo.url}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <div className="pd-commit-top">
+                  <span className="pd-sha-pill">{c.detail}</span>
+                  <small>{c.time}</small>
+                  <ArrowUpRight size={14} className="ml-auto muted" />
+                </div>
+                <b>{c.title}</b>
+              </a>
+            ))}
+          </div>
+        ) : (
+          <p className="muted">No recent commits returned for this repository.</p>
         )}
       </section>
     </div>
@@ -555,13 +853,24 @@ export default function PlatformPage({
       (filter === "All" || r.language === filter),
   );
 
-  // Real difficulty counts from synced stats (LeetCode)
-  const difficultyRows: Array<{ level: "Easy" | "Medium" | "Hard"; count: number }> =
-    p === 0 && detail
+  const difficultyRows: Array<{ level: "Easy" | "Medium" | "Hard"; count: number; hint?: string }> =
+    !github && detail
       ? [
-          { level: "Easy", count: detail.easy_solved },
-          { level: "Medium", count: detail.medium_solved },
-          { level: "Hard", count: detail.hard_solved },
+          {
+            level: "Easy",
+            count: detail.easy_solved,
+            hint: p === 1 ? "< 1200" : undefined,
+          },
+          {
+            level: "Medium",
+            count: detail.medium_solved,
+            hint: p === 1 ? "1200–1899" : undefined,
+          },
+          {
+            level: "Hard",
+            count: detail.hard_solved,
+            hint: p === 1 ? "1900+" : undefined,
+          },
         ]
       : [];
   const diffTotal = difficultyRows.reduce((acc, r) => acc + r.count, 0);
@@ -683,7 +992,7 @@ export default function PlatformPage({
         <button aria-label="Back" onClick={() => (selected ? pick("") : back())}>
           <ArrowLeft size={20} />
         </button>
-        <h1>{selected ? (github ? "Repository" : "Problem details") : name}</h1>
+        <h1>{selected ? (repo ? "Repository" : p === 2 ? "Activity details" : "Problem details") : name}</h1>
         {selected ? (
           saveButton(selected, current?.title || selected)
         ) : (
@@ -699,52 +1008,10 @@ export default function PlatformPage({
           item={current}
           review={data.reviews[selected] || {}}
           update={(patch) => update(selected, patch)}
+          onOpenRepo={(repoName) => inspect(repoName)}
         />
       ) : repo ? (
-        <div className="pd-stack">
-          <section className="panel pd-problem">
-            <span className="pd-tag">{repo.language || "Repository"}</span>
-            <h1>{repo.name}</h1>
-            <p>{repo.description || "Public GitHub repository"}</p>
-            {metrics([
-              [repo.stars, "Stars"],
-              [repo.forks, "Forks"],
-              [repo.language || "—", "Language"],
-            ])}
-            <p>{formatRepoDate(repo.updated_at)}</p>
-            <a className="primary mt-2" href={repo.url} target="_blank" rel="noreferrer">
-              Open repository on GitHub <ArrowUpRight size={16} />
-            </a>
-          </section>
-          <section className="panel">
-            <h2>
-              <GitCommitHorizontal size={19} />
-              Recent synced activity
-            </h2>
-            {(() => {
-              const matchingCommits = history.filter((item) =>
-                (item.tags ?? []).some((tag) => tag.endsWith(`/${repo.name}`) || tag === repo.name),
-              );
-              if (matchingCommits.length === 0) {
-                return <p>No recent public push or PR events recorded for this repository.</p>;
-              }
-              return (
-                <div>
-                  {matchingCommits.map((c) => (
-                    <div className="pd-entry" key={c.id}>
-                      <a href={c.url || repo.url} target="_blank" rel="noreferrer">
-                        <small>
-                          {c.detail} · {c.time}
-                        </small>
-                        <b>{c.title}</b>
-                      </a>
-                    </div>
-                  ))}
-                </div>
-              );
-            })()}
-          </section>
-        </div>
+        <RepoView repo={repo} owner={handle} syncedHistory={history} />
       ) : (
         <>
           <section className="pd-hero">
@@ -870,70 +1137,84 @@ export default function PlatformPage({
                     </button>
                   )}
                 </div>
+                <small className="mb-1 block muted">
+                  {history.length} recent synced {history.length === 1 ? "event" : "events"}
+                </small>
                 {history.length === 0 ? (
                   <p>
                     No recent public push or PR events synced from GitHub yet. Private commits appear
                     in your contribution count above.
                   </p>
                 ) : (
-                  history.map((item) => (
-                    <div className="pd-entry" key={item.id}>
-                      <a href={item.url || profileUrl} target="_blank" rel="noreferrer">
-                        <small>
-                          {item.tags?.[0] ? `${item.tags[0]} · ` : ""}
-                          {item.time}
-                        </small>
-                        <b>{item.title}</b>
-                        <div className="pd-meta">
-                          <span className="pd-tag">{item.detail}</span>
-                          <span>Open on GitHub</span>
-                          <ArrowUpRight size={14} />
-                        </div>
-                      </a>
-                    </div>
-                  ))
+                  history.map((item) => {
+                    const isPr = item.detail.toLowerCase().includes("pull");
+                    return (
+                      <div className="pd-entry" key={item.id}>
+                        <button onClick={() => inspect(item.id)}>
+                          <small>
+                            {item.tags?.[0] || "GitHub"} · {item.time}
+                          </small>
+                          <b>
+                            {isPr ? <GitPullRequest size={16} /> : <GitCommitHorizontal size={16} />}
+                            {item.title}
+                          </b>
+                          <div className="pd-meta">
+                            <span className="pd-tag">{item.detail}</span>
+                            {item.language && (
+                              <span className="pd-lang-chip">
+                                <CodeXml size={13} />
+                                {item.language}
+                              </span>
+                            )}
+                          </div>
+                        </button>
+                        {saveButton(item.id, item.title)}
+                      </div>
+                    );
+                  })
                 )}
               </section>
             )}
 
             {!github && tab === 1 && (
               <>
-                {p === 0 && (
-                  <section className="panel pd-editorial-card">
-                    <div className="between pd-ed-head">
-                      <h2>Difficulty breakdown</h2>
-                      <span className="pd-ed-meta">{number(total)} total</span>
-                    </div>
+                <section className="panel pd-editorial-card">
+                  <div className="between pd-ed-head">
+                    <h2>Difficulty breakdown</h2>
+                    <span className="pd-ed-meta">{number(total)} total</span>
+                  </div>
 
-                    {total === 0 ? (
-                      <p className="mt-2">No problems solved on LeetCode yet.</p>
-                    ) : (
-                      <div className="pd-donut-layout">
-                        <DifficultyDonut rows={difficultyRows} total={diffTotal || total} />
-                        <div className="pd-legend">
-                          {difficultyRows.map(({ level, count }) => {
-                            const pct = Math.round((count / Math.max(diffTotal || total, 1)) * 100);
-                            return (
-                              <div key={level} className="pd-legend-row">
-                                <span className="pd-legend-left">
-                                  <i
-                                    className="pd-legend-bar"
-                                    style={{ background: DIFF_COLORS[level] }}
-                                  />
-                                  <span>{level}</span>
+                  {total === 0 ? (
+                    <p className="mt-2">No problems solved on {name} yet.</p>
+                  ) : (
+                    <div className="pd-donut-layout">
+                      <DifficultyDonut rows={difficultyRows} total={diffTotal || total} />
+                      <div className="pd-legend">
+                        {difficultyRows.map(({ level, count, hint }) => {
+                          const pct = Math.round((count / Math.max(diffTotal || total, 1)) * 100);
+                          return (
+                            <div key={level} className="pd-legend-row">
+                              <span className="pd-legend-left">
+                                <i
+                                  className="pd-legend-bar"
+                                  style={{ background: DIFF_COLORS[level] }}
+                                />
+                                <span>
+                                  {level}
+                                  {hint ? <em className="pd-legend-hint"> {hint}</em> : null}
                                 </span>
-                                <span className="pd-legend-right">
-                                  <b>{count}</b>
-                                  <small>{pct}%</small>
-                                </span>
-                              </div>
-                            );
-                          })}
-                        </div>
+                              </span>
+                              <span className="pd-legend-right">
+                                <b>{count}</b>
+                                <small>{pct}%</small>
+                              </span>
+                            </div>
+                          );
+                        })}
                       </div>
-                    )}
-                  </section>
-                )}
+                    </div>
+                  )}
+                </section>
 
                 {p === 1 && (
                   <section className="panel pd-editorial-card">

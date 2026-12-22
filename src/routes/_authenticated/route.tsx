@@ -204,7 +204,10 @@ function MobileMakeShell({ user }: { user: User }) {
   // Backfill GitHub & LeetCode submission metadata once if synced prior to enrichment
   const autoSyncedRef = useRef(false);
   const needsBackfill =
-    Boolean(accounts?.github_handle && ghDetail.topRepos === undefined) ||
+    Boolean(
+      accounts?.github_handle &&
+        (ghDetail.topRepos === undefined || !subs.some((s) => s.platform === "github")),
+    ) ||
     Boolean(
       accounts?.leetcode_handle &&
         subs.some((s) => s.platform === "leetcode" && (!s.difficulty || !s.tags?.length)),
@@ -231,7 +234,19 @@ function MobileMakeShell({ user }: { user: User }) {
   const recentLogs = subs.map((s) => ({
     title: s.title,
     platform: s.platform === "leetcode" ? 0 : s.platform === "codeforces" ? 1 : 2,
-    detail: s.difficulty ?? (s.platform === "github" ? (s.verdict === "pr" ? "PR" : "Commit") : s.verdict || "Solved"),
+    detail:
+      s.difficulty ??
+      (s.platform === "github"
+        ? s.verdict === "pr"
+          ? "Pull Request"
+          : s.verdict === "branch"
+            ? "New Branch"
+            : s.verdict === "repo"
+              ? "New Repo"
+              : s.verdict && s.verdict !== "commit"
+                ? `Commit · ${s.verdict}`
+                : "Commit"
+        : s.verdict || "Solved"),
     time: formatRel(s.solved_at),
     dateKey: new Date(s.solved_at).toLocaleDateString("sv-SE"),
     url: s.url ?? undefined,
