@@ -1,4 +1,5 @@
 import {
+  useEffect,
   useLayoutEffect,
   useRef,
   useState,
@@ -63,6 +64,8 @@ type Props = {
   log: () => void;
   data: WorkspaceData;
   setData: Dispatch<SetStateAction<WorkspaceData>>;
+  initialTitle?: string;
+  onConsumeInitial?: () => void;
   detail?: {
     total_solved: number;
     easy_solved: number;
@@ -445,6 +448,8 @@ export default function PlatformPage({
   log,
   data,
   setData,
+  initialTitle,
+  onConsumeInitial,
   detail,
 }: Props) {
   const github = p === 2;
@@ -455,6 +460,19 @@ export default function PlatformPage({
   const [sort, order] = useState("Recent");
   const [savedOnly, bookmark] = useState(false);
   const [selected, pick] = useState("");
+
+  useEffect(() => {
+    if (!initialTitle) return;
+    const match = logs
+      .filter((l) => l.platform === p)
+      .map((l, i) => ({ id: `${platformKey}-${i}-${l.title}`, title: l.title }))
+      .find((entry) => entry.title === initialTitle);
+    if (match) {
+      choose(0);
+      pick(match.id);
+    }
+    onConsumeInitial?.();
+  }, [initialTitle, logs, p, platformKey, onConsumeInitial]);
 
   const position = useRef(0);
   const previousCount = useRef(logs.length);

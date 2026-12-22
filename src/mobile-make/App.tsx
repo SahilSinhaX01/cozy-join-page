@@ -1932,15 +1932,17 @@ function Session({ end, live }: { end: (message: string) => void; live?: MobileM
     ]);
   }, [live?.displayName, live?.handles?.leetcode, live?.handles?.codeforces, live?.handles?.github]);
   const [platform, setPlatform] = useState<number | null>(null);
+  const [initialProblemTitle, setInitialProblemTitle] = useState<string>("");
   const [workspace, setWorkspace] = useState<WorkspaceData>({
     reviews: {},
     completed: {},
     tasks: {},
   });
   const returnScroll = useRef<number | null>(null);
-  function showPlatform(index: number) {
+  function showPlatform(index: number, problemTitle = "") {
     returnScroll.current = window.scrollY;
     open("");
+    setInitialProblemTitle(problemTitle);
     setPlatform(index);
     window.scrollTo(0, 0);
   }
@@ -1953,6 +1955,7 @@ function Session({ end, live }: { end: (message: string) => void; live?: MobileM
   function go(i: number) {
     previewEvent("");
     returnScroll.current = null;
+    setInitialProblemTitle("");
     setPlatform(null);
     showSettings(false);
     inspectBadge(null);
@@ -2226,7 +2229,7 @@ function Session({ end, live }: { end: (message: string) => void; live?: MobileM
   const recent = (full = false) => {
     const visibleItems = feed
       .filter((item) => !full || filter === "All" || platforms[item.platform] === filter)
-      .slice(0, full ? undefined : 4);
+      .slice(0, full ? undefined : 3);
     if (visibleItems.length === 0) {
       return <p className="muted py-3 text-sm">No recent activity synced yet.</p>;
     }
@@ -2236,7 +2239,7 @@ function Session({ end, live }: { end: (message: string) => void; live?: MobileM
           <button
             className="row w-full text-left"
             key={`${item.title}-${i}`}
-            onClick={() => showPlatform(item.platform)}
+            onClick={() => showPlatform(item.platform, item.title)}
           >
             <Logo p={item.platform} />
             <div className="grow min-w-0">
@@ -2560,7 +2563,12 @@ function Session({ end, live }: { end: (message: string) => void; live?: MobileM
               detail={live?.platformDetails?.[platform]}
               data={workspace}
               setData={setWorkspace}
-              back={() => setPlatform(null)}
+              initialTitle={initialProblemTitle}
+              onConsumeInitial={() => setInitialProblemTitle("")}
+              back={() => {
+                setInitialProblemTitle("");
+                setPlatform(null);
+              }}
               log={() => open("Log solve")}
             />
           </Suspense>
