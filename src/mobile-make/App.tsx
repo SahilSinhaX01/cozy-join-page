@@ -2351,7 +2351,19 @@ function Session({ end, live }: { end: (message: string) => void; live?: MobileM
         </button>
       )}
       <section className="panel profile-hero">
-        <div className="sky-cover" />
+        <div className="sky-cover">
+          <video
+            className="sky-cover-video"
+            src="/profile-cover-bg.mp4"
+            poster="/cover.webp"
+            autoPlay
+            loop
+            muted
+            playsInline
+            preload="auto"
+            aria-hidden="true"
+          />
+        </div>
         <button
           aria-label="Edit avatar"
           className="profile-avatar"
@@ -2455,7 +2467,7 @@ function Session({ end, live }: { end: (message: string) => void; live?: MobileM
         <div className="wrap between">
           <button className="brand" onClick={() => go(0)}>
             <span>
-              <CodeXml strokeWidth={2.6} size={24} />
+              <img src="/gitfit-logo.png" alt="GitFit" className="brand-logo" />
             </span>
             GitFit
           </button>

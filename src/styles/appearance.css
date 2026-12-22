@@ -171,7 +171,7 @@ html:has(.app-theme[data-mode="dark"]),
     :is(
       .primary:not(.danger-action),
       .orbit .log-button,
-      .brand span,
+      .brand span:not(:has(.brand-logo)),
       .sms-controls button,
       .quest-check[aria-pressed="true"] span,
       .mail-bell span,
