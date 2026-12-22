@@ -446,6 +446,22 @@ html:has(.app-theme[data-mode="dark"]),
   & .pref-summary:before {
     opacity: 0.18;
   }
+  & .goal-metric-btn:hover {
+    background: #ffffff0d;
+  }
+  & .streak-detail-tile,
+  & .streak-period-box,
+  & .streak-day-row {
+    background: #1c1d24;
+    border-color: #ffffff14;
+  }
+  & .streak-week-pill {
+    background: #15161c;
+    border-color: #ffffff12;
+  }
+  & .streak-week-pill span {
+    background: #272936;
+  }
 }
 @media (prefers-reduced-transparency: reduce) {
   .app-theme[data-mode="dark"][data-glass="true"] {

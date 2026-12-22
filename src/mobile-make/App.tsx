@@ -933,6 +933,7 @@ function Goals({
   badges,
   extra,
   streakNow,
+  streakMax,
   heatmapData,
 }: {
   reward: ReturnType<typeof useRewards>["badges"][number];
@@ -944,10 +945,17 @@ function Goals({
   badges: () => void;
   extra: number;
   streakNow: number;
-  heatmapData?: { date: string; count: number }[];
+  streakMax: number;
+  heatmapData?: {
+    date: string;
+    count: number;
+    leetcode?: number;
+    codeforces?: number;
+    github?: number;
+  }[];
 }) {
   const { weekly, setWeekly, weeklyGoal, quests, setQuests } = plan;
-  const [sheet, show] = useState<"quest" | "delete" | null>(null);
+  const [sheet, show] = useState<"quest" | "delete" | "streak" | "quests-info" | null>(null);
   const [editing, edit] = useState<Quest | null>(null);
   const period = weekly ? "Weekly" : "Daily";
   const [automatic, setAutomatic] = useState(false);
@@ -958,6 +966,46 @@ function Goals({
   const done = list.filter((q) => q.count >= q.target);
   const xp = done.reduce((a, q) => a + q.xp, 0);
   const possible = list.reduce((a, q) => a + q.xp, 0);
+
+  const bestStreak = Math.max(streakNow, streakMax);
+  const todayCount = series[series.length - 1] ?? 0;
+  const weekCounts = series.slice(-(monday + 1));
+  const weekTotal = weekCounts.reduce((sum, n) => sum + n, 0);
+  const weekActiveDays = weekCounts.filter((n) => n > 0).length;
+  const todayKey = dateAgo(0).toLocaleDateString("sv-SE");
+  const activeDayMap = new Map<
+    string,
+    { date: string; count: number; leetcode: number; codeforces: number; github: number }
+  >();
+  for (const h of heatmapData ?? []) {
+    const prev = activeDayMap.get(h.date) ?? {
+      date: h.date,
+      count: 0,
+      leetcode: 0,
+      codeforces: 0,
+      github: 0,
+    };
+    activeDayMap.set(h.date, {
+      date: h.date,
+      count: prev.count + h.count,
+      leetcode: prev.leetcode + (h.leetcode ?? 0),
+      codeforces: prev.codeforces + (h.codeforces ?? 0),
+      github: prev.github + (h.github ?? 0),
+    });
+  }
+  if (extra > 0) {
+    const prevToday = activeDayMap.get(todayKey) ?? {
+      date: todayKey,
+      count: 0,
+      leetcode: 0,
+      codeforces: 0,
+      github: 0,
+    };
+    activeDayMap.set(todayKey, { ...prevToday, count: prevToday.count + extra });
+  }
+  const activeDays = Array.from(activeDayMap.values())
+    .filter((d) => d.count > 0)
+    .sort((a, b) => b.date.localeCompare(a.date));
   function update(q: Quest, count: number) {
     setQuests(quests.map((item) => (item.id === q.id ? { ...q, count } : item)));
   }
@@ -1007,27 +1055,48 @@ function Goals({
             </button>
           </div>
           <div className="goal-metrics">
-            <div>
+            <button
+              type="button"
+              className="goal-metric-btn"
+              onClick={() => show("streak")}
+              aria-label="Inspect streak and consistency details"
+            >
               <b>
                 <Flame size={17} fill="#ff9a34" color="#ff782f" />
-                {streakNow} days
+                {streakNow} {streakNow === 1 ? "day" : "days"}
               </b>
-              <small>Current streak</small>
-            </div>
-            <div>
+              <small>
+                Current streak <ChevronRight size={12} />
+              </small>
+            </button>
+            <button
+              type="button"
+              className="goal-metric-btn"
+              onClick={() => show("quests-info")}
+              aria-label="Inspect quest XP details"
+            >
               <b key={xp}>
                 <Zap size={17} color="#e49a05" fill="#ffc53d" />
                 {xp}
               </b>
-              <small>Quest XP</small>
-            </div>
-            <div>
+              <small>
+                Quest XP <ChevronRight size={12} />
+              </small>
+            </button>
+            <button
+              type="button"
+              className="goal-metric-btn"
+              onClick={() => show("quests-info")}
+              aria-label="Inspect completed quests breakdown"
+            >
               <b>
                 <CircleCheck size={17} className="green" />
                 {done.length}/{list.length}
               </b>
-              <small>Quests done</small>
-            </div>
+              <small>
+                Quests done <ChevronRight size={12} />
+              </small>
+            </button>
           </div>
         </section>
         <WeeklyPace value={plan.targets} today={monday} series={series} edit={editPlan} />
@@ -1147,9 +1216,194 @@ function Goals({
       <Heatmap extra={extra} heatmapData={heatmapData} />
       {sheet && (
         <Modal
-          title={sheet === "delete" ? "Delete quest?" : editing ? "Edit quest" : "New quest"}
+          title={
+            sheet === "delete"
+              ? "Delete quest?"
+              : sheet === "streak"
+                ? "Streak & consistency"
+                : sheet === "quests-info"
+                  ? `${period} quest details`
+                  : editing
+                    ? "Edit quest"
+                    : "New quest"
+          }
           close={() => show(null)}
         >
+          {sheet === "streak" && (
+            <div className="streak-detail-sheet">
+              <div className="streak-detail-grid">
+                <div className="streak-detail-tile">
+                  <strong>
+                    <Flame size={16} fill="#ff9a34" color="#ff782f" />
+                    {streakNow} {streakNow === 1 ? "day" : "days"}
+                  </strong>
+                  <small>Current streak</small>
+                </div>
+                <div className="streak-detail-tile">
+                  <strong>
+                    <Trophy size={16} color="#5853dc" />
+                    {bestStreak} {bestStreak === 1 ? "day" : "days"}
+                  </strong>
+                  <small>Best streak</small>
+                </div>
+                <div className="streak-detail-tile">
+                  <strong>{activeDays.length}</strong>
+                  <small>Active days</small>
+                </div>
+              </div>
+
+              <div className="streak-period-box">
+                <div className="between">
+                  <b>{weekly ? "This week’s streak" : "Today’s status"}</b>
+                  <span>
+                    {weekly
+                      ? `${weekActiveDays}/${monday + 1} active days · ${weekTotal} total`
+                      : todayCount > 0
+                        ? `${todayCount} logged today`
+                        : "0 logged today"}
+                  </span>
+                </div>
+                <p>
+                  {todayCount > 0
+                    ? `Streak active today with ${todayCount} ${todayCount === 1 ? "activity" : "activities"} recorded.`
+                    : streakNow > 0
+                      ? `Log 1 problem or commit today to extend your ${streakNow}-day streak.`
+                      : bestStreak > 0
+                        ? `Your best run is ${bestStreak} ${bestStreak === 1 ? "day" : "days"}. Log 1 problem or commit today to start a new streak.`
+                        : "Solve a problem on LeetCode or Codeforces or push a GitHub commit today to start your streak."}
+                </p>
+                <div className="streak-week-pills">
+                  {Array.from({ length: 7 }, (_, i) => {
+                    const offset = monday - i;
+                    const count =
+                      offset >= 0 ? (weekCounts[i] ?? 0) : 0;
+                    const active = offset >= 0 && count > 0;
+                    const isToday = i === monday;
+                    return (
+                      <div
+                        key={i}
+                        className={`streak-week-pill${active ? " is-active" : ""}${isToday ? " is-today" : ""}`}
+                      >
+                        <small>{weekday(offset)}</small>
+                        <span>{active ? <Check size={13} strokeWidth={3} /> : dateAgo(offset).getDate()}</span>
+                        <em>{offset < 0 ? "—" : active ? count : "0"}</em>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="streak-recent-days">
+                <div className="between mb-2">
+                  <b>Recent active days</b>
+                  <small className="muted">{activeDays.length} total recorded</small>
+                </div>
+                {activeDays.length === 0 ? (
+                  <p className="muted">No active coding days recorded in the current history yet.</p>
+                ) : (
+                  activeDays.slice(0, 7).map((d) => {
+                    const parsed = new Date(`${d.date}T00:00:00`);
+                    const label = Number.isNaN(parsed.getTime())
+                      ? d.date
+                      : parsed.toLocaleDateString("en-IN", {
+                          weekday: "short",
+                          day: "numeric",
+                          month: "short",
+                        });
+                    const parts = [
+                      d.leetcode ? `${d.leetcode} LC` : "",
+                      d.codeforces ? `${d.codeforces} CF` : "",
+                      d.github ? `${d.github} GH` : "",
+                    ].filter(Boolean);
+                    return (
+                      <div className="streak-day-row" key={d.date}>
+                        <div>
+                          <b>{label}</b>
+                          <small>{parts.length ? parts.join(" · ") : "Synced platform activity"}</small>
+                        </div>
+                        <span>
+                          {d.count} {d.count === 1 ? "activity" : "activities"}
+                        </span>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+
+              <div className="grid grid-cols-2 gap-3 mt-4">
+                <button className="secondary" onClick={() => show(null)}>
+                  Close
+                </button>
+                <button
+                  className="primary"
+                  onClick={() => {
+                    show(null);
+                    log();
+                  }}
+                >
+                  <Plus size={16} />
+                  Log solve
+                </button>
+              </div>
+            </div>
+          )}
+          {sheet === "quests-info" && (
+            <div className="streak-detail-sheet">
+              <div className="streak-detail-grid">
+                <div className="streak-detail-tile">
+                  <strong>
+                    <Zap size={16} color="#e49a05" fill="#ffc53d" />
+                    {xp} XP
+                  </strong>
+                  <small>Earned ({period})</small>
+                </div>
+                <div className="streak-detail-tile">
+                  <strong>{possible - xp} XP</strong>
+                  <small>Remaining</small>
+                </div>
+                <div className="streak-detail-tile">
+                  <strong>
+                    {done.length}/{list.length}
+                  </strong>
+                  <small>Quests done</small>
+                </div>
+              </div>
+              <div className="streak-recent-days">
+                {list.map((q) => {
+                  const isDone = q.count >= q.target;
+                  return (
+                    <div className="streak-day-row" key={q.id}>
+                      <div>
+                        <b>{q.title}</b>
+                        <small>
+                          {q.rule ? "Auto-synced" : "Manual"} · +{q.xp} XP
+                        </small>
+                      </div>
+                      <span className={isDone ? "is-done" : ""}>
+                        {isDone ? "Completed" : `${q.count}/${q.target}`}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+              <div className="grid grid-cols-2 gap-3 mt-4">
+                <button className="secondary" onClick={() => show(null)}>
+                  Close
+                </button>
+                <button
+                  className="primary"
+                  onClick={() => {
+                    setAutomatic(false);
+                    edit(null);
+                    show("quest");
+                  }}
+                >
+                  <Plus size={16} />
+                  New quest
+                </button>
+              </div>
+            </div>
+          )}
           {sheet === "quest" && (
             <form
               onSubmit={(e) => {
@@ -2736,6 +2990,7 @@ function Session({ end, live }: { end: (message: string) => void; live?: MobileM
             practice={<Practice practice={practice} record={(entry) => add([entry, ...logs])} />}
             extra={logs.length}
             streakNow={streakNow}
+            streakMax={streakMax}
             heatmapData={live?.heatmap}
           />
         )}

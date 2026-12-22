@@ -1631,10 +1631,26 @@ dialog.panel[open] {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   text-align: center;
-  padding: 18px 4px;
+  padding: 12px 4px;
 }
-.goal-metrics > div + div {
+.goal-metrics > :is(div, button) + :is(div, button) {
   border-left: 1px solid var(--line);
+}
+.goal-metric-btn {
+  appearance: none;
+  background: transparent;
+  border: 0;
+  border-radius: 12px;
+  padding: 6px 4px;
+  cursor: pointer;
+  color: inherit;
+  transition: background 0.16s ease, transform 0.12s ease;
+}
+.goal-metric-btn:hover {
+  background: #5b55d60e;
+}
+.goal-metric-btn:active {
+  transform: scale(0.98);
 }
 .goal-metrics b {
   display: flex;
@@ -1648,8 +1664,148 @@ dialog.panel[open] {
 }
 .goal-metrics small {
   font-size: 11px;
-  display: block;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
   margin-top: 4px;
+  color: var(--muted);
+}
+.streak-detail-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.streak-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.streak-detail-tile {
+  background: #f5f7fd;
+  border: 1px solid #e6eaf6;
+  border-radius: 14px;
+  padding: 10px 8px;
+  text-align: center;
+}
+.streak-detail-tile strong {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: 15px;
+  font-weight: 720;
+  color: var(--ink);
+}
+.streak-detail-tile small {
+  display: block;
+  margin-top: 3px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.streak-period-box {
+  background: #f7f8fc;
+  border: 1px solid #e7eaf6;
+  border-radius: 16px;
+  padding: 12px 13px;
+}
+.streak-period-box b {
+  font-size: 13.5px;
+  color: var(--ink);
+}
+.streak-period-box .between span {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--accent, #5853dc);
+}
+.streak-period-box p {
+  margin: 6px 0 12px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.streak-week-pills {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+  text-align: center;
+}
+.streak-week-pill {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 2px;
+  border-radius: 12px;
+  background: #ffffff;
+  border: 1px solid #e6eaf6;
+}
+.streak-week-pill.is-today {
+  border-color: #5853dc;
+}
+.streak-week-pill small {
+  font-size: 10px;
+  color: var(--muted);
+}
+.streak-week-pill span {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 650;
+  background: #eef1fa;
+  color: var(--ink);
+}
+.streak-week-pill.is-active span {
+  background: #5853dc;
+  color: #fff;
+}
+.streak-week-pill em {
+  font-style: normal;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.streak-week-pill.is-active em {
+  color: #16a34a;
+}
+.streak-recent-days {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 210px;
+  overflow-y: auto;
+}
+.streak-day-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: 12px;
+  background: #f7f8fc;
+  border: 1px solid #e7eaf6;
+}
+.streak-day-row b {
+  display: block;
+  font-size: 13px;
+  color: var(--ink);
+}
+.streak-day-row small {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+}
+.streak-day-row span {
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--accent, #5853dc);
+  white-space: nowrap;
+}
+.streak-day-row span.is-done {
+  color: #16a34a;
 }
 .quest-title {
   margin: 24px 0 13px;
