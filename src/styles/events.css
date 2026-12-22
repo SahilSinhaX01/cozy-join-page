@@ -692,12 +692,13 @@ header [aria-label="Events"][aria-pressed="true"] {
   color: var(--navy);
 }
 &[data-mode="dark"] .ev-source-rail button[aria-pressed="true"] {
-  background: #fafafa;
-  color: #101012;
+  background: var(--action);
+  color: #081c21;
+  border-color: transparent;
 }
 &[data-mode="dark"] .ev-source-rail button[aria-pressed="true"] small {
-  background: #10101218;
-  color: #101012;
+  background: #081c2122;
+  color: #081c21;
 }
 &[data-mode="dark"] .ev-meta span.ev-prize-chip {
   background: var(--soft-accent);

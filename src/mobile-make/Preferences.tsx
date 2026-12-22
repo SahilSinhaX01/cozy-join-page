@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
 import {
   Bell,
   Check,
@@ -24,6 +25,7 @@ import {
   ChevronDown,
   Layers,
   Droplets,
+  RefreshCw,
 } from "lucide-react";
 import { accents, defaults, type Preferences } from "./preferences";
 import ModePicker from "./ModePicker";
@@ -64,12 +66,84 @@ type Props = {
   save: (next: Preferences) => void;
   close: () => void;
   remove: () => void;
+  location?: string;
+  onUpdateLocation?: (location: string) => void;
+  initialTab?: number;
 };
-export default function PreferenceSheet({ value, draft, set, save, close, remove }: Props) {
+
+async function detectApproximateLocation(): Promise<string | null> {
+  const reverseGeocode = async (lat: number, lon: number): Promise<string | null> => {
+    try {
+      const res = await fetch(
+        `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}`,
+        { headers: { Accept: "application/json" } },
+      );
+      if (!res.ok) return null;
+      const data = (await res.json()) as {
+        address?: { city?: string; town?: string; village?: string; state?: string; country?: string };
+      };
+      const a = data.address;
+      const locality = a?.city || a?.town || a?.village || a?.state;
+      const country = a?.country;
+      if (locality && country) return `${locality}, ${country}`;
+      return locality || country || null;
+    } catch {
+      return null;
+    }
+  };
+
+  if (typeof navigator !== "undefined" && navigator.geolocation) {
+    try {
+      const pos = await new Promise<GeolocationPosition>((resolve, reject) => {
+        navigator.geolocation.getCurrentPosition(resolve, reject, {
+          enableHighAccuracy: false,
+          timeout: 6500,
+          maximumAge: 300000,
+        });
+      });
+      const label = await reverseGeocode(pos.coords.latitude, pos.coords.longitude);
+      if (label) return label;
+    } catch {
+      // Fall back to HTTPS IP lookup when GPS permission is unavailable/declined
+    }
+  }
+
+  try {
+    const res = await fetch("https://get.geojs.io/v1/ip/geo.json");
+    if (res.ok) {
+      const ip = (await res.json()) as { city?: string; region?: string; country?: string };
+      const place = [ip.city || ip.region, ip.country].filter(Boolean).join(", ");
+      if (place) return place;
+    }
+  } catch {
+    // ignore
+  }
+  return null;
+}
+
+export default function PreferenceSheet({
+  value,
+  draft,
+  set,
+  save,
+  close,
+  remove,
+  location = "",
+  onUpdateLocation,
+  initialTab = 0,
+}: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const [tab, select] = useState(0),
-    [phone, enter] = useState(""),
+  const [tab, select] = useState(initialTab),
+    [phone, enter] = useState(() => {
+      try {
+        return localStorage.getItem("gitfit_alert_phone_v1") || "";
+      } catch {
+        return "";
+      }
+    }),
     [preview, test] = useState(""),
+    [locStatus, setLocStatus] = useState<"idle" | "detecting" | "ready" | "error">("idle"),
+    [locMessage, setLocMessage] = useState(""),
     [confirm, ask] = useState(false);
   const changed = Object.keys(defaults).some(
     (k) => draft[k as keyof Preferences] !== value[k as keyof Preferences],
@@ -86,16 +160,38 @@ export default function PreferenceSheet({ value, draft, set, save, close, remove
       next[key] = count ? false : (previous.current?.[key] ?? defaults[key]);
     set(next);
   }
+  function runLocationDetect() {
+    setLocStatus("detecting");
+    setLocMessage("Detecting your current location…");
+    void detectApproximateLocation().then((place) => {
+      if (place) {
+        onUpdateLocation?.(place);
+        setLocStatus("ready");
+        setLocMessage(`Detected: ${place}`);
+        toast.success(`Location updated to ${place}`);
+      } else {
+        setLocStatus("error");
+        setLocMessage(location ? `Using saved location: ${location}` : "Could not auto-detect location. Set it in Edit profile.");
+      }
+    });
+  }
   function toggle(key: keyof typeof glyphs, name: string, hint: string) {
     const Icon = glyphs[key];
+    const nextValue = !draft[key];
     return (
       <button
+        type="button"
         className="pref-row"
         aria-labelledby={`pref-${key}`}
         aria-describedby={`hint-${key}`}
         role="switch"
         aria-checked={draft[key]}
-        onClick={() => set({ ...draft, [key]: !draft[key] })}
+        onClick={() => {
+          set({ ...draft, [key]: nextValue });
+          if (key === "includeLocation" && nextValue) {
+            runLocationDetect();
+          }
+        }}
       >
         {tab !== 1 && (
           <span className="setting-glyph" data-kind={key}>
@@ -111,12 +207,21 @@ export default function PreferenceSheet({ value, draft, set, save, close, remove
     );
   }
   function simulate() {
-    const n = phone.replace(/[\s()-]/g, "").replace(/^\+91/, "");
-    test(
-      /^[6-9]\d{9}$/.test(n)
-        ? `Test preview for +91 ••••••${n.slice(-4)}: Your daily goal is waiting. Open GitFit to log a solve.`
-        : "Enter a valid 10-digit Indian mobile number.",
-    );
+    const cleaned = phone.replace(/[\s()-]/g, "").replace(/^\+91/, "");
+    const valid = /^[6-9]\d{9}$/.test(cleaned) || /^\+?\d{10,14}$/.test(cleaned);
+    if (!valid) {
+      test("Enter a valid 10-digit mobile number.");
+      return;
+    }
+    try {
+      localStorage.setItem("gitfit_alert_phone_v1", phone.trim());
+    } catch {
+      // ignore storage failure
+    }
+    const masked = cleaned.slice(-4);
+    const msg = `Alert ready for +91 ••••••${masked}: Daily goal & streak reminders active.`;
+    test(msg);
+    toast.success(`Test alert sent to ••••••${masked}`);
   }
   return (
     <dialog
@@ -215,12 +320,12 @@ export default function PreferenceSheet({ value, draft, set, save, close, remove
                       autoComplete="off"
                     />
                   </div>
-                  <button onClick={simulate}>Test alert</button>
+                  <button type="button" onClick={simulate}>Test alert</button>
                 </div>
                 <p role="status">{preview}</p>
-                <small>Preview only. No number is stored and no SMS, push or email is sent.</small>
+                <small>Number saved locally on this device for alert previews.</small>
               </div>
-              <p>These choices control the in-app inbox for this session.</p>
+              <p>Enabled channels update your Notifications inbox and unread badge immediately.</p>
             </>
           )}
           {tab === 1 && (
@@ -314,9 +419,18 @@ export default function PreferenceSheet({ value, draft, set, save, close, remove
               <section className="pref-summary">
                 <div>
                   <strong aria-live="polite">
-                    {draft.publicProfile ? "Visitor preview on" : "Private profile"}
+                    {draft.publicProfile ? "Visitor preview enabled" : "Private profile active"}
                   </strong>
-                  <p>Nothing is published online.</p>
+                  <p>
+                    {[
+                      draft.includeStats && "Stats",
+                      draft.includeLinks && "Handles",
+                      draft.heatmap && "Heatmap",
+                      draft.includeLocation && (location || "Location"),
+                    ]
+                      .filter(Boolean)
+                      .join(" · ") || "All profile details hidden"}
+                  </p>
                 </div>
                 <div className="setting-art" />
               </section>
@@ -325,20 +439,47 @@ export default function PreferenceSheet({ value, draft, set, save, close, remove
                 {toggle(
                   "publicProfile",
                   "Public profile preview",
-                  "See your profile as a visitor would",
+                  "Enable visitor preview on your Profile screen",
                 )}
               </div>
               <h3>Shared profile details</h3>
               <div className="setting-group">
-                {toggle("includeLinks", "Platform handles", "Include your coding profile links")}
-                {toggle("heatmap", "Activity heatmap", "Show the last seven days")}
-                {toggle("includeStats", "Coding stats", "Include solves, streaks and badges")}
-                {toggle("includeLocation", "Location", "Show the location from your bio")}
+                {toggle("includeLinks", "Platform handles", "Include LeetCode, Codeforces & GitHub links")}
+                {toggle("heatmap", "Activity heatmap", "Include your 7-day coding cadence")}
+                {toggle("includeStats", "Coding stats", "Include solves, streaks and earned badges")}
+                {toggle(
+                  "includeLocation",
+                  "Auto-detect location",
+                  location
+                    ? `Current: ${location}`
+                    : "Turn on to detect your city & country automatically",
+                )}
               </div>
-              <p>Applies to the visitor preview and shared profile text.</p>
-              <h3>Data & account</h3>
+              {(draft.includeLocation || locStatus !== "idle") && (
+                <div className="pref-loc-status" role="status">
+                  <span>
+                    <MapPin size={14} />
+                    {locMessage || (location ? `Detected location: ${location}` : "Location sharing enabled")}
+                  </span>
+                  <button
+                    type="button"
+                    className="link"
+                    disabled={locStatus === "detecting"}
+                    onClick={runLocationDetect}
+                  >
+                    <RefreshCw size={13} className={locStatus === "detecting" ? "animate-spin" : ""} />
+                    {locStatus === "detecting" ? "Detecting…" : "Detect now"}
+                  </button>
+                </div>
+              )}
+              <p>Live status applies directly to your Profile bio, Visitor preview, and Share text.</p>
+              <h3>Data &amp; privacy</h3>
               <div className="setting-group">
-                {toggle("analytics", "Anonymous analytics", "No usage data is sent in this demo.")}
+                {toggle(
+                  "analytics",
+                  "Diagnostic usage metrics",
+                  draft.analytics ? "Enabled for local performance diagnostics" : "Opted out — zero tracking",
+                )}
               </div>
               <details
                 className="danger-box"

@@ -1,38 +1,52 @@
 ﻿/* Share the material with the picker, even while Classic is selected. */
 .app-theme {
-  --glass-base: color-mix(in srgb, var(--green) 5%, #f3f6fc);
+  --glass-base: color-mix(in srgb, var(--green) 6%, #eef3fc);
   --glass-fill:
-    radial-gradient(ellipse at top left, #ffffffa8, transparent 62%),
-    linear-gradient(150deg, #ffffff30, transparent 55%, #e0ebff42),
+    radial-gradient(ellipse at top left, rgba(255, 255, 255, 0.85), transparent 58%),
+    linear-gradient(145deg, rgba(255, 255, 255, 0.48), rgba(255, 255, 255, 0.14) 55%, rgba(219, 232, 255, 0.36)),
     color-mix(in srgb, white var(--frost), transparent);
   --glass-edge:
-    inset 0 1.5px 1px #fff, inset 1px 0 1px #ffffffcf, inset -1px -1px 1px #ffffffae,
-    inset 0 -3px 6px #9ca9d51a, inset 0 0 0 1px #ffffff57;
+    inset 0 1.5px 1.5px rgba(255, 255, 255, 0.96), inset 1px 0 1px rgba(255, 255, 255, 0.82),
+    inset -1px -1px 1px rgba(255, 255, 255, 0.68), inset 0 -4px 8px rgba(130, 146, 200, 0.14),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.45);
   --glass-shadow:
-    var(--glass-edge), 0 10px 26px -8px #34427823, 0 2px 5px #4345750a, 0 0 0 1px #61729c0a;
-  --glass-filter: blur(20px) saturate(150%);
+    var(--glass-edge), 0 14px 34px -10px rgba(36, 52, 112, 0.2), 0 3px 8px rgba(55, 65, 115, 0.08),
+    0 0 0 1px rgba(96, 116, 175, 0.09);
+  --glass-filter: blur(26px) saturate(185%);
   --lens-fill:
-    linear-gradient(155deg, #ffffffbd, transparent 48%, #ffffff4f),
-    color-mix(in srgb, var(--green) 14%, #ffffffbb);
+    linear-gradient(155deg, rgba(255, 255, 255, 0.86), rgba(255, 255, 255, 0.24) 48%, rgba(255, 255, 255, 0.48)),
+    color-mix(in srgb, var(--green) 16%, rgba(255, 255, 255, 0.78));
 }
 .app-theme[data-glass="true"] {
   min-height: 100dvh;
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.4), transparent 55%),
+    radial-gradient(circle at 12% 8%, rgba(167, 139, 250, 0.22), transparent 44%),
+    radial-gradient(circle at 86% 24%, rgba(56, 189, 248, 0.22), transparent 48%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.34), transparent 55%),
     url("/app-gradient-bg.jpg") center bottom / cover no-repeat fixed;
-  --muted: #505d77;
-  --line: #58689820;
+  --muted: #46536e;
+  --line: rgba(88, 104, 152, 0.16);
+}
+.app-theme[data-glass="true"] header {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.78), rgba(246, 249, 255, 0.62));
+  -webkit-backdrop-filter: blur(22px) saturate(175%);
+  backdrop-filter: blur(22px) saturate(175%);
+  border-bottom-color: rgba(255, 255, 255, 0.58);
 }
 .app-theme[data-glass="true"]
   :is(
     .focus-card,
     .platform-list,
-    .panel:not(.milestone):not(.insights-hero-panel),
+    .panel:not(.milestone):not(.insights-hero-panel):not(.week-hero-card):not(.vault-hero):not(.pd-hero):not(.orbit),
     .goal-summary,
     .vault-tile,
     .vault-next,
     .ev-card,
     .mail-item,
+    .week-feed-card,
+    .streak-detail-tile,
+    .streak-period-box,
+    .streak-day-row,
     .ev-find label,
     .vault-search,
     .segmented,
@@ -48,12 +62,13 @@
   border-color: transparent;
 }
 .app-theme[data-glass="true"] :is(.vault-tile, .mail-item, .ev-card) {
-  --glass-filter: blur(12px) saturate(125%);
+  --glass-filter: blur(18px) saturate(165%);
 }
 .app-theme[data-glass="true"] .mail-item.fresh {
   box-shadow:
+    inset 3.5px 0 0 var(--green),
     var(--glass-shadow),
-    0 0 0 1px color-mix(in srgb, var(--green) 19%, transparent);
+    0 0 0 1px color-mix(in srgb, var(--green) 24%, transparent);
 }
 .app-theme[data-glass="true"]
   :is(

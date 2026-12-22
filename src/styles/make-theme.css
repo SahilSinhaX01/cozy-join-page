@@ -2135,6 +2135,19 @@ dialog.panel[open] {
   font-size: 12px;
   font-weight: 750;
 }
+.platform[data-brand="leetcode"] .lc-logo-arm,
+.week-hero-card .lc-logo-arm,
+.app-theme[data-mode="dark"] .lc-logo-arm {
+  fill: #f8fafc;
+}
+.platform-mark .lc-logo-arm,
+.pd-brand .lc-logo-arm,
+.ev-logo .lc-logo-arm {
+  fill: #070706;
+}
+.app-theme[data-mode="dark"] .platform-mark .lc-logo-arm {
+  fill: #f8fafc;
+}
 .platform[data-brand] {
   position: relative;
   isolation: isolate;
@@ -2762,26 +2775,29 @@ header .mail-bell[aria-pressed="true"] {
   box-shadow: 0 2px 6px #34305c08;
 }
 .mail-hero {
-  background: #ebe8ff url("/inbox.webp") center/100% 100% no-repeat;
-  aspect-ratio: 3;
-  min-height: 117px;
-  padding: 16px 6% 12px;
+  background:
+    radial-gradient(ellipse at 92% 18%, color-mix(in srgb, var(--green) 16%, transparent) 0%, transparent 56%),
+    linear-gradient(135deg, #f3f1ff 0%, #e7ecff 100%);
+  border: 1px solid #dcdaf5;
+  padding: 18px 20px;
   border-radius: 22px;
   display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: start;
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
   animation: lift-in 0.4s ease-out;
 }
 .mail-hero strong {
   font-size: 24px;
-  color: #302365;
+  color: #241c54;
 }
 .mail-hero div {
   animation: enter 0.34s ease-out;
 }
 .mail-hero p {
-  color: #665d86;
+  color: #5c577b;
   font-size: 13px;
   margin-top: 2px;
 }
@@ -2789,25 +2805,26 @@ header .mail-bell[aria-pressed="true"] {
   background: white;
   border-radius: 12px;
   color: #5041c1;
-  padding: 0 13px;
+  padding: 0 14px;
   display: flex;
   align-items: center;
   gap: 6px;
   font-size: 12px;
   font-weight: 650;
-  margin-top: 11px;
-  min-height: 36px;
-  box-shadow: 0 2px 6px #4735a50e;
+  min-height: 38px;
+  box-shadow: 0 3px 10px #4735a512;
 }
 .mail-tabs {
   display: flex;
   justify-content: space-between;
-  gap: 5px;
-  margin: 19px 0 10px;
+  gap: 6px;
+  margin: 18px 0 10px;
   border-bottom: 1px solid #dfe2f1;
 }
 .mail-tabs button {
-  flex: auto;
+  flex: 1;
+  min-height: 40px;
+  padding: 8px 4px;
   font-size: 13px;
   color: var(--muted);
   font-weight: 560;
@@ -2863,17 +2880,21 @@ header .mail-bell[aria-pressed="true"] {
 }
 .mail-item {
   position: relative;
+  display: flex;
+  align-items: stretch;
   margin-bottom: 11px;
   border-radius: 19px;
   box-shadow: 0 3px 11px #11226107;
   background: white;
   border: 1px solid var(--line);
+  overflow: hidden;
   animation: lift-in 0.42s ease-out backwards;
   --channel: #6754eb;
 }
 .mail-item.fresh {
-  border-color: color-mix(in srgb, var(--green) 19%, white);
-  background: linear-gradient(110deg, #fff 45%, color-mix(in srgb, var(--green) 4%, white));
+  border-color: color-mix(in srgb, var(--green) 26%, white);
+  background: linear-gradient(110deg, #fff 36%, color-mix(in srgb, var(--green) 6%, white));
+  box-shadow: inset 3.5px 0 0 var(--green), 0 6px 18px #1122610c;
 }
 .mail-item.awards {
   --channel: #d5870b;
@@ -2889,11 +2910,17 @@ header .mail-bell[aria-pressed="true"] {
 }
 .mail-open {
   display: flex;
-  width: 100%;
+  flex: 1;
+  min-width: 0;
+  align-items: flex-start;
   text-align: left;
-  padding: 16px 43px 15px 14px;
+  padding: 15px 8px 15px 15px;
   gap: 12px;
   overflow-wrap: anywhere;
+}
+.mail-copy {
+  flex: 1;
+  min-width: 0;
 }
 .mail-icon {
   flex-shrink: 0;
@@ -2902,12 +2929,13 @@ header .mail-bell[aria-pressed="true"] {
   width: 40px;
   height: 40px;
   border-radius: 14px;
-  background: color-mix(in srgb, var(--channel) 11%, white);
+  background: color-mix(in srgb, var(--channel) 12%, white);
   color: var(--channel);
 }
 .mail-open small {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 6px;
   font-size: 11px;
   color: color-mix(in srgb, var(--channel) 86%, black);
@@ -2917,13 +2945,14 @@ header .mail-bell[aria-pressed="true"] {
   color: var(--muted);
   font-weight: 460;
 }
-.mail-open small i {
-  border-radius: 50%;
-  width: 7px;
-  height: 7px;
-  background: var(--green);
-  margin-left: 2px;
-  animation: pop-in 0.4s ease-out;
+.mail-unread-pill {
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 720;
+  padding: 2px 7px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--green) 14%, transparent);
+  color: var(--green);
 }
 .mail-open b {
   display: block;
@@ -2933,11 +2962,12 @@ header .mail-bell[aria-pressed="true"] {
   font-weight: 620;
 }
 .fresh b {
-  font-weight: 720;
+  font-weight: 730;
 }
 .mail-open p {
   font-size: 13px;
   margin-top: 5px;
+  line-height: 1.45;
 }
 .mail-action {
   display: flex;
@@ -2945,20 +2975,31 @@ header .mail-bell[aria-pressed="true"] {
   align-items: center;
   color: var(--green);
   font-size: 12px;
-  font-weight: 620;
-  margin-top: 11px;
+  font-weight: 640;
+  margin-top: 10px;
+}
+.mail-side-actions {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 10px 10px 2px;
+  flex-shrink: 0;
 }
 .mail-more,
 .mail-save {
-  position: absolute;
-  right: 2px;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
   color: var(--muted);
+  transition: background 0.15s ease, color 0.15s ease;
 }
-.mail-more {
-  top: 2px;
-}
-.mail-save {
-  bottom: 1px;
+.mail-more:hover,
+.mail-save:hover {
+  background: #5b55d610;
+  color: var(--navy);
 }
 .mail-save[aria-pressed="true"] {
   color: var(--green);
@@ -3267,6 +3308,215 @@ header .mail-bell[aria-pressed="true"] {
 }
 .pd-numbers-light > button + button {
   border-left: 1px solid var(--line);
+}
+.week-hero-card {
+  background:
+    radial-gradient(circle at 86% 18%, rgba(56, 189, 248, 0.28) 0%, transparent 52%),
+    linear-gradient(135deg, #1b1744 0%, #2a2270 55%, #1945a8 100%) !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+  color: #ffffff;
+}
+.week-hero-chip {
+  font-size: 11px;
+  font-weight: 650;
+  padding: 5px 10px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #e8e9ff;
+}
+.week-hero-edit {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 620;
+  color: #d8dcff;
+  padding: 5px 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.1);
+}
+.week-hero-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 16px 0 12px;
+}
+.week-hero-main strong {
+  font-size: 34px;
+  font-weight: 760;
+  letter-spacing: -0.04em;
+  color: #ffffff;
+}
+.week-hero-main strong small {
+  font-size: 18px;
+  font-weight: 560;
+  color: rgba(255, 255, 255, 0.7);
+}
+.week-hero-main p {
+  font-size: 12.5px;
+  color: rgba(232, 236, 255, 0.86);
+  margin-top: 3px;
+}
+.week-hero-pct {
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  font-size: 14px;
+  font-weight: 740;
+  color: #ffffff;
+  flex-shrink: 0;
+}
+.week-hero-meter {
+  height: 7px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.18);
+  overflow: hidden;
+  margin-bottom: 16px;
+}
+.week-hero-meter > div {
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #5ef2d6, #7dd3fc);
+  transition: width 0.45s ease;
+}
+.week-hero-splits {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.week-hero-splits button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 8px;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  text-align: left;
+  min-width: 0;
+}
+.week-hero-splits b {
+  display: block;
+  font-size: 15px;
+  font-weight: 720;
+  line-height: 1.1;
+}
+.week-hero-splits small {
+  display: block;
+  font-size: 10px;
+  color: rgba(226, 232, 255, 0.8);
+}
+.week-bars-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(36px, 1fr));
+  gap: 8px;
+  padding: 6px 2px 4px;
+}
+.week-bar-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+.week-bar-num {
+  font-size: 11px;
+  font-weight: 650;
+  color: var(--muted);
+}
+.week-bar-col.is-active .week-bar-num {
+  color: var(--navy);
+}
+.week-bar-track {
+  width: 100%;
+  max-width: 30px;
+  height: 54px;
+  border-radius: 10px;
+  background: #edf0fa;
+  display: flex;
+  align-items: flex-end;
+  padding: 3px;
+}
+.week-bar-track i {
+  display: block;
+  width: 100%;
+  border-radius: 7px;
+  background: #cbd5e1;
+  transition: height 0.4s ease;
+}
+.week-bar-col.is-active .week-bar-track i {
+  background: linear-gradient(180deg, #818cf8, #5853dc);
+}
+.week-bar-col.is-today b {
+  color: var(--green);
+}
+.week-bar-col b {
+  font-size: 11px;
+  color: var(--muted);
+}
+.week-feed-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 10px;
+}
+.week-feed-card {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  text-align: left;
+  padding: 12px 13px;
+  border-radius: 15px;
+  background: #f7f8fc;
+  border: 1px solid #e7eaf6;
+  transition: transform 0.14s ease, border-color 0.15s ease;
+}
+.week-feed-card:hover {
+  border-color: var(--green);
+  transform: translateY(-1px);
+}
+.week-feed-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--muted);
+  margin-bottom: 2px;
+}
+.week-feed-card b {
+  font-size: 14.5px;
+  font-weight: 660;
+  color: var(--navy);
+}
+.pref-loc-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--green) 8%, #f4f6fc);
+  border: 1px solid color-mix(in srgb, var(--green) 20%, transparent);
+  margin: 8px 0 6px;
+  font-size: 12px;
+}
+.pref-loc-status > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--navy);
+  font-weight: 560;
+}
+.pref-loc-status svg {
+  color: var(--green);
+  flex-shrink: 0;
 }
 .week-event {
   width: 100%;

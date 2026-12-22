@@ -1,4 +1,5 @@
 import { lazy, Suspense, useLayoutEffect, useEffect, useRef, useState } from "react";
+import { catalog as eventCatalog, type Listing } from "./eventCatalog";
 import {
   Download,
   Zap,
@@ -48,7 +49,6 @@ import {
 } from "lucide-react";
 import { PlatformLogo } from "@/components/PlatformLogo";
 
-import type { Listing } from "./eventCatalog";
 import { rankings } from "./rankings";
 import WeeklyPace, { initialPlan, PlanEditor } from "./GoalPlanner";
 import ModePicker from "./ModePicker";
@@ -422,31 +422,41 @@ function WeekSectionView({
 
       {section === "solves" ? (
         <>
-          <section className="panel pd-problem">
+          <section className="panel week-hero-card">
             <div className="between">
-              <span className="pd-tag">
+              <span className="week-hero-chip">
                 {shortDate(monday)} – {shortDate(0)}
               </span>
-              <button className="link" onClick={editTarget}>
+              <button className="week-hero-edit" onClick={editTarget}>
                 <Pencil size={13} /> Edit target
               </button>
             </div>
-            <h1>
-              {weekSolved} <span className="muted text-xl font-semibold">/ {plan.weeklyGoal} solves</span>
-            </h1>
-            <p>
-              {weekSolved >= plan.weeklyGoal
-                ? "Weekly target reached!"
-                : `${plan.weeklyGoal - weekSolved} more ${plan.weeklyGoal - weekSolved === 1 ? "solve" : "solves"} to reach your weekly goal.`}
-            </p>
-            <div className="meter mt-3 mb-4" role="progressbar" aria-valuenow={weekPercent}>
+            <div className="week-hero-main">
+              <div>
+                <strong>
+                  {weekSolved} <small>/ {plan.weeklyGoal}</small>
+                </strong>
+                <p>
+                  {weekSolved >= plan.weeklyGoal
+                    ? "Weekly target reached!"
+                    : `${plan.weeklyGoal - weekSolved} more ${plan.weeklyGoal - weekSolved === 1 ? "solve" : "solves"} to reach your weekly goal`}
+                </p>
+              </div>
+              <div className="week-hero-pct">
+                <span>{weekPercent}%</span>
+              </div>
+            </div>
+            <div className="week-hero-meter" role="progressbar" aria-valuenow={weekPercent}>
               <div style={{ width: `${weekPercent}%` }} />
             </div>
-            <div className="pd-numbers pd-numbers-light">
+            <div className="week-hero-splits">
               {[0, 1, 2].map((p) => (
                 <button key={p} type="button" onClick={() => openPlatform(p)}>
-                  <b>{platformSplit[p]}</b>
-                  <small>{platforms[p]}</small>
+                  <Logo p={p} />
+                  <span>
+                    <b>{platformSplit[p]}</b>
+                    <small>{platforms[p]}</small>
+                  </span>
                 </button>
               ))}
             </div>
@@ -454,10 +464,29 @@ function WeekSectionView({
 
           <section className="panel pd-editorial-card">
             <div className="between pd-ed-head">
-              <h2>Day-by-day this week</h2>
-              <span className="pd-ed-meta">{weekSolved} total</span>
+              <h2>Day-by-day cadence</h2>
+              <span className="pd-ed-meta">{weekSolved} this week</span>
             </div>
-            <div className="streak-recent-days">
+            <div className="week-bars-grid">
+              {weekDays.map((d) => {
+                const maxDay = Math.max(...weekDays.map((x) => x.entries.length), 1);
+                const hPct = d.entries.length ? Math.max(18, Math.round((d.entries.length / maxDay) * 100)) : 6;
+                const isToday = d.offset === 0;
+                return (
+                  <div
+                    key={d.dateKey}
+                    className={`week-bar-col${d.entries.length > 0 ? " is-active" : ""}${isToday ? " is-today" : ""}`}
+                  >
+                    <small className="week-bar-num">{d.entries.length}</small>
+                    <div className="week-bar-track">
+                      <i style={{ height: `${hPct}%` }} />
+                    </div>
+                    <b>{d.dayName.slice(0, 3)}</b>
+                  </div>
+                );
+              })}
+            </div>
+            <div className="streak-recent-days mt-3">
               {weekDays
                 .slice()
                 .reverse()
@@ -469,8 +498,20 @@ function WeekSectionView({
                       </b>
                       <small>
                         {d.entries.length > 0
-                          ? `${d.entries.filter((e) => e.platform === 0).length} LC · ${d.entries.filter((e) => e.platform === 1).length} CF · ${d.entries.filter((e) => e.platform === 2).length} GH`
-                          : "No solves logged"}
+                          ? [
+                              d.entries.filter((e) => e.platform === 0).length
+                                ? `${d.entries.filter((e) => e.platform === 0).length} LeetCode`
+                                : "",
+                              d.entries.filter((e) => e.platform === 1).length
+                                ? `${d.entries.filter((e) => e.platform === 1).length} Codeforces`
+                                : "",
+                              d.entries.filter((e) => e.platform === 2).length
+                                ? `${d.entries.filter((e) => e.platform === 2).length} GitHub`
+                                : "",
+                            ]
+                              .filter(Boolean)
+                              .join(" · ")
+                          : "No activity recorded"}
                       </small>
                     </div>
                     <span className={d.entries.length > 0 ? "is-done" : ""}>
@@ -483,7 +524,12 @@ function WeekSectionView({
 
           <section className="panel pd-list">
             <div className="between">
-              <h2>Solved &amp; synced items</h2>
+              <div>
+                <h2>Solved &amp; synced items</h2>
+                <small className="muted">
+                  {weekFeed.length} synced {weekFeed.length === 1 ? "item" : "items"} matched this week
+                </small>
+              </div>
               <button className="link" onClick={log}>
                 <Plus size={15} /> Log solve
               </button>
@@ -493,24 +539,31 @@ function WeekSectionView({
                 No synced or logged solves recorded this week yet. Tap Log solve to add one now.
               </p>
             ) : (
-              weekFeed.map((item, i) => (
-                <button
-                  className="row w-full text-left"
-                  key={`${item.title}-${i}`}
-                  onClick={() => openProblem(item.platform, item.title)}
-                >
-                  <Logo p={item.platform} />
-                  <div className="grow min-w-0">
-                    <b className="block truncate">{item.title}</b>
-                    <p>
-                      {platforms[item.platform]} · {item.detail}
-                      {item.language ? ` · ${item.language}` : ""}
-                    </p>
-                  </div>
-                  <small>{item.time}</small>
-                  <ChevronRight size={15} className="muted shrink-0" />
-                </button>
-              ))
+              <div className="week-feed-cards">
+                {weekFeed.map((item, i) => (
+                  <button
+                    className="week-feed-card"
+                    key={`${item.title}-${i}`}
+                    onClick={() => openProblem(item.platform, item.title)}
+                  >
+                    <Logo p={item.platform} />
+                    <div className="grow min-w-0">
+                      <div className="week-feed-top">
+                        <span>{platforms[item.platform]}</span>
+                        <small>{item.time}</small>
+                      </div>
+                      <b className="block truncate">{item.title}</b>
+                      <div className="pd-meta mt-1">
+                        <span className="pd-tag" data-level={item.detail}>
+                          {item.detail}
+                        </span>
+                        {item.language && <span className="pd-lang-chip">{item.language}</span>}
+                      </div>
+                    </div>
+                    <ChevronRight size={16} className="muted shrink-0" />
+                  </button>
+                ))}
+              </div>
             )}
           </section>
         </>
@@ -528,21 +581,30 @@ function WeekSectionView({
             ))}
           </div>
 
-          <section className="panel pd-problem">
+          <section className="panel week-hero-card">
             <div className="between">
-              <span className="pd-tag">{isWeekly ? "Weekly quests" : "Daily quests"}</span>
-              <small>{isWeekly ? `${shortDate(monday)} – ${shortDate(0)}` : shortDate(0)}</small>
+              <span className="week-hero-chip">{isWeekly ? "Weekly quests" : "Daily quests"}</span>
+              <span className="week-hero-chip">
+                {isWeekly ? `${shortDate(monday)} – ${shortDate(0)}` : shortDate(0)}
+              </span>
             </div>
-            <h1>
-              {questDone.length} <span className="muted text-xl font-semibold">/ {questList.length} completed</span>
-            </h1>
-            <p>
-              {xpEarned} of {xpTotal} XP earned ·{" "}
-              {questDone.length === questList.length
-                ? "All quests completed!"
-                : `${xpTotal - xpEarned} XP remaining`}
-            </p>
-            <div className="meter mt-3" role="progressbar" aria-valuenow={questPercent}>
+            <div className="week-hero-main">
+              <div>
+                <strong>
+                  {questDone.length} <small>/ {questList.length}</small>
+                </strong>
+                <p>
+                  {xpEarned} / {xpTotal} XP earned ·{" "}
+                  {questDone.length === questList.length
+                    ? "All quests completed!"
+                    : `${xpTotal - xpEarned} XP remaining`}
+                </p>
+              </div>
+              <div className="week-hero-pct">
+                <span>{questPercent}%</span>
+              </div>
+            </div>
+            <div className="week-hero-meter" role="progressbar" aria-valuenow={questPercent}>
               <div style={{ width: `${questPercent}%` }} />
             </div>
           </section>
@@ -1950,7 +2012,7 @@ function Inbox({
           {unread ? (
             <>
               <strong>{unread} unread</strong>
-              <p>{unread === 1 ? "One new update" : "Updates for you"}</p>
+              <p>{unread === 1 ? "One new update waiting" : "Updates tailored for you"}</p>
             </>
           ) : (
             <>
@@ -1969,7 +2031,7 @@ function Inbox({
             }
           >
             <CheckCheck size={17} />
-            Mark all as read
+            Mark all read
           </button>
         ) : (
           <button onClick={settings}>
@@ -1982,6 +2044,7 @@ function Inbox({
         {["All", "Unread", "Saved", "Archived"].map((t) => (
           <button key={t} aria-pressed={tab === t} onClick={() => setTab(t)}>
             {t}
+            {t === "Unread" && unread > 0 ? ` (${unread})` : ""}
           </button>
         ))}
       </div>
@@ -2032,10 +2095,10 @@ function Inbox({
                         <span className="mail-icon">
                           <Icon size={20} />
                         </span>
-                        <div>
+                        <div className="mail-copy">
                           <small>
                             {channels[n.kind].name} <span>· {n.time}</span>
-                            {!n.read && <i aria-label="Unread" />}
+                            {!n.read && <em className="mail-unread-pill">Unread</em>}
                           </small>
                           <b>{n.title}</b>
                           <p>{n.body}</p>
@@ -2045,21 +2108,23 @@ function Inbox({
                           </span>
                         </div>
                       </button>
-                      <button
-                        className="mail-more"
-                        aria-label={`Options for ${n.title}`}
-                        onClick={() => showMore(n.id)}
-                      >
-                        <Ellipsis size={19} />
-                      </button>
-                      <button
-                        className="mail-save"
-                        aria-label={`Save ${n.title}`}
-                        aria-pressed={n.saved}
-                        onClick={() => update([n.id], { saved: !n.saved })}
-                      >
-                        <Bookmark size={17} fill={n.saved ? "currentColor" : "none"} />
-                      </button>
+                      <div className="mail-side-actions">
+                        <button
+                          className="mail-more"
+                          aria-label={`Options for ${n.title}`}
+                          onClick={() => showMore(n.id)}
+                        >
+                          <Ellipsis size={17} />
+                        </button>
+                        <button
+                          className="mail-save"
+                          aria-label={`Save ${n.title}`}
+                          aria-pressed={n.saved}
+                          onClick={() => update([n.id], { saved: !n.saved })}
+                        >
+                          <Bookmark size={16} fill={n.saved ? "currentColor" : "none"} />
+                        </button>
+                      </div>
                     </article>
                   );
                 })}
@@ -2421,9 +2486,29 @@ export default function App(live?: MobileMakeProps) {
   );
 }
 function Session({ end, live }: { end: (message: string) => void; live?: MobileMakeProps }) {
-  const [prefs, setPrefs] = useState(defaultPreferences);
+  const [prefs, setPrefs] = useState<Preferences>(() => {
+    try {
+      const saved = localStorage.getItem("gitfit_prefs_v1");
+      if (saved) return { ...defaultPreferences, ...(JSON.parse(saved) as Partial<Preferences>) };
+    } catch {
+      // ignore storage failure
+    }
+    return defaultPreferences;
+  });
   const [preview, setPreview] = useState<Preferences | null>(null);
+  const [prefTab, setPrefTab] = useState(0);
   const appearance = preview ?? prefs;
+  useEffect(() => {
+    try {
+      localStorage.setItem("gitfit_prefs_v1", JSON.stringify(prefs));
+    } catch {
+      // ignore storage failure
+    }
+  }, [prefs]);
+  function openPreferences(initialTab = 0) {
+    setPrefTab(initialTab);
+    open("Preferences");
+  }
   const [settings, showSettings] = useState(false);
   const [page, change] = useState(live?.initialPage ?? 0),
     [modal, open] = useState(""),
@@ -2705,6 +2790,54 @@ function Session({ end, live }: { end: (message: string) => void; live?: MobileM
       action: "See streak",
       visit: () => go(2),
     },
+    ...(eventCatalog
+      .filter((ev) => ev.category === "Contests")
+      .slice(0, 1)
+      .map((ev) => ({
+        id: `contest-${ev.id}`,
+        kind: "competitions" as const,
+        title: ev.title,
+        body: `${ev.host} · ${ev.when}`,
+        time: "Upcoming",
+        earlier: true,
+        action: "View contest",
+        visit: () => {
+          go(4);
+          previewEvent(ev.id);
+        },
+      }))),
+    ...(eventCatalog
+      .filter((ev) => ev.category === "Hackathons")
+      .slice(0, 1)
+      .map((ev) => ({
+        id: `hack-${ev.id}`,
+        kind: "hackathons" as const,
+        title: ev.title,
+        body: `${ev.host} · ${ev.when}`,
+        time: "Live",
+        earlier: true,
+        action: "View hackathon",
+        visit: () => {
+          go(4);
+          previewEvent(ev.id);
+        },
+      }))),
+    ...(eventCatalog
+      .filter((ev) => ev.category === "Conferences" || ev.category === "Workshops")
+      .slice(0, 1)
+      .map((ev) => ({
+        id: `conf-${ev.id}`,
+        kind: "conferences" as const,
+        title: ev.title,
+        body: `${ev.host} · ${ev.when}`,
+        time: "Featured",
+        earlier: true,
+        action: "View session",
+        visit: () => {
+          go(4);
+          previewEvent(ev.id);
+        },
+      }))),
     {
       id: "github",
       kind: "activity",
@@ -2714,6 +2847,16 @@ function Session({ end, live }: { end: (message: string) => void; live?: MobileM
       earlier: true,
       action: "View GitHub",
       visit: () => showPlatform(2),
+    },
+    {
+      id: "updates-release",
+      kind: "updates",
+      title: "Dark & Liquid Glass UI upgraded",
+      body: "Deep Codeforces & GitHub repo views, pastel charts, and auto location privacy are live.",
+      time: "What’s new",
+      earlier: true,
+      action: "Try Theme",
+      visit: () => openPreferences(1),
     },
   ];
   const inbox = useInbox(noticeItems, prefs);
@@ -2809,11 +2952,33 @@ function Session({ end, live }: { end: (message: string) => void; live?: MobileM
     );
   };
 
-  const [identity, setIdentity] = useState({
-    bio: "Multi-platform coder",
-    location: "",
-    initials: false,
+  const [identity, setIdentity] = useState(() => {
+    try {
+      const saved = localStorage.getItem("gitfit_identity_v1");
+      if (saved) {
+        return {
+          bio: "Multi-platform coder",
+          location: "",
+          initials: false,
+          ...(JSON.parse(saved) as { bio?: string; location?: string; initials?: boolean }),
+        };
+      }
+    } catch {
+      // ignore storage failure
+    }
+    return {
+      bio: "Multi-platform coder",
+      location: "",
+      initials: false,
+    };
   });
+  useEffect(() => {
+    try {
+      localStorage.setItem("gitfit_identity_v1", JSON.stringify(identity));
+    } catch {
+      // ignore storage failure
+    }
+  }, [identity]);
 
   const avatar = identity.initials ? (
     <span className="initials">{monogram(profile[0])}</span>
@@ -2881,7 +3046,7 @@ function Session({ end, live }: { end: (message: string) => void; live?: MobileM
   }
   const quickSettings = (
     <section className="panel account-menu">
-      {menuItem(Settings2, "Preferences", "Notifications, theme & privacy")}
+      {menuItem(Settings2, "Preferences", "Notifications, theme & privacy", () => openPreferences(0))}
       {menuItem(Target, "Coding targets", `${goal} daily · ${plan.weeklyGoal} weekly`)}
     </section>
   );
@@ -3314,13 +3479,13 @@ function Session({ end, live }: { end: (message: string) => void; live?: MobileM
               saved={savedEvents}
               save={saveEvents}
               initial={eventId}
-              alerts={() => open("Preferences")}
+              alerts={() => openPreferences(0)}
               Modal={Modal}
             />
           </Suspense>
         )}
         {page === 6 && (
-          <Inbox box={inbox} back={toggleInbox} settings={() => open("Preferences")} />
+          <Inbox box={inbox} back={toggleInbox} settings={() => openPreferences(0)} />
         )}
         {page === 5 && accountPage}
       </main>
@@ -3357,6 +3522,9 @@ function Session({ end, live }: { end: (message: string) => void; live?: MobileM
           <PreferenceSheet
             value={prefs}
             draft={appearance}
+            initialTab={prefTab}
+            location={identity.location}
+            onUpdateLocation={(nextLoc) => setIdentity((prev) => ({ ...prev, location: nextLoc }))}
             set={setPreview}
             save={(next) => {
               setPrefs(next);

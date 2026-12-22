@@ -31,39 +31,63 @@
 }
 html:has(.app-theme[data-mode="dark"]),
 #root:has(.app-theme[data-mode="dark"]) {
-  background: #09090b;
+  background: #080a10;
 }
 .app-theme[data-mode="dark"] {
   color-scheme: dark;
-  --navy: #f8f8fa;
-  --muted: #b6b7bf;
-  --line: #ffffff1c;
-  --base: #101012;
-  --raised: #303033;
-  --surface: #252527;
-  --soft-accent: color-mix(in srgb, var(--green) 14%, #212124);
+  --navy: #f3f5fc;
+  --muted: #9da6bd;
+  --line: rgba(255, 255, 255, 0.09);
+  --base: #0b0d14;
+  --raised: #1c2130;
+  --surface: #141823;
+  --soft-accent: color-mix(in srgb, var(--green) 16%, #181d2b);
   --action: linear-gradient(105deg, #30edb4, #2cdadf 55%, #41b7ff);
-  --glass-base: #17181b;
+  --glass-base: #10131e;
   --glass-fill:
-    linear-gradient(145deg, #ffffff0e, transparent 65%),
-    color-mix(in srgb, #36373c var(--frost), transparent);
-  --glass-edge: inset 0 1px 1px #ffffff38, inset 1px 0 1px #ffffff0c, inset -1px -1px 1px #fff1;
-  --glass-shadow: var(--glass-edge), 0 8px 22px #0002;
-  --lens-fill: #fafafa;
+    radial-gradient(ellipse at top left, rgba(255, 255, 255, 0.13), transparent 58%),
+    linear-gradient(145deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.02) 55%, rgba(99, 102, 241, 0.07)),
+    color-mix(in srgb, #141928 var(--frost), transparent);
+  --glass-edge:
+    inset 0 1px 1px rgba(255, 255, 255, 0.28),
+    inset 1px 0 1px rgba(255, 255, 255, 0.1),
+    inset -1px -1px 1px rgba(255, 255, 255, 0.06),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  --glass-shadow: var(--glass-edge), 0 14px 32px -8px rgba(0, 0, 0, 0.56);
+  --lens-fill:
+    linear-gradient(155deg, rgba(255, 255, 255, 0.26), rgba(255, 255, 255, 0.08) 55%, rgba(255, 255, 255, 0.18)),
+    color-mix(in srgb, var(--green) 26%, rgba(255, 255, 255, 0.16));
   color: var(--navy);
   min-height: 100dvh;
   background:
-    radial-gradient(ellipse 95% 48% at 50% 105%, #106bff2c 0%, transparent 70%),
+    radial-gradient(ellipse 85% 42% at 15% 0%, rgba(99, 102, 241, 0.14) 0%, transparent 62%),
+    radial-gradient(ellipse 95% 48% at 50% 105%, rgba(16, 107, 255, 0.16) 0%, transparent 70%),
     var(--base);
+  & header {
+    background: rgba(11, 13, 20, 0.88);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
+    backdrop-filter: blur(18px) saturate(140%);
+    border-bottom-color: var(--line);
+  }
   &[data-glass="true"] {
     --surface: var(--glass-fill);
-    background: linear-gradient(155deg, #202129, #111114 42%, #11181a);
+    background:
+      radial-gradient(ellipse 75% 46% at 12% 8%, rgba(129, 140, 248, 0.26), transparent 56%),
+      radial-gradient(ellipse 75% 46% at 88% 22%, rgba(45, 212, 191, 0.19), transparent 58%),
+      radial-gradient(ellipse 95% 55% at 50% 100%, rgba(56, 189, 248, 0.22), transparent 68%),
+      linear-gradient(160deg, #0d1019, #080a10 52%, #0c1219);
+  }
+  &[data-glass="true"] header {
+    background: rgba(15, 19, 30, 0.66);
+    -webkit-backdrop-filter: blur(24px) saturate(175%);
+    backdrop-filter: blur(24px) saturate(175%);
+    border-bottom-color: rgba(255, 255, 255, 0.1);
   }
   &
     :is(
       .focus-card,
       .platform-list,
-      .panel:not(.milestone):not(.insights-hero-panel),
+      .panel:not(.milestone):not(.insights-hero-panel):not(.week-hero-card):not(.vault-hero):not(.pd-hero):not(.orbit),
       .goal-summary,
       .vault-tile,
       .vault-next,
@@ -79,21 +103,30 @@ html:has(.app-theme[data-mode="dark"]),
     background: var(--surface);
     color: var(--navy);
     border-color: var(--line);
-    box-shadow: none;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
   }
   &[data-glass="true"]
     :is(
       .focus-card,
       .platform-list,
-      .panel:not(.milestone):not(.insights-hero-panel),
+      .panel:not(.milestone):not(.insights-hero-panel):not(.week-hero-card):not(.vault-hero):not(.pd-hero):not(.orbit),
       .goal-summary,
       .vault-tile,
       .vault-next,
       .ev-card,
       .mail-item,
-      .mode-picker
+      .mode-picker,
+      .segmented,
+      .vault-tabs,
+      .period-switch,
+      .chart-range,
+      .pd-tabs
     ) {
+    background: var(--glass-fill);
+    -webkit-backdrop-filter: var(--glass-filter);
+    backdrop-filter: var(--glass-filter);
     box-shadow: var(--glass-shadow);
+    border-color: transparent;
   }
   &
     :is(
@@ -158,10 +191,23 @@ html:has(.app-theme[data-mode="dark"]),
       .ev-meta span,
       .ev-advice,
       .vault-gauge b,
-      .platform-row .platform-mark
+      .platform-row .platform-mark,
+      .week-feed-card,
+      .week-bar-track,
+      .pref-loc-status,
+      .share-profile textarea,
+      .rank-list .row,
+      .badge-picker button
     ) {
-    background: #171719;
+    background: #171c29;
+    border-color: var(--line);
     color: var(--navy);
+  }
+  & .week-bar-track i {
+    background: #2b3348;
+  }
+  & .week-bar-col.is-active .week-bar-track i {
+    background: linear-gradient(180deg, #5ef2d6, #38bdf8);
   }
   &
     :is(
@@ -247,13 +293,15 @@ html:has(.app-theme[data-mode="dark"]),
     color: #121214;
   }
   &[data-glass="true"] nav {
-    background: #17171bc9;
+    background: linear-gradient(145deg, rgba(28, 34, 52, 0.72), rgba(14, 17, 28, 0.64));
+    -webkit-backdrop-filter: blur(26px) saturate(180%);
+    backdrop-filter: blur(26px) saturate(180%);
     box-shadow: var(--glass-shadow);
   }
   &[data-glass="true"] nav .active,
   &[data-glass="true"] nav .active span {
     background: none;
-    color: #101012;
+    color: #ffffff;
   }
   & .orbit {
     background: radial-gradient(circle at 82% 28%, #24214b 0%, #141326 58%, #0a0a14 100%);
@@ -263,16 +311,20 @@ html:has(.app-theme[data-mode="dark"]),
     color: #e2e4ec;
   }
   & :is(.aim, .mail-hero) {
-    background-color: #29292e;
-    background-blend-mode: multiply;
+    background:
+      radial-gradient(ellipse at 92% 18%, color-mix(in srgb, var(--green) 22%, transparent) 0%, transparent 56%),
+      linear-gradient(135deg, #1b1838 0%, #24214d 100%);
+    border-color: rgba(255, 255, 255, 0.12);
     color: white;
   }
   & :is(.aim, .mail-hero) :is(strong, p, .edit-target, .score span) {
     color: #f4f3fc;
   }
   & .mail-hero button {
-    background: #fff;
-    color: #141417;
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    color: #ffffff;
+    box-shadow: none;
   }
   & .calendar-week > div:not(.current) span:not(:has(svg)) {
     background: #171719;
@@ -329,7 +381,9 @@ html:has(.app-theme[data-mode="dark"]),
     border-color: var(--line);
   }
   & .mail-item.fresh {
-    background: linear-gradient(110deg, #27272b, var(--soft-accent));
+    background: linear-gradient(110deg, #181c2b 40%, color-mix(in srgb, var(--green) 14%, #181c2b));
+    border-color: color-mix(in srgb, var(--green) 30%, transparent);
+    box-shadow: inset 3.5px 0 0 var(--green), 0 8px 20px rgba(0, 0, 0, 0.28);
   }
   & :is(.mail-open small, .mail-icon) {
     color: color-mix(in srgb, var(--channel) 58%, white);
@@ -342,24 +396,37 @@ html:has(.app-theme[data-mode="dark"]),
     background: #381d25;
     border-color: #ff92a724;
   }
-  &[data-glass] dialog.panel {
-    background: #1c1c20;
+  & dialog.panel {
+    background: #141823;
     color: var(--navy);
-    box-shadow: 0 -1px 1px var(--line);
+    border-color: var(--line);
+    box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.52);
+  }
+  &[data-glass="true"] dialog.panel {
+    background: linear-gradient(145deg, rgba(24, 29, 44, 0.88), rgba(14, 17, 26, 0.84));
+    -webkit-backdrop-filter: blur(28px) saturate(175%);
+    backdrop-filter: blur(28px) saturate(175%);
+    box-shadow: var(--glass-edge), 0 -10px 34px rgba(0, 0, 0, 0.6);
   }
   & dialog::backdrop {
-    background: #0009;
+    background: rgba(4, 6, 12, 0.72);
+    backdrop-filter: blur(5px);
   }
 }
 
 /* Preferences preview uses the same palette as the screen behind it. */
 .app-theme[data-mode="dark"] dialog.pref-sheet {
   & .pref-wrap {
-    background: #151517;
+    background: #0e111a;
   }
   & :is(.pref-head, .pref-switch, .pref-foot) {
-    background: #1e1e21;
+    background: #151926;
     border-color: var(--line);
+  }
+  &[data-glass="true"] .pref-wrap,
+  &[data-glass="true"] :is(.pref-head, .pref-switch, .pref-foot) {
+    background: rgba(18, 22, 34, 0.72);
+    backdrop-filter: blur(22px) saturate(170%);
   }
   &
     :is(
