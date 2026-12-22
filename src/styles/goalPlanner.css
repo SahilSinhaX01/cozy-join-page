@@ -1,0 +1,115 @@
+.planner .weekly-pace {
+  margin-top: 16px;
+  padding: 10px 17px 16px;
+}
+.pace-days,
+.plan-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 5px;
+  margin: 8px 0 15px;
+}
+.pace-days > div,
+.plan-days button {
+  text-align: center;
+  background: var(--soft-accent);
+  border-radius: 13px;
+  padding: 9px 0;
+  color: var(--green);
+}
+.pace-days small,
+.plan-days button {
+  font-size: 11px;
+  font-weight: 600;
+}
+.pace-days b {
+  font-size: 15px;
+  font-weight: 680;
+  display: grid;
+  place-items: center;
+  height: 21px;
+  margin-top: 5px;
+}
+.pace-days [data-rest="true"],
+.plan-days button {
+  background: var(--line);
+  color: var(--muted);
+}
+.pace-days [aria-current="date"],
+.plan-days button[aria-pressed="true"] {
+  background: var(--green);
+  color: white;
+}
+[data-mode="dark"] :is(.pace-days [aria-current="date"], .plan-days button[aria-pressed="true"]) {
+  color: #15151b;
+}
+.pace-days [aria-current="date"] small {
+  color: inherit;
+}
+.pace-status,
+.plan-editor {
+  font-size: 14px;
+  font-weight: 550;
+}
+.pace-status small {
+  color: var(--green);
+  font-weight: 600;
+}
+.weekly-pace .meter {
+  height: 6px;
+  margin: 10px 0;
+}
+.weekly-pace p,
+.plan-editor p {
+  font-size: 12px;
+  line-height: 1.55;
+  font-weight: 450;
+}
+.plan-days {
+  margin-bottom: 7px;
+}
+.plan-editor :is(label, legend) {
+  color: var(--navy);
+}
+.plan-editor input {
+  font-weight: 550;
+  min-width: 0;
+}
+.plan-match,
+.plan-estimate {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--soft-accent);
+  border-radius: 14px;
+  padding: 12px;
+  color: var(--green);
+  font-size: 13px;
+}
+.plan-match {
+  justify-content: space-between;
+  margin-top: -8px;
+  font-size: 12px;
+}
+.plan-match b,
+.plan-estimate b {
+  font-weight: 700;
+}
+.plan-estimate p {
+  margin: 1px 0 0;
+}
+.plan-editor button:disabled {
+  cursor: default;
+}
+.plan-editor .primary:disabled {
+  opacity: 0.5;
+}
+.quest-copy .quest-rule {
+  font-size: 12px;
+  margin-top: 3px;
+}
+.quest-check.auto-count span {
+  border: 0;
+  background: var(--soft-accent);
+  color: var(--green);
+}

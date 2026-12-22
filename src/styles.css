@@ -103,3 +103,13 @@
   visibility: hidden !important;
   pointer-events: none !important;
 }
+
+
+@import "./styles/make-theme.css";
+@import "./styles/glass.css";
+@import "./styles/appearance.css";
+@import "./styles/platform.css";
+@import "./styles/badges.css";
+@import "./styles/events.css";
+@import "./styles/goalPlanner.css";
+@import "./styles/preferences.css";

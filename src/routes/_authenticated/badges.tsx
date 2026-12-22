@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { AppHeader } from "@/components/AppHeader";
 import { BottomNav } from "@/components/BottomNav";
 import { BadgesCollection } from "@/components/BadgesCollection";
 import { BadgeTimeline } from "@/components/BadgeTimeline";
@@ -546,41 +547,14 @@ function BadgesPage() {
   }, [selected]);
 
   return (
-    <div className="min-h-dvh bg-[#fafaf9] pb-32 font-body text-[#0b1220]">
-      {/* Top App Bar — mirrors dashboard */}
-      <nav className="sticky top-0 z-40 border-b border-slate-200 bg-white/85 backdrop-blur-xl">
-        <div className="mx-auto flex w-full max-w-[1200px] items-center justify-between px-5 py-3">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-2xl border border-slate-200 bg-slate-900 text-white">
-              {avatarUrl ? (
-                <img src={avatarUrl} alt="Your avatar" className="h-full w-full object-cover" />
-              ) : (
-                <User className="h-6 w-6" />
-              )}
-            </div>
-            <div className="flex flex-col leading-tight">
-              <h1 className="font-display text-xl font-black tracking-tight text-[#0b1220]">GitFit</h1>
-              <span className="text-[10px] font-semibold uppercase tracking-widest text-slate-600">
-                Trophy Room
-              </span>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-slate-200/70 bg-white text-slate-700 shadow-xs">
-              <Bolt className="h-5 w-5" />
-            </div>
-            <button
-              onClick={handleSignOut}
-              aria-label="Sign out"
-              className="flex h-11 w-11 items-center justify-center rounded-2xl border border-slate-200/70 bg-white text-slate-600 shadow-xs transition hover:text-[#0b1220]"
-            >
-              <LogOut className="h-5 w-5" />
-            </button>
-          </div>
-        </div>
-      </nav>
+    <>
+      <AppHeader
+        avatarUrl={avatarUrl}
+        displayName={(user?.user_metadata?.full_name as string | undefined)?.split(" ")[0] ?? user?.email?.split("@")[0] ?? "Dev"}
+        onOpenNotifications={() => navigate({ to: "/events" })}
+      />
 
-      <main className="mx-auto w-full max-w-[1200px] space-y-4 px-5 pt-5">
+      <main className="wrap space-y-4">
         {hasError && (
           <ErrorBanner
             sources={[
@@ -852,7 +826,7 @@ function BadgesPage() {
         context={{ streak, best, xp }}
       />
 
-    </div>
+    </>
   );
 }
 

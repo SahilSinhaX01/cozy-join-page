@@ -1,0 +1,297 @@
+﻿/* Share the material with the picker, even while Classic is selected. */
+.app-theme {
+  --glass-base: color-mix(in srgb, var(--green) 5%, #f3f6fc);
+  --glass-fill:
+    radial-gradient(ellipse at top left, #ffffffa8, transparent 62%),
+    linear-gradient(150deg, #ffffff30, transparent 55%, #e0ebff42),
+    color-mix(in srgb, white var(--frost), transparent);
+  --glass-edge:
+    inset 0 1.5px 1px #fff, inset 1px 0 1px #ffffffcf, inset -1px -1px 1px #ffffffae,
+    inset 0 -3px 6px #9ca9d51a, inset 0 0 0 1px #ffffff57;
+  --glass-shadow:
+    var(--glass-edge), 0 10px 26px -8px #34427823, 0 2px 5px #4345750a, 0 0 0 1px #61729c0a;
+  --glass-filter: blur(20px) saturate(150%);
+  --lens-fill:
+    linear-gradient(155deg, #ffffffbd, transparent 48%, #ffffff4f),
+    color-mix(in srgb, var(--green) 14%, #ffffffbb);
+}
+.app-theme[data-glass="true"] {
+  min-height: 100dvh;
+  background: linear-gradient(165deg, var(--glass-base), #f4f6fb 55%, #e9effa);
+  --muted: #505d77;
+  --line: #58689820;
+}
+.app-theme[data-glass="true"]
+  :is(
+    .focus-card,
+    .platform-list,
+    .panel:not(.milestone),
+    .goal-summary,
+    .vault-tile,
+    .vault-next,
+    .ev-card,
+    .mail-item,
+    .ev-find label,
+    .vault-search,
+    .segmented,
+    .vault-tabs,
+    .period-switch,
+    .chart-range,
+    .pd-tabs
+  ) {
+  background: var(--glass-fill);
+  -webkit-backdrop-filter: var(--glass-filter);
+  backdrop-filter: var(--glass-filter);
+  box-shadow: var(--glass-shadow);
+  border-color: transparent;
+}
+.app-theme[data-glass="true"] :is(.vault-tile, .mail-item, .ev-card) {
+  --glass-filter: blur(12px) saturate(125%);
+}
+.app-theme[data-glass="true"] .mail-item.fresh {
+  box-shadow:
+    var(--glass-shadow),
+    0 0 0 1px color-mix(in srgb, var(--green) 19%, transparent);
+}
+.app-theme[data-glass="true"]
+  :is(
+    .vault-hero,
+    .pd-hero,
+    .orbit,
+    .aim,
+    .mail-hero,
+    .ev-feature,
+    .milestone,
+    .feature-ribbon,
+    .sky-cover,
+    .unlock-notice
+  ) {
+  box-shadow:
+    var(--glass-edge),
+    0 7px 18px #17286718;
+}
+.app-theme[data-glass="true"]
+  :is(
+    .secondary,
+    .calendar-week > div:not(.current) span:not(:has(svg)),
+    .mail-hero button,
+    .account-heading button,
+    .inbox-title button,
+    .mail-sort label,
+    .vault-heading button,
+    .vault-tools button,
+    .ev-heading button:not([aria-pressed="true"]),
+    .ev-rail button:not([aria-pressed="true"]),
+    .pd-top button,
+    .pd-top a,
+    header .gap-5 :is(button, a)
+  ) {
+  background: linear-gradient(145deg, #ffffffbd, #ffffff61);
+  box-shadow:
+    var(--glass-edge),
+    0 3px 9px #34499010;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  border-color: transparent;
+}
+.app-theme[data-glass="true"] header .gap-5 {
+  gap: 3px;
+}
+.app-theme[data-glass="true"] .orbit .log-button {
+  background: linear-gradient(165deg, #ffffff44, #ffffff12), #20109542;
+  color: white;
+  border-radius: 24px;
+  backdrop-filter: blur(14px) saturate(145%);
+  box-shadow:
+    inset 0 1px 1px #ffffffba,
+    inset 0 0 0 1px #ffffff57,
+    0 3px 8px #16076420;
+}
+.app-theme[data-glass="true"] .calendar-week > div:not(.current) span:has(svg) {
+  background: var(--lens-fill);
+  box-shadow:
+    var(--glass-edge),
+    0 2px 5px #3546750c;
+}
+.app-theme[data-glass="true"]
+  :is(.calendar-week .current span, .setting-track, .pref-switch button[aria-pressed="true"]) {
+  background-image: linear-gradient(160deg, #fff5, transparent 55%, #fff2);
+  box-shadow:
+    inset 0 1px 2px #ffffffa6,
+    inset 0 -2px 4px #24246624,
+    0 2px 6px #28276118;
+}
+.app-theme[data-glass="true"] .setting-track::after {
+  background: linear-gradient(145deg, white, #eef3ff);
+  box-shadow:
+    var(--glass-edge),
+    0 2px 5px #24305440;
+}
+.app-theme[data-glass="true"] header .gap-5 :is(button, a):last-child {
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.app-theme[data-glass="true"]
+  :is(.primary, .ev-find button, .brand span, .ev-rail button[aria-pressed="true"]) {
+  box-shadow:
+    inset 0 1px 2px #ffffffac,
+    inset 0 -2px 3px #1813432b,
+    0 4px 12px #35238322;
+  background-image: linear-gradient(165deg, #ffffff33, transparent 62%);
+}
+.app-theme[data-glass="true"]
+  :is(
+    .platform-mark,
+    .mail-icon,
+    .account-link > span,
+    .pd-search,
+    .pd-problem .pd-numbers,
+    .report-stats,
+    .setting-glyph,
+    .ev-meta span,
+    .ev-facts,
+    .pref-head button,
+    .visitor-view,
+    .share-profile textarea
+  ) {
+  box-shadow: var(--glass-edge);
+  background-color: #ffffff73;
+}
+.app-theme[data-glass="true"]
+  :is(.segmented, .vault-tabs, .chart-range, .pd-tabs)
+  button[aria-pressed="true"],
+.app-theme[data-glass="true"] .period-switch:before {
+  background: #ffffffb5;
+  box-shadow:
+    var(--glass-edge),
+    0 3px 10px #31286814;
+}
+/* Move one translucent lens between the five dock positions. */
+.app-theme[data-glass="true"] nav {
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  width: min(calc(100% - 24px), calc(var(--app-width) - 24px));
+  height: 70px;
+  padding: 5px 0;
+  border-radius: 36px;
+  border: none;
+  background: linear-gradient(145deg, #ffffff87, transparent 52%, #ffffff6b), #eef1ff94;
+  box-shadow:
+    var(--glass-edge),
+    0 12px 34px #27276829,
+    0 0 0 1px #828ac91a;
+  -webkit-backdrop-filter: blur(24px) saturate(150%);
+  backdrop-filter: blur(24px) saturate(150%);
+}
+.app-theme[data-glass="true"] main {
+  padding-bottom: calc(110px + env(safe-area-inset-bottom));
+}
+.app-theme[data-glass="true"] nav:before {
+  content: "";
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  left: 0;
+  width: 20%;
+  border-radius: 31px;
+  transform: translateX(calc(100% * var(--lens))) scaleX(0.92);
+  background: var(--lens-fill);
+  box-shadow:
+    var(--glass-edge),
+    0 3px 10px #3445831a;
+  transition: transform 0.45s cubic-bezier(0.23, 0.95, 0.24, 1.09);
+  pointer-events: none;
+}
+.app-theme[data-glass="true"] nav:not(:has(.active)):before {
+  display: none;
+}
+.app-theme[data-glass="true"] nav button {
+  position: relative;
+  color: #3d4763;
+  gap: 0;
+}
+.app-theme[data-glass="true"] nav .active {
+  color: var(--green);
+}
+.app-theme[data-glass="true"] nav .active span {
+  background: none;
+  box-shadow: none;
+}
+.app-theme[data-glass="true"] .unlock-notice {
+  bottom: calc(94px + env(safe-area-inset-bottom));
+}
+.app-theme[data-glass="true"]
+  :is(.primary, .secondary, .log-button, nav button, header .gap-5 :is(button, a)):active {
+  transform: scale(0.94);
+  transition-duration: 0.12s;
+}
+.app-theme[data-glass="true"] :is(.pd-tabs, .period-switch, .segmented, .chart-range, .vault-tabs) {
+  background: #c6cee440;
+  box-shadow:
+    inset 0 1px 3px #4149741f,
+    0 1px 1px #fff;
+}
+/* Sheets need more contrast than the cards beneath them. */
+.app-theme[data-glass="true"] dialog.panel {
+  background: linear-gradient(145deg, #ffffffb8, #edf1ffb8), #ffffff6e;
+  border-radius: 30px 30px 0 0;
+  -webkit-backdrop-filter: blur(32px) saturate(140%);
+  backdrop-filter: blur(32px) saturate(140%);
+  box-shadow:
+    var(--glass-edge),
+    0 -6px 28px #2531571f;
+}
+.app-theme[data-glass="true"] dialog::backdrop {
+  background: #1a20473d;
+  backdrop-filter: blur(4px);
+}
+.app-theme[data-glass="true"] dialog.pref-sheet .pref-wrap {
+  background: linear-gradient(155deg, #ffffff50, var(--glass-base) 65%, #eef2fa);
+}
+.app-theme[data-glass="true"] dialog.pref-sheet :is(.pref-head, .pref-switch, .pref-foot) {
+  background: #ffffff66;
+  backdrop-filter: blur(18px);
+  border-color: #ffffff97;
+}
+.app-theme[data-glass="true"]
+  dialog.pref-sheet
+  :is(.setting-group, .sms-box, .theme-demo, .frost-control, .pref-content > .pref-row, .swatches) {
+  background: var(--glass-fill);
+  box-shadow:
+    var(--glass-edge),
+    0 4px 18px #3545780f;
+  -webkit-backdrop-filter: var(--glass-filter);
+  backdrop-filter: var(--glass-filter);
+  border-color: transparent;
+}
+.app-theme[data-glass="true"] dialog.pref-sheet .swatches {
+  padding: 14px 0;
+  border-radius: 19px;
+}
+.app-theme[data-glass="true"] dialog.pref-sheet .pref-foot .primary:not(:disabled) {
+  background-color: var(--green);
+}
+.app-theme[data-glass="true"] dialog.pref-sheet .setting-copy > span {
+  color: #505d77;
+}
+.app-theme[data-glass="true"] dialog.pref-sheet .pref-content h3 {
+  color: #394768;
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .app-theme[data-glass="true"] {
+    --glass-fill: #ffffffdc;
+  }
+  .app-theme[data-glass="true"] nav {
+    background: #f1f5ffed;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .app-theme[data-glass="true"] {
+    --glass-fill: #fffffff5;
+    --glass-filter: none;
+  }
+  .app-theme[data-glass="true"] nav,
+  .app-theme[data-glass="true"] dialog.panel {
+    background: #f5f7ff;
+  }
+}
