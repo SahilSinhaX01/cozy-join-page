@@ -422,7 +422,7 @@ nav {
   text-align: left;
   padding: 22px 24px 18px;
 }
-.platform:hover {
+.platform:not([data-brand]):hover {
   transform: translateY(-3px);
   border-color: #c1bcff;
   color: #101931;
@@ -2135,17 +2135,106 @@ dialog.panel[open] {
   font-size: 12px;
   font-weight: 750;
 }
+.platform[data-brand] {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: #f8fafc;
+  border-width: 1px;
+  border-style: solid;
+  box-shadow: 0 14px 32px rgba(10, 14, 30, 0.24);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+.platform[data-brand]:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 18px 36px rgba(10, 14, 30, 0.34);
+}
+.platform[data-brand] > * {
+  position: relative;
+  z-index: 2;
+}
+.platform[data-brand]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-repeat: no-repeat;
+  background-position: right center;
+  background-size: cover;
+  opacity: 0.42;
+  transition: transform 0.35s ease, opacity 0.25s ease;
+}
+.platform[data-brand]:hover::before {
+  transform: scale(1.03);
+  opacity: 0.52;
+}
+.platform[data-brand]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+.platform[data-brand] h2,
+.platform[data-brand] strong,
+.platform[data-brand] .foot b {
+  color: #ffffff;
+}
+.platform[data-brand] p,
+.platform[data-brand] .foot {
+  color: #cbd5e1;
+}
+.platform[data-brand] > div:first-child > svg {
+  color: rgba(255, 255, 255, 0.72);
+}
+.platform[data-brand] .foot {
+  border-top-color: rgba(255, 255, 255, 0.14);
+}
+.platform[data-brand] .foot > span {
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+}
 .platform[data-brand="leetcode"] {
-  background: linear-gradient(160deg, #fffcf2 0%, #ffffff 68%);
-  border-color: #f6e4bc;
+  background: linear-gradient(135deg, #0b0b0f 0%, #1b140d 100%);
+  border-color: rgba(251, 191, 36, 0.28);
+}
+.platform[data-brand="leetcode"]::before {
+  background-image: url("/insights-lc-bg.png");
+  background-position: 62% center;
+  opacity: 0.46;
+}
+.platform[data-brand="leetcode"]::after {
+  background:
+    radial-gradient(circle at 88% 18%, rgba(245, 158, 11, 0.18) 0%, transparent 52%),
+    linear-gradient(95deg, rgba(11, 11, 15, 0.92) 0%, rgba(16, 13, 12, 0.62) 52%, rgba(16, 13, 12, 0.22) 100%);
 }
 .platform[data-brand="codeforces"] {
-  background: linear-gradient(160deg, #f2f7ff 0%, #ffffff 68%);
-  border-color: #d6e6ff;
+  background: linear-gradient(135deg, #131620 0%, #1a2132 100%);
+  border-color: rgba(96, 165, 250, 0.28);
+}
+.platform[data-brand="codeforces"]::before {
+  background-image: url("/insights-cf-bg.png");
+  background-position: 64% 48%;
+  opacity: 0.56;
+}
+.platform[data-brand="codeforces"]::after {
+  background:
+    radial-gradient(circle at 86% 18%, rgba(59, 130, 246, 0.2) 0%, transparent 54%),
+    linear-gradient(95deg, rgba(17, 21, 31, 0.9) 0%, rgba(19, 24, 36, 0.56) 54%, rgba(19, 24, 36, 0.2) 100%);
 }
 .platform[data-brand="github"] {
-  background: linear-gradient(160deg, #f6f4ff 0%, #ffffff 68%);
-  border-color: #e2dbff;
+  background: linear-gradient(135deg, #090e0c 0%, #101b17 100%);
+  border-color: rgba(52, 211, 153, 0.26);
+}
+.platform[data-brand="github"]::before {
+  background-image: url("/insights-gh-bg.jpg");
+  background-position: center center;
+  opacity: 0.52;
+}
+.platform[data-brand="github"]::after {
+  background:
+    radial-gradient(circle at 50% 45%, rgba(16, 185, 129, 0.14) 0%, transparent 62%),
+    linear-gradient(95deg, rgba(8, 12, 11, 0.9) 0%, rgba(10, 15, 13, 0.54) 55%, rgba(10, 15, 13, 0.26) 100%);
 }
 .heat,
 .contest-panel {

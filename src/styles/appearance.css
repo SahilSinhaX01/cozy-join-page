@@ -121,7 +121,7 @@ html:has(.app-theme[data-mode="dark"]),
     border-color: var(--line);
     box-shadow: none;
   }
-  & :is(.insights-hero-panel, .platform[data-brand], .report .breakdown, .goal-consistency-card, .heat, .contest-panel) {
+  & :is(.insights-hero-panel, .report .breakdown, .goal-consistency-card, .heat, .contest-panel) {
     background: var(--surface);
     border-color: var(--line);
     box-shadow: none;
