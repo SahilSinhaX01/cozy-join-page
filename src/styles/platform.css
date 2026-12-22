@@ -1,3 +1,4 @@
+.app-theme {
 .platform-detail {
   --brand: #f29819;
   --sky: #80510d;
@@ -422,4 +423,6 @@
   .pd-tabs button {
     font-size: 11px;
   }
+}
+
 }

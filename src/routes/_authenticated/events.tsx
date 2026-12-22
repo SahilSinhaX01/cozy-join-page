@@ -24,7 +24,6 @@ import {
   Trophy,
   X,
 } from "lucide-react";
-import { AppHeader } from "@/components/AppHeader";
 import { BottomNav } from "@/components/BottomNav";
 import { DevpostHackathons } from "@/components/DevpostHackathons";
 import { UnstopOpportunities } from "@/components/UnstopOpportunities";
@@ -255,10 +254,40 @@ function EventsPage() {
     (to ? 1 : 0);
 
   return (
-    <>
-      <AppHeader />
+    <div className="relative min-h-dvh overflow-hidden bg-slate-50/50 pb-28 font-body text-[#0b1220]">
+      {/* Ambient background glow */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-full min-h-screen overflow-hidden">
+        <div className="absolute -left-[25%] -top-[10%] h-[600px] w-[600px] rounded-full bg-[#BCBBD8]/35 blur-[120px]" />
+        <div className="absolute -right-[25%] top-[15%] h-[600px] w-[600px] rounded-full bg-[#BCBBD8]/25 blur-[120px]" />
+        <div className="absolute -left-[10%] top-[50%] h-[700px] w-[700px] rounded-full bg-[#BCBBD8]/30 blur-[130px]" />
+      </div>
 
-      <main className="wrap space-y-6">
+      <nav className="sticky top-0 z-20 border-b border-slate-200/70 bg-white/70 backdrop-blur-xl">
+        <div className="mx-auto flex w-full max-w-[1200px] items-center justify-between px-5 py-3">
+          <div className="flex items-center gap-3">
+            <Link
+              to="/dashboard"
+              aria-label="Back to dashboard"
+              className="flex h-11 w-11 items-center justify-center rounded-2xl border border-slate-200/70 bg-white text-slate-700 shadow-xs transition hover:text-[#0b1220]"
+            >
+              <ArrowLeft className="h-5 w-5" />
+            </Link>
+            <div className="flex flex-col leading-tight">
+              <h1 className="font-display text-xl font-black tracking-tight text-[#0b1220]">
+                Events
+              </h1>
+              <span className="text-[10px] font-semibold uppercase tracking-widest text-slate-600">
+                Hackathons · Contests · Conferences
+              </span>
+            </div>
+          </div>
+          <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-slate-200/70 bg-white text-slate-700 shadow-xs">
+            <Bolt className="h-5 w-5" />
+          </div>
+        </div>
+      </nav>
+
+      <main className="mx-auto w-full max-w-[1200px] space-y-6 px-5 pt-5">
         {/* Hero */}
         <section className="relative overflow-hidden rounded-3xl border border-slate-800/60 bg-gradient-to-br from-slate-900 via-slate-900 to-[#0b1220] p-6 text-white shadow-xl shadow-slate-900/20">
           <div className="pointer-events-none absolute inset-0 opacity-[0.05] [background-image:radial-gradient(rgba(255,255,255,0.9)_1px,transparent_1px)] [background-size:14px_14px]" />
@@ -544,7 +573,7 @@ function EventsPage() {
 
       <BottomNav active="home" />
       <PreferencesModal open={prefsOpen} onClose={() => setPrefsOpen(false)} />
-    </>
+    </div>
   );
 }
 

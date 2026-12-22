@@ -1,3 +1,4 @@
+.app-theme {
 header [aria-label="Events"][aria-pressed="true"] {
   color: var(--green);
   background: white;
@@ -440,4 +441,6 @@ header [aria-label="Events"][aria-pressed="true"] {
     padding: 12px;
     gap: 10px;
   }
+}
+
 }

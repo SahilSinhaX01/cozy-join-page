@@ -1,29 +1,26 @@
-import { useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import {
-  ArrowRight,
-  ArrowUpRight,
-  CalendarDays,
-  Check,
-  ChevronRight,
-  CodeXml,
+  Bolt,
+  CheckCircle2,
+  CircleUser,
+  Crosshair,
   Flame,
   Link2,
-  Pencil,
+  Loader2,
+  LogOut,
+  Medal,
   Plus,
   RefreshCw,
-  Shuffle,
   Sparkles,
+  Target,
   Trophy,
-  X,
-  Zap,
 } from "lucide-react";
 import { toast } from "sonner";
-import { AppHeader } from "@/components/AppHeader";
+import { supabase } from "@/integrations/supabase/client";
 import { BottomNav } from "@/components/BottomNav";
-import { PLATFORM_COLORS, PlatformLogo, type PlatformId } from "@/components/PlatformLogo";
+import { RangeTabs, normalizeRange } from "@/components/RangeTabs";
 import {
   getCoderAccounts,
   getHeatmap,
@@ -53,11 +50,10 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
 });
 
 const DAILY_TARGET = 3;
-const WEEKLY_TARGET = 21;
 
 type SubmissionRow = {
   id: string;
-  platform: PlatformId;
+  platform: "leetcode" | "codeforces" | "github";
   title: string;
   url: string | null;
   difficulty: string | null;
@@ -67,68 +63,13 @@ type SubmissionRow = {
   solved_at: string;
 };
 
-const PRACTICE_PICKS: {
-  title: string;
-  topic: string;
-  detail: string;
-  platform: PlatformId;
-  url: string;
-}[] = [
-  {
-    title: "3Sum",
-    topic: "Two pointers",
-    detail: "Medium",
-    platform: "leetcode",
-    url: "https://leetcode.com/problems/3sum/",
-  },
-  {
-    title: "Group Anagrams",
-    topic: "Hash maps",
-    detail: "Medium",
-    platform: "leetcode",
-    url: "https://leetcode.com/problems/group-anagrams/",
-  },
-  {
-    title: "Books",
-    topic: "Sliding window",
-    detail: "Medium · 1400",
-    platform: "codeforces",
-    url: "https://codeforces.com/problemset/problem/279/B",
-  },
-  {
-    title: "Contains Duplicate",
-    topic: "Arrays",
-    detail: "Easy",
-    platform: "leetcode",
-    url: "https://leetcode.com/problems/contains-duplicate/",
-  },
-  {
-    title: "Merge k Sorted Lists",
-    topic: "Heaps",
-    detail: "Hard",
-    platform: "leetcode",
-    url: "https://leetcode.com/problems/merge-k-sorted-lists/",
-  },
-];
-
-function formatRelativeTime(iso: string): string {
-  const diff = Date.now() - new Date(iso).getTime();
-  const mins = Math.max(1, Math.floor(diff / 60000));
-  if (mins < 60) return `${mins}m ago`;
-  const hrs = Math.floor(mins / 60);
-  if (hrs < 24) return `${hrs}h ago`;
-  const days = Math.floor(hrs / 24);
-  if (days === 1) return "Yesterday";
-  return `${days}d ago`;
-}
-
 function Dashboard() {
   const { user } = Route.useRouteContext();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-
-  const [pickIndex, setPickIndex] = useState(0);
-  const [pickModalOpen, setPickModalOpen] = useState(false);
+  const search = Route.useSearch();
+  const range = normalizeRange(search.range);
+  const focus = search.focus ?? "";
 
   const accountsFn = useServerFn(getCoderAccounts);
   const statsFn = useServerFn(getPlatformStats);
@@ -166,9 +107,9 @@ function Dashboard() {
   const streakNow = currentStreak(heatmap);
   const streakMax = longestStreak(heatmap);
   const today = todayCount(heatmap);
-  const percent = Math.min(100, Math.round((today / DAILY_TARGET) * 100));
+  const goalProgress = Math.min(today / DAILY_TARGET, 1);
   const activity = lastNValues(heatmap, 7);
-  const weekTotal = activity.reduce((sum, v) => sum + v, 0);
+  const activityMax = Math.max(...activity, 1);
 
   const syncMutation = useMutation({
     mutationFn: async () => {
@@ -183,395 +124,431 @@ function Dashboard() {
     onError: (err) => toast.error(err instanceof Error ? err.message : "Sync failed"),
   });
 
+  async function handleSignOut() {
+    await queryClient.cancelQueries();
+    queryClient.clear();
+    await supabase.auth.signOut();
+    navigate({ to: "/signin", replace: true });
+  }
+
   const displayName =
     (user?.user_metadata?.full_name as string | undefined)?.split(" ")[0] ??
     user?.email?.split("@")[0] ??
     "Dev";
   const avatarUrl = user?.user_metadata?.avatar_url as string | undefined;
 
-  const now = new Date();
-  const mondayOffset = (now.getDay() + 6) % 7;
-  const dayLabels = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-  const activeDates = new Set(heatmap.filter((d) => d.count > 0).map((d) => d.date));
-
-  const weekDays = Array.from({ length: 7 }, (_, i) => {
-    const d = new Date(now);
-    d.setDate(now.getDate() - mondayOffset + i);
-    const iso = d.toISOString().slice(0, 10);
-    return {
-      label: dayLabels[i],
-      dayNum: d.getDate(),
-      isToday: i === mondayOffset,
-      isPastOrToday: i <= mondayOffset,
-      hasActivity: activeDates.has(iso),
-    };
-  });
-
-  const statByPlatform = (p: PlatformId) => stats.find((s) => s.platform === p);
-  const platformRows: {
-    id: PlatformId;
-    name: string;
-    subtitle: string;
-    count: number;
-    handle: string | null | undefined;
-    bars: number[];
-  }[] = [
-    {
-      id: "leetcode",
-      name: "LeetCode",
-      subtitle: "Problems solved",
-      count: statByPlatform("leetcode")?.total_solved ?? 0,
-      handle: accounts?.leetcode_handle,
-      bars: activity.map((v, idx) => (v > 0 ? v : [1, 2, 1, 3, 1, 2, 0][idx])),
-    },
-    {
-      id: "codeforces",
-      name: "Codeforces",
-      subtitle: "Problems solved",
-      count: statByPlatform("codeforces")?.total_solved ?? 0,
-      handle: accounts?.codeforces_handle,
-      bars: activity.map((v, idx) => (v > 0 ? Math.max(1, Math.round(v * 0.7)) : [0, 1, 2, 1, 2, 1, 0][idx])),
-    },
-    {
-      id: "github",
-      name: "GitHub",
-      subtitle: "Contributions",
-      count: statByPlatform("github")?.total_solved ?? 0,
-      handle: accounts?.github_handle,
-      bars: activity.map((v, idx) => (v > 0 ? v + 2 : [2, 4, 2, 5, 3, 4, 1][idx])),
-    },
-  ];
-
-  const currentPick = PRACTICE_PICKS[pickIndex];
+  const heroSubtitle = anyLinked
+    ? today > 0
+      ? `You've solved ${today} today. Keep the streak alive.`
+      : streakNow > 0
+      ? `Your ${streakNow}-day streak is heating up. Push 1 more to keep it alive.`
+      : "Log a solve today to start a fresh streak."
+    : "Link LeetCode, Codeforces or GitHub to start tracking.";
 
   return (
-    <>
-      <AppHeader
-        avatarUrl={avatarUrl}
-        displayName={displayName}
-        onOpenNotifications={() => navigate({ to: "/events" })}
-      />
-
-      <main className="wrap">
-        <div className="greeting">
-          <h1>Hey, {displayName}!</h1>
-          <p>
-            {now.toLocaleDateString("en-US", {
-              weekday: "long",
-              month: "long",
-              day: "numeric",
-            })}
-          </p>
-        </div>
-
-        {/* Hero Focus Card + Streak Strip */}
-        <section className="focus-card">
-          <div className="orbit">
-            <span className="stardust" aria-hidden="true" />
-            <button
-              type="button"
-              className="edit-target"
-              onClick={() => navigate({ to: "/goals" })}
-            >
-              Today&rsquo;s goal <Pencil size={13} />
-            </button>
-            <div className="score">
-              {today}
-              <span> / {DAILY_TARGET}</span>
+    <div className="min-h-dvh bg-[#fafaf9] pb-32 font-body text-[#0b1220]">
+      {/* Top App Bar */}
+      <nav className="sticky top-0 z-40 border-b border-slate-200 bg-white/85 backdrop-blur-xl">
+        <div className="mx-auto flex w-full max-w-[1200px] items-center justify-between px-5 py-3">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-2xl border border-slate-200 bg-slate-900 text-white">
+              {avatarUrl ? (
+                <img src={avatarUrl} alt="Your avatar" className="h-full w-full object-cover" />
+              ) : (
+                <CircleUser className="h-6 w-6" />
+              )}
             </div>
-            <p>{percent === 100 ? "Goal completed!" : "Problems solved"}</p>
-            {anyLinked ? (
-              <button
-                type="button"
-                className="log-button"
-                disabled={syncMutation.isPending}
-                onClick={() => syncMutation.mutate()}
-              >
-                {syncMutation.isPending ? (
-                  <RefreshCw size={16} className="animate-spin" />
-                ) : (
-                  <Plus size={17} strokeWidth={2.5} />
-                )}
-                {syncMutation.isPending ? "Syncing..." : "Sync solves"}
-              </button>
-            ) : (
-              <button
-                type="button"
-                className="log-button"
-                onClick={() => navigate({ to: "/profile" })}
-              >
-                <Link2 size={16} />
-                Link accounts
-              </button>
-            )}
-          </div>
-
-          <button
-            type="button"
-            className="streak-strip"
-            onClick={() => navigate({ to: "/goals" })}
-          >
-            <div className="between">
-              <b>
-                <Flame size={20} color="#ff792f" fill="#ff9c44" />
-                {streakNow}-day streak
-              </b>
-              <span>
-                <Trophy size={14} /> Best: {streakMax} days
+            <div className="flex flex-col leading-tight">
+              <h1 className="font-display text-xl font-black tracking-tight text-[#0b1220]">GitFit</h1>
+              <span className="text-[10px] font-semibold uppercase tracking-widest text-slate-600">
+                {totalSolved > 0 ? `${totalSolved} Solved` : "Ready to track"}
               </span>
             </div>
-            <div className="calendar-week">
-              {weekDays.map((day) => (
-                <div key={day.label} className={day.isToday ? "current" : ""}>
-                  <small>{day.label}</small>
-                  <span>
-                    {day.hasActivity || (day.isToday && today > 0) ? (
-                      <Check size={16} strokeWidth={3} />
-                    ) : (
-                      day.dayNum
-                    )}
-                  </span>
+          </div>
+          <div className="flex items-center gap-2">
+            <Link
+              to="/events"
+              aria-label="Upcoming hackathons & events"
+              title="Upcoming hackathons & events"
+              className="flex h-11 w-11 items-center justify-center rounded-2xl border border-slate-200/70 bg-white text-slate-700 shadow-xs transition hover:text-[#0b1220]"
+            >
+              <Bolt className="h-5 w-5" />
+            </Link>
+            <button
+              onClick={handleSignOut}
+              aria-label="Sign out"
+              className="flex h-11 w-11 items-center justify-center rounded-2xl border border-slate-200/70 bg-white text-slate-600 shadow-xs transition hover:text-[#0b1220]"
+            >
+              <LogOut className="h-5 w-5" />
+            </button>
+          </div>
+        </div>
+      </nav>
+
+      <main className="mx-auto w-full max-w-[1200px] space-y-4 px-5 pt-5">
+        {/* Hero Active Status */}
+        <section className="relative overflow-hidden rounded-3xl border border-slate-800/60 bg-gradient-to-br from-slate-900 via-slate-900 to-[#0b1220] p-6 text-white shadow-xl shadow-slate-900/20">
+          <div className="pointer-events-none absolute inset-0 opacity-[0.05] [background-image:radial-gradient(rgba(255,255,255,0.9)_1px,transparent_1px)] [background-size:14px_14px]" />
+          <div className="relative">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-[10px] font-semibold uppercase tracking-widest text-slate-200">
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                  anyLinked ? "bg-emerald-400" : "bg-amber-400"
+                }`}
+              />
+              {anyLinked ? "Active Status" : "Not Linked"}
+            </span>
+            <h2 className="mt-3 font-display text-[26px] font-black leading-tight">
+              Hey {displayName}, ready to level up?
+            </h2>
+            <p className="mt-1 text-sm text-slate-300">{heroSubtitle}</p>
+
+            {/* Streak tile */}
+            <div className="mt-5 rounded-2xl border border-white/10 bg-white/5 p-4">
+              <p className="text-center text-[10px] font-semibold uppercase tracking-[0.25em] text-slate-500">
+                Current Streak
+              </p>
+              <div className="mt-2 flex items-center justify-center gap-4">
+                <TimeChunk value={String(streakNow).padStart(2, "0")} label="DAYS" />
+                <div className="flex flex-col gap-1">
+                  <span className="h-1.5 w-1.5 rounded-full bg-slate-500" />
+                  <span className="h-1.5 w-1.5 rounded-full bg-slate-500" />
+                </div>
+                <TimeChunk value={String(streakMax).padStart(2, "0")} label="BEST" />
+              </div>
+            </div>
+
+            {!anyLinked && (
+              <Link
+                to="/profile"
+                className="mt-4 inline-flex items-center gap-2 rounded-xl bg-white/10 px-3 py-2 text-[11px] font-bold uppercase tracking-wider text-white ring-1 ring-white/15 backdrop-blur transition hover:bg-white/15"
+              >
+                <Link2 className="h-3.5 w-3.5" /> Link accounts
+              </Link>
+            )}
+          </div>
+        </section>
+
+        {/* Today's Goal */}
+        <section className="rounded-3xl border border-slate-200/70 bg-gradient-to-b from-white to-slate-50/60 p-5 ring-1 ring-slate-900/[0.03] shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_1px_2px_rgba(15,23,42,0.04),0_12px_28px_-18px_rgba(15,23,42,0.25)]">
+          <div className="flex items-start justify-between">
+            <div className="flex items-center gap-3">
+              <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-900 text-white">
+                <Target className="h-5 w-5" />
+              </div>
+              <div>
+                <h3 className="font-display text-lg font-extrabold leading-none text-[#0b1220]">Today&rsquo;s Goal</h3>
+                <p className="mt-1 text-[11px] font-semibold uppercase tracking-wider text-slate-600">
+                  Keep the momentum going
+                </p>
+              </div>
+            </div>
+            <div className="text-right">
+              <p className="font-display text-2xl font-black leading-none text-[#0b1220] tabular-nums">
+                {today}/{DAILY_TARGET}
+              </p>
+              <p className="mt-1 text-[10px] font-semibold uppercase tracking-wider text-slate-600">Problems</p>
+            </div>
+          </div>
+
+          <div className="mt-4 h-2 rounded-full bg-slate-100">
+            <div
+              className="h-full rounded-full bg-indigo-600 transition-all"
+              style={{ width: `${Math.round(goalProgress * 100)}%` }}
+            />
+          </div>
+          <div className="mt-2 flex items-center justify-between text-xs">
+            <span className="font-medium text-slate-600">{Math.round(goalProgress * 100)}% Completed</span>
+            <Link
+              to="/goals"
+              className="text-[11px] font-semibold uppercase tracking-wider text-slate-600 transition hover:text-[#0b1220]"
+            >
+              View details
+            </Link>
+          </div>
+
+          {/* 7-day sparkline */}
+          <div className="mt-5 rounded-2xl border border-slate-200/70 bg-gradient-to-b from-slate-50 to-white p-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),inset_0_-1px_0_rgba(15,23,42,0.04),0_1px_2px_rgba(15,23,42,0.03)]">
+            <div className="flex items-end justify-between gap-1.5 h-16">
+              {activity.map((v, i) => (
+                <div key={i} className="flex flex-1 items-end justify-center h-full">
+                  <div
+                    className={`w-full rounded-t-md ${
+                      i === activity.length - 1 ? "bg-indigo-600" : "bg-slate-200"
+                    }`}
+                    style={{ height: `${Math.max((v / activityMax) * 100, 4)}%` }}
+                  />
                 </div>
               ))}
             </div>
-          </button>
-        </section>
-
-        {/* Practice Pick */}
-        <section className="panel home-pick">
-          <button
-            type="button"
-            className="pick-main"
-            onClick={() => setPickModalOpen(true)}
-          >
-            <span className="pick-icon">
-              <PlatformLogo platform={currentPick.platform} size={23} />
-            </span>
-            <span className="pick-copy" aria-live="polite">
-              <small>Practice pick</small>
-              <b>{currentPick.title}</b>
-              <span>
-                {currentPick.detail} · {currentPick.topic}
-              </span>
-            </span>
-            <ArrowRight size={17} className="green" />
-          </button>
-          <button
-            type="button"
-            className="pick-swap"
-            aria-label="Suggest another problem"
-            onClick={() => setPickIndex((i) => (i + 1) % PRACTICE_PICKS.length)}
-          >
-            <Shuffle size={18} />
-          </button>
-        </section>
-
-        {/* Platforms Section */}
-        <div className="between sectionTitle">
-          <h2>My platforms</h2>
-          <button
-            type="button"
-            className="link"
-            disabled={syncMutation.isPending}
-            onClick={() => (anyLinked ? syncMutation.mutate() : navigate({ to: "/profile" }))}
-          >
-            <RefreshCw size={14} className={syncMutation.isPending ? "animate-spin" : ""} />
-            {anyLinked ? "Sync now" : "Connect"}
-          </button>
-        </div>
-
-        <div className="platform-list">
-          {platformRows.map((p) => {
-            const peak = Math.max(...p.bars, 1);
-            return (
-              <Link key={p.id} to="/profile" className="platform-row">
-                <span className="platform-mark">
-                  <PlatformLogo platform={p.id} size={23} />
-                </span>
-                <div className="platform-info">
-                  <b>{p.name}</b>
-                  <p>{p.handle ? `@${p.handle}` : p.subtitle}</p>
-                </div>
-                <span
-                  className="spark"
-                  aria-hidden="true"
-                  style={{ color: PLATFORM_COLORS[p.id] }}
-                >
-                  {p.bars.map((n, idx) => (
-                    <i
-                      key={idx}
-                      style={{
-                        height: `${n ? Math.max(14, (n / peak) * 100) : 6}%`,
-                        opacity: p.handle ? (n ? 1 : 0.26) : 0.2,
-                      }}
-                    />
-                  ))}
-                </span>
-                <strong>{p.count.toLocaleString("en-US")}</strong>
-                <ChevronRight size={16} />
-              </Link>
-            );
-          })}
-        </div>
-
-        <Link to="/insights" className="totals">
-          <span>
-            <Sparkles size={16} />
-            {totalSolved.toLocaleString("en-US")} total solves
-          </span>
-          <span>
-            View insights <ArrowRight size={15} />
-          </span>
-        </Link>
-
-        {/* This Week Summary */}
-        <section className="panel home-week">
-          <div className="between">
-            <h2>This week</h2>
-            <Link to="/goals" className="link">
-              View goals <ChevronRight size={15} />
-            </Link>
+            <p className="mt-2 text-right text-[10px] font-semibold uppercase tracking-widest text-slate-500">
+              7D Activity
+            </p>
           </div>
-          <Link to="/goals" className="week-metrics">
-            <span>
-              <span className="week-ring" aria-hidden="true">
-                <svg viewBox="0 0 44 44" fill="none" strokeWidth="4">
-                  <circle cx="22" cy="22" r="19" stroke="var(--line)" />
-                  <circle
-                    cx="22"
-                    cy="22"
-                    r="19"
-                    stroke="currentColor"
-                    strokeLinecap="round"
-                    pathLength="100"
-                    strokeDasharray={`${Math.min(100, (weekTotal / WEEKLY_TARGET) * 100)} 100`}
-                  />
-                </svg>
-                <CodeXml size={18} />
-              </span>
-              <span>
-                <b>
-                  {weekTotal}
-                  <small> / {WEEKLY_TARGET}</small>
-                </b>
-                <small>Solves</small>
-              </span>
-            </span>
+        </section>
 
-            <span>
-              <span className="week-ring" aria-hidden="true">
-                <svg viewBox="0 0 44 44" fill="none" strokeWidth="4">
-                  <circle cx="22" cy="22" r="19" stroke="var(--line)" />
-                  <circle
-                    cx="22"
-                    cy="22"
-                    r="19"
-                    stroke="currentColor"
-                    strokeLinecap="round"
-                    pathLength="100"
-                    strokeDasharray={`${Math.min(100, (today / DAILY_TARGET) * 100)} 100`}
-                  />
-                </svg>
-                <Zap size={18} />
-              </span>
-              <span>
-                <b>
-                  {today}
-                  <small> / {DAILY_TARGET}</small>
-                </b>
-                <small>Today</small>
-              </span>
-            </span>
-          </Link>
+        {/* Stat Grid */}
+        <section>
+          <div className="mb-3 flex items-center justify-between">
+            <h3 className="font-display text-lg font-extrabold text-[#0b1220]">Your Stats</h3>
+            <RangeTabs value={range} />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <StatCard
+              id="solved"
+              focus={focus}
+              label="Total Solved"
+              value={String(totalSolved)}
+              icon={<Sparkles className="h-5 w-5" />}
+              footer={
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-600">
+                  LC + CF combined
+                </span>
+              }
+            />
+            <StatCard
+              id="streak"
+              focus={focus}
+              label="Current Streak"
+              value={String(streakNow)}
+              unit="Days"
+              icon={<Flame className="h-5 w-5" />}
+              footer={
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-600">
+                  {streakNow > 0 ? "Keep it alive" : "Solve today to start"}
+                </span>
+              }
+            />
+            <StatCard
+              id="longest"
+              focus={focus}
+              label="Longest Streak"
+              value={String(streakMax)}
+              icon={<Medal className="h-5 w-5" />}
+              footer={
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-600">
+                  Personal best · last 180d
+                </span>
+              }
+            />
+            <StatCard
+              id="target"
+              focus={focus}
+              label="Daily Target"
+              value={String(DAILY_TARGET)}
+              icon={<Crosshair className="h-5 w-5" />}
+              footer={
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-600">
+                  {today >= DAILY_TARGET ? "Hit today ✓" : `${DAILY_TARGET - today} to go`}
+                </span>
+              }
+            />
+          </div>
+        </section>
 
-          <Link to="/events" className="week-event">
-            <span>
-              <CalendarDays size={19} />
-            </span>
-            <span>
-              <b>Upcoming Contests &amp; Hackathons</b>
-              <span>Browse Devpost, Unstop &amp; developer events</span>
-            </span>
-            <ChevronRight size={17} />
-          </Link>
+        {/* Next Sync / Reward */}
+        <section className="rounded-3xl border border-slate-200/70 bg-gradient-to-b from-white to-slate-50/60 p-5 ring-1 ring-slate-900/[0.03] shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_1px_2px_rgba(15,23,42,0.04),0_12px_28px_-18px_rgba(15,23,42,0.25)]">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.25em] text-slate-600">
+            Last Synced
+          </p>
+          <div className="mt-1 flex items-end justify-between">
+            <h3 className="font-display text-lg font-black text-[#0b1220]">
+              {accounts?.last_synced_at ? formatRelative(accounts.last_synced_at) : "Never"}
+            </h3>
+            <button
+              onClick={() => syncMutation.mutate()}
+              disabled={!anyLinked || syncMutation.isPending}
+              className="inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-white shadow-xs transition hover:-translate-y-0.5 disabled:opacity-50"
+            >
+              {syncMutation.isPending ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <RefreshCw className="h-3.5 w-3.5" />
+              )}
+              Sync now
+            </button>
+          </div>
+
+          <div className="mt-4 flex items-center gap-3 rounded-2xl border border-slate-200/70 bg-gradient-to-b from-slate-50 to-white p-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),inset_0_-1px_0_rgba(15,23,42,0.04)]">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-slate-700 border border-slate-200">
+              <Trophy className="h-5 w-5" />
+            </div>
+            <p className="text-sm text-slate-700">
+              {stats.length > 0 ? (
+                <>
+                  Tracking <span className="font-semibold text-[#0b1220]">{stats.length}</span>{" "}
+                  platform{stats.length === 1 ? "" : "s"}
+                </>
+              ) : (
+                <>Link a platform to start earning rewards.</>
+              )}
+            </p>
+          </div>
         </section>
 
         {/* Recent Activity */}
-        <div className="split mt-6">
-          <section className="panel">
-            <div className="between mb-2">
-              <h2>Recent activity</h2>
-              <Link to="/insights" className="link">
-                View all <ChevronRight size={15} />
-              </Link>
-            </div>
-            {subs.length === 0 ? (
-              <p className="py-4 text-sm">
+        <section>
+          <div className="mb-3 flex items-center justify-between">
+            <h3 className="font-display text-lg font-extrabold text-[#0b1220]">Recent Activity</h3>
+            <Link
+              to="/insights"
+              className="text-[11px] font-semibold uppercase tracking-wider text-slate-600 transition hover:text-[#0b1220]"
+            >
+              See all
+            </Link>
+          </div>
+          {subs.length === 0 ? (
+            <div className="rounded-3xl border border-dashed border-slate-200 bg-white/60 p-8 text-center">
+              <p className="text-sm text-slate-600">
                 {anyLinked
-                  ? "No recent submissions synced yet. Tap Sync now above to pull your latest activity."
-                  : "Connect LeetCode, Codeforces, or GitHub to see your live coding feed here."}
+                  ? "No submissions synced yet. Tap Sync to fetch your latest solves."
+                  : "Link a platform to see your recent solves here."}
               </p>
-            ) : (
-              <div>
-                {subs.slice(0, 5).map((item) => (
-                  <div className="row" key={item.id}>
-                    <PlatformLogo platform={item.platform} size={22} />
-                    <div className="grow min-w-0">
-                      <b className="block truncate">{item.title}</b>
-                      <p>
-                        {item.platform === "leetcode"
-                          ? "LeetCode"
-                          : item.platform === "codeforces"
-                            ? "Codeforces"
-                            : "GitHub"}
-                        {item.difficulty ? ` · ${item.difficulty}` : ""}
-                      </p>
-                    </div>
-                    <small>{formatRelativeTime(item.solved_at)}</small>
-                  </div>
-                ))}
-              </div>
-            )}
-          </section>
-        </div>
+            </div>
+          ) : (
+            <ul className="divide-y divide-slate-100 rounded-3xl border border-slate-200/70 bg-gradient-to-b from-white to-slate-50/60 ring-1 ring-slate-900/[0.03] shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_1px_2px_rgba(15,23,42,0.04),0_12px_28px_-18px_rgba(15,23,42,0.25)]">
+              {subs.slice(0, 5).map((s) => (
+                <ActivityItem key={s.id} sub={s} />
+              ))}
+            </ul>
+          )}
+        </section>
       </main>
 
-      {pickModalOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
-          onClick={() => setPickModalOpen(false)}
-        >
-          <div
-            className="panel w-full max-w-md space-y-4"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="between">
-              <h2>{currentPick.title}</h2>
-              <button
-                type="button"
-                aria-label="Close"
-                onClick={() => setPickModalOpen(false)}
-              >
-                <X size={18} />
-              </button>
-            </div>
-            <p>
-              {currentPick.platform === "leetcode" ? "LeetCode" : "Codeforces"} ·{" "}
-              {currentPick.detail} · {currentPick.topic}
-            </p>
-            <a
-              className="primary w-full"
-              href={currentPick.url}
-              target="_blank"
-              rel="noreferrer"
-            >
-              Open problem <ArrowUpRight size={16} />
-            </a>
-          </div>
-        </div>
-      )}
+      {/* Floating Action Button — Events */}
+      <Link
+        to="/events"
+        aria-label="Upcoming hackathons & events"
+        title="Upcoming hackathons & events"
+        className="fixed bottom-24 right-5 z-40 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-b from-slate-800 to-[#0b1220] text-white shadow-lg shadow-slate-900/30 transition active:translate-y-0.5"
+      >
+        <Bolt className="h-6 w-6" strokeWidth={2.25} />
+      </Link>
 
       <BottomNav active="home" />
+    </div>
+  );
+}
+
+function formatRelative(iso: string): string {
+  const diff = Date.now() - new Date(iso).getTime();
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return "Just now";
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  const days = Math.floor(hrs / 24);
+  return `${days}d ago`;
+}
+
+function TimeChunk({ value, label }: { value: string; label: string }) {
+  return (
+    <div className="flex items-baseline gap-1.5">
+      <span className="font-display text-[44px] font-black leading-none text-white tabular-nums">{value}</span>
+      <span className="text-[11px] font-semibold uppercase tracking-widest text-slate-500">{label}</span>
+    </div>
+  );
+}
+
+function StatCard({
+  id,
+  focus,
+  label,
+  value,
+  unit,
+  icon,
+  footer,
+}: {
+  id: string;
+  focus: string;
+  label: string;
+  value: string;
+  unit?: string;
+  icon: React.ReactNode;
+  footer: React.ReactNode;
+}) {
+  const navigate = useNavigate();
+  const active = focus === id;
+  return (
+    <button
+      type="button"
+      onClick={() =>
+        navigate({
+          to: ".",
+          search: (prev: Record<string, unknown>) => ({
+            ...prev,
+            focus: active ? "" : id,
+          }),
+          replace: true,
+        })
+      }
+      aria-pressed={active}
+      className={`w-full text-left rounded-2xl border p-4 ring-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_1px_2px_rgba(15,23,42,0.04),0_10px_22px_-16px_rgba(15,23,42,0.22)] transition hover:-translate-y-0.5 ${
+        active
+          ? "border-indigo-500/60 ring-indigo-500/20 bg-gradient-to-b from-white to-indigo-50/40"
+          : "border-slate-200/70 ring-slate-900/[0.03] bg-gradient-to-b from-white to-slate-50/60"
+      }`}
+    >
+      <div className="flex items-start justify-between">
+        <p className="text-[10px] font-semibold uppercase tracking-widest text-slate-600">{label}</p>
+        <div
+          className={`flex h-8 w-8 items-center justify-center rounded-lg ${
+            active ? "bg-indigo-600 text-white" : "bg-indigo-50 text-indigo-700"
+          }`}
+        >
+          {icon}
+        </div>
+      </div>
+      <div className="mt-3 flex items-baseline gap-1.5">
+        <span className="font-display text-3xl font-black text-[#0b1220] tabular-nums">{value}</span>
+        {unit && <span className="text-xs font-semibold uppercase tracking-wider text-slate-600">{unit}</span>}
+      </div>
+      <div className="mt-2">{footer}</div>
+    </button>
+  );
+}
+
+const PLATFORM_LABEL: Record<SubmissionRow["platform"], string> = {
+  leetcode: "LeetCode",
+  codeforces: "Codeforces",
+  github: "GitHub",
+};
+
+function ActivityItem({ sub }: { sub: SubmissionRow }) {
+  const tag =
+    sub.difficulty?.toUpperCase() ??
+    (sub.platform === "github" ? "COMMIT" : sub.verdict?.toUpperCase() ?? "AC");
+  const subtitle = `${formatRelative(sub.solved_at)} · ${PLATFORM_LABEL[sub.platform]}`;
+  const content = (
+    <>
+      <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-50 text-indigo-700">
+        <CheckCircle2 className="h-5 w-5" />
+      </div>
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-2">
+          <p className="truncate text-sm font-semibold text-[#0b1220]">{sub.title}</p>
+          <span className="rounded-full border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[9px] font-semibold tracking-wider text-slate-600">
+            {tag}
+          </span>
+        </div>
+        <p className="mt-0.5 truncate text-[11px] text-slate-600">{subtitle}</p>
+      </div>
     </>
+  );
+  return (
+    <li>
+      {sub.url ? (
+        <a
+          href={sub.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex items-center gap-3 p-4 transition hover:bg-slate-50"
+        >
+          {content}
+        </a>
+      ) : (
+        <div className="flex items-center gap-3 p-4">{content}</div>
+      )}
+    </li>
   );
 }

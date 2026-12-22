@@ -1,9 +1,29 @@
-import { createFileRoute, Outlet, redirect, retainSearchParams, useLocation } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { createFileRoute, Outlet, redirect, retainSearchParams, useLocation, useNavigate } from "@tanstack/react-router";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import { zodValidator, fallback } from "@tanstack/zod-adapter";
 import { z } from "zod";
+import { toast } from "sonner";
+import type { User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { BadgeUnlockNotifier } from "@/components/BadgeUnlockNotifier";
-import { MakeThemeProvider, useMakeAppearance } from "@/lib/make/theme-context";
+import MobileMakeApp from "@/mobile-make/App";
+import {
+  getCoderAccounts,
+  getHeatmap,
+  getPlatformStats,
+  getRecentSubmissions,
+  saveCoderAccounts,
+  syncAllPlatforms,
+} from "@/lib/coding-sync.functions";
+import {
+  currentStreak,
+  longestStreak,
+  todayCount,
+  type HeatmapDay,
+  type PlatformStat,
+} from "@/lib/coder-metrics";
 
 const layoutSearchSchema = z.object({
   range: fallback(z.string(), "7D").default("7D"),
@@ -30,38 +50,181 @@ export const Route = createFileRoute("/_authenticated")({
   component: AuthenticatedLayout,
 });
 
-const LENS_ROUTES = ["/dashboard", "/insights", "/goals", "/badges", "/profile"];
+function useIsMobile() {
+  const [isMobile, setIsMobile] = useState(() =>
+    typeof window !== "undefined" ? window.matchMedia("(max-width: 767px)").matches : false,
+  );
 
-function AuthenticatedShell({ userId }: { userId: string }) {
-  const { appearance, accentColor } = useMakeAppearance();
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const mq = window.matchMedia("(max-width: 767px)");
+    const update = () => setIsMobile(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
+
+  return isMobile;
+}
+
+type SubmissionRow = {
+  id: string;
+  platform: "leetcode" | "codeforces" | "github";
+  title: string;
+  difficulty: string | null;
+  solved_at: string;
+};
+
+function formatRel(iso: string): string {
+  const mins = Math.max(1, Math.floor((Date.now() - new Date(iso).getTime()) / 60000));
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  const days = Math.floor(hrs / 24);
+  return days === 1 ? "Yesterday" : `${days}d ago`;
+}
+
+function routeToPageIndex(pathname: string): number {
+  if (pathname.startsWith("/insights")) return 1;
+  if (pathname.startsWith("/goals")) return 2;
+  if (pathname.startsWith("/badges")) return 3;
+  if (pathname.startsWith("/events")) return 4;
+  if (pathname.startsWith("/profile")) return 5;
+  return 0;
+}
+
+function MobileMakeShell({ user }: { user: User }) {
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const { pathname } = useLocation();
-  const lensIndex = LENS_ROUTES.findIndex((r) => pathname.startsWith(r));
+
+  const accountsFn = useServerFn(getCoderAccounts);
+  const statsFn = useServerFn(getPlatformStats);
+  const heatmapFn = useServerFn(getHeatmap);
+  const subsFn = useServerFn(getRecentSubmissions);
+  const syncFn = useServerFn(syncAllPlatforms);
+  const saveHandlesFn = useServerFn(saveCoderAccounts);
+
+  const accountsQuery = useQuery({
+    queryKey: ["coder", "accounts", user.id],
+    queryFn: () => accountsFn(),
+  });
+  const statsQuery = useQuery({
+    queryKey: ["coder", "stats", user.id],
+    queryFn: () => statsFn() as Promise<PlatformStat[]>,
+  });
+  const heatmapQuery = useQuery({
+    queryKey: ["coder", "heatmap", user.id],
+    queryFn: () => heatmapFn() as Promise<HeatmapDay[]>,
+  });
+  const subsQuery = useQuery({
+    queryKey: ["coder", "subs", user.id],
+    queryFn: () => subsFn() as Promise<SubmissionRow[]>,
+  });
+
+  const syncMutation = useMutation({
+    mutationFn: async () => {
+      const res = await syncFn({});
+      if (!res.ok) throw new Error(res.error || "Sync failed");
+      return res;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["coder"] });
+      toast.success("Synced platforms");
+    },
+    onError: (err) => toast.error(err instanceof Error ? err.message : "Sync failed"),
+  });
+
+  const saveHandlesMutation = useMutation({
+    mutationFn: async (handles: { leetcode: string; codeforces: string; github: string }) => {
+      const res = await saveHandlesFn({
+        data: {
+          leetcode: handles.leetcode || "",
+          codeforces: handles.codeforces || "",
+          github: handles.github || "",
+        },
+      });
+      if (!res.ok) throw new Error("Failed to save handles");
+      await syncFn({});
+      return res;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["coder"] });
+      toast.success("Handles saved & synced");
+    },
+    onError: (err) => toast.error(err instanceof Error ? err.message : "Failed to save handles"),
+  });
+
+  const accounts = accountsQuery.data;
+  const stats = statsQuery.data ?? [];
+  const heatmap = heatmapQuery.data ?? [];
+  const subs = subsQuery.data ?? [];
+
+  const lc = stats.find((s) => s.platform === "leetcode")?.total_solved ?? 0;
+  const cf = stats.find((s) => s.platform === "codeforces")?.total_solved ?? 0;
+  const gh = stats.find((s) => s.platform === "github")?.total_solved ?? 0;
+
+  const displayName =
+    (user.user_metadata?.full_name as string | undefined) ??
+    user.email?.split("@")[0] ??
+    "Sahil Sinha";
+  const avatarUrl = (user.user_metadata?.avatar_url as string | undefined) ?? null;
+
+  const recentLogs = subs.map((s) => ({
+    title: s.title,
+    platform: s.platform === "leetcode" ? 0 : s.platform === "codeforces" ? 1 : 2,
+    detail: s.difficulty ?? "Solved",
+    time: formatRel(s.solved_at),
+  }));
+
+  async function handleSignOut() {
+    await queryClient.cancelQueries();
+    queryClient.clear();
+    await supabase.auth.signOut();
+    navigate({ to: "/signin", replace: true });
+  }
 
   return (
-    <div
-      className="app-theme"
-      data-motion={appearance.motion}
-      data-glass={appearance.glass}
-      data-mode={appearance.dark ? "dark" : "light"}
-      style={
-        {
-          "--green": accentColor,
-          "--frost": `${appearance.frost}%`,
-          "--lens": lensIndex >= 0 ? lensIndex : 0,
-        } as React.CSSProperties
-      }
-    >
-      <BadgeUnlockNotifier userId={userId} />
-      <Outlet />
-    </div>
+    <>
+      <BadgeUnlockNotifier userId={user.id} />
+      <MobileMakeApp
+        initialPage={routeToPageIndex(pathname)}
+        displayName={displayName}
+        avatarUrl={avatarUrl}
+        handles={{
+          leetcode: accounts?.leetcode_handle ?? "",
+          codeforces: accounts?.codeforces_handle ?? "",
+          github: accounts?.github_handle ?? "",
+        }}
+        stats={{ leetcode: lc, codeforces: cf, github: gh }}
+        todayCount={todayCount(heatmap)}
+        streakNow={currentStreak(heatmap)}
+        streakMax={longestStreak(heatmap)}
+        recentLogs={recentLogs}
+        onSyncNow={async () => {
+          await syncMutation.mutateAsync();
+        }}
+        onSaveHandles={async (handles) => {
+          await saveHandlesMutation.mutateAsync(handles);
+        }}
+        onSignOut={handleSignOut}
+      />
+    </>
   );
 }
 
 function AuthenticatedLayout() {
   const { user } = Route.useRouteContext();
+  const isMobile = useIsMobile();
+
+  if (isMobile) {
+    return <MobileMakeShell user={user} />;
+  }
+
   return (
-    <MakeThemeProvider>
-      <AuthenticatedShell userId={user.id} />
-    </MakeThemeProvider>
+    <>
+      <BadgeUnlockNotifier userId={user.id} />
+      <Outlet />
+    </>
   );
 }

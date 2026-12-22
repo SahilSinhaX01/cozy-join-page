@@ -1,18 +1,18 @@
-﻿@layer base {
-  html {
+@layer base {
+  .app-theme {
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
-  :where(a, button, input, select, textarea, summary, [role="button"], [role="tab"]):focus-visible {
+  .app-theme :where(a, button, input, select, textarea, summary, [role="button"], [role="tab"]):focus-visible {
     outline: 2px solid currentColor;
     outline-offset: 2px;
   }
 
   @media (prefers-reduced-motion: reduce) {
-    *,
-    *::before,
-    *::after {
+    .app-theme *,
+    .app-theme *::before,
+    .app-theme *::after {
       animation-duration: 0.01ms !important;
       animation-delay: 0s !important;
       animation-iteration-count: 1 !important;
@@ -21,8 +21,151 @@
     }
   }
 }
-@layer base {
-  .app-theme {
+
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(9px);
+  }
+}
+
+@keyframes grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes ring {
+  from {
+    stroke-dashoffset: 100;
+  }
+}
+
+@keyframes draw {
+  from {
+    stroke-dashoffset: 250;
+  }
+}
+
+@keyframes float {
+  to {
+    transform: translate(8px, -28px);
+    opacity: 0.1;
+  }
+}
+
+body:has(dialog[open]) {
+  overflow: hidden;
+}
+
+@keyframes sheet {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes levitate {
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes fill-progress {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes bar-rise {
+  from {
+    transform: scaleY(0.01);
+    opacity: 0;
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes glint {
+  0%,
+  65% {
+    transform: translateX(-120%);
+  }
+  95%,
+  100% {
+    transform: translateX(120%);
+  }
+}
+
+@keyframes lift-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.97);
+  }
+}
+
+@keyframes pop-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.58);
+  }
+  65% {
+    transform: scale(1.12);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes tick {
+  from {
+    stroke-dashoffset: 26;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes flare {
+  0%,
+  100% {
+    transform: rotate(-5deg);
+  }
+  50% {
+    transform: rotate(9deg) scale(1.13);
+  }
+}
+
+@keyframes blink-star {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.65) rotate(0);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.22) rotate(90deg);
+  }
+}
+
+@keyframes drift {
+  0%,
+  100% {
+    background-position: 50% 15%;
+  }
+  50% {
+    background-position: 50% 85%;
+  }
+}
+
+@keyframes backdrop-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.app-theme {
+  & {
     color-scheme: light;
     --green: #5949ed;
     --line: #e2e8f0;
@@ -33,57 +176,57 @@
       14px "Inter",
       sans-serif;
   }
-  .app-theme button,
-  .app-theme a,
-  .app-theme select {
+  button,
+  a,
+  select {
     cursor: pointer;
     transition: all 0.2s;
   }
-  .app-theme button:active {
+  button:active {
     transform: scale(0.97);
   }
-  .app-theme button:hover,
-  .app-theme a:hover {
+  button:hover,
+  a:hover {
     color: var(--green);
   }
-  .app-theme h1,
-  .app-theme h2,
-  .app-theme strong,
+  h1,
+  h2,
+  strong,
   .days,
   .brand {
     letter-spacing: -0.035em;
     font-weight: 650;
   }
-  .app-theme h1 {
+  h1 {
     font-size: 32px;
   }
-  .app-theme h2 {
+  h2 {
     font-size: 18px;
     letter-spacing: -0.025em;
   }
-  .app-theme strong {
+  strong {
     font-size: 32px;
   }
-  .app-theme b {
+  b {
     font-weight: 550;
   }
-  .app-theme p,
-  .app-theme small {
+  p,
+  small {
     color: var(--muted);
   }
-  .app-theme p {
+  p {
     line-height: 1.5;
     margin-top: 4px;
   }
-  .app-theme small {
+  small {
     font-size: 12px;
     white-space: nowrap;
   }
-  .app-theme progress {
+  progress {
     accent-color: var(--green);
   }
-  .app-theme input,
-  .app-theme select {
+  input,
+  select {
     width: 100%;
     background: #f7f8fc;
     border: 1px solid #dce3ef;
@@ -91,18 +234,17 @@
     padding: 12px;
     color: #101931;
   }
-  .app-theme form {
+  form {
     display: grid;
     gap: 18px;
   }
-  .app-theme form label {
+  form label {
     color: var(--muted);
   }
-  .app-theme form input,
-  .app-theme form select {
+  form input,
+  form select {
     margin-top: 8px;
   }
-}
 .muted {
   color: var(--muted);
 }
@@ -112,8 +254,8 @@
 }
 .between,
 .brand,
-.app-theme nav,
-.app-theme nav :is(button, a),
+nav,
+nav button,
 .avatar,
 .primary,
 .secondary,
@@ -131,31 +273,31 @@
   width: 91%;
   margin: auto;
 }
-.app-theme header {
+header {
   border-bottom: 1px solid var(--line);
   background: #ffffff;
 }
-.app-theme header .wrap {
+header .wrap {
   height: 76px;
 }
 .brand {
   font-size: 26px;
   font-weight: 750;
 }
-.app-theme nav {
+nav {
   gap: clamp(18px, 2.7vw, 44px);
   height: 100%;
 }
-.app-theme nav :is(button, a) {
+nav button {
   height: 100%;
   position: relative;
   color: #61738e;
   font-weight: 500;
 }
-.app-theme nav .active {
+nav .active {
   color: var(--green);
 }
-.app-theme nav .active:after {
+nav .active:after {
   content: "";
   position: absolute;
   bottom: -1px;
@@ -181,7 +323,7 @@
   right: 0;
   top: 0;
 }
-.app-theme main {
+main {
   padding: 34px 0 70px;
   animation: enter 0.38s ease-out;
 }
@@ -382,33 +524,6 @@ dialog::backdrop {
   background: #030508b0;
   backdrop-filter: blur(5px);
 }
-@keyframes enter {
-  from {
-    opacity: 0;
-    transform: translateY(9px);
-  }
-}
-@keyframes grow {
-  from {
-    transform: scaleY(0);
-  }
-}
-@keyframes ring {
-  from {
-    stroke-dashoffset: 100;
-  }
-}
-@keyframes draw {
-  from {
-    stroke-dashoffset: 250;
-  }
-}
-@keyframes float {
-  to {
-    transform: translate(8px, -28px);
-    opacity: 0.1;
-  }
-}
 
 .panel:not(dialog) {
   padding: 18px;
@@ -433,11 +548,11 @@ dialog::backdrop {
 .spark {
   width: 38%;
 }
-.app-theme nav {
+nav {
   gap: 16px;
 }
 
-.app-theme nav {
+nav {
   position: fixed;
   bottom: 0;
   left: 0;
@@ -450,23 +565,23 @@ dialog::backdrop {
   justify-content: space-evenly;
   gap: 0;
 }
-.app-theme nav :is(button, a) {
+nav button {
   flex-direction: column;
   justify-content: center;
   font-size: 11px;
   flex: 1;
   gap: 6px;
 }
-.app-theme nav :is(button, a) svg {
+nav button svg {
   width: 20px;
   height: 20px;
 }
-.app-theme nav .active:after {
+nav .active:after {
   top: 0;
   left: 20%;
   right: 20%;
 }
-.app-theme main {
+main {
   padding-bottom: 100px;
 }
 .platforms {
@@ -480,7 +595,7 @@ dialog::backdrop {
   gap: 24px;
 }
 
-.app-theme header .wrap {
+header .wrap {
   height: 62px;
 }
 .brand {
@@ -489,7 +604,7 @@ dialog::backdrop {
 .split {
   grid-template-columns: 100%;
 }
-.app-theme main {
+main {
   padding-top: 23px;
 }
 .heading {
@@ -571,7 +686,7 @@ h2,
     font-size: 11px;
   }
 }
-.app-theme {
+:root {
   --app-width: 460px;
   background: #e9edf5;
 }
@@ -584,14 +699,14 @@ h2,
     0 0 0 1px var(--line),
     0 0 80px #16254418;
 }
-.app-theme header {
+header {
   padding-top: env(safe-area-inset-top);
 }
-.app-theme nav {
+nav {
   max-width: var(--app-width);
   margin: auto;
 }
-.app-theme main {
+main {
   padding-bottom: calc(96px + env(safe-area-inset-bottom));
 }
 button,
@@ -607,7 +722,7 @@ button[aria-label] {
   display: grid;
   place-items: center;
 }
-.app-theme header .gap-5 {
+header .gap-5 {
   gap: 6px;
 }
 .dot {
@@ -630,14 +745,6 @@ dialog.panel {
 dialog .between button[aria-label] {
   margin: -10px;
 }
-body:has(dialog[open]) {
-  overflow: hidden;
-}
-@keyframes sheet {
-  from {
-    transform: translateY(100%);
-  }
-}
 .medallion {
   background: url("/enamel.webp") no-repeat;
   background-size: 400% 400%;
@@ -646,11 +753,6 @@ body:has(dialog[open]) {
   width: 93px;
   flex-shrink: 0;
   transition: transform 0.25s;
-}
-@keyframes levitate {
-  50% {
-    transform: translateY(-5px);
-  }
 }
 .meter {
   height: 6px;
@@ -665,12 +767,7 @@ body:has(dialog[open]) {
   animation: fill-progress 0.7s ease-out;
   transform-origin: left;
 }
-@keyframes fill-progress {
-  from {
-    transform: scaleX(0);
-  }
-}
-.app-theme {
+:root {
   --navy: #0e182b;
   --tint: var(--green);
 }
@@ -683,7 +780,7 @@ strong {
   line-height: 1.14;
   letter-spacing: -0.035em;
 }
-.app-theme header .wrap {
+header .wrap {
   height: 72px;
 }
 .brand {
@@ -706,7 +803,7 @@ strong {
   letter-spacing: 0.055em;
   margin-top: 3px;
 }
-.app-theme header .gap-5 :is(button, a) {
+header .gap-5 button {
   background: white;
   box-shadow: 0 2px 5px #14233606;
   border: 1px solid var(--line);
@@ -716,18 +813,18 @@ strong {
 .dot {
   border-color: white;
 }
-.app-theme nav {
+nav {
   height: calc(76px + env(safe-area-inset-bottom));
   box-shadow: 0 -4px 22px #17224506;
 }
-.app-theme nav :is(button, a) {
+nav button {
   gap: 3px;
   font-size: 10px;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   font-weight: 700;
 }
-.app-theme nav :is(button, a) span {
+nav button span {
   display: grid;
   place-items: center;
   width: 39px;
@@ -735,19 +832,19 @@ strong {
   border-radius: 50%;
   transition: background 0.2s;
 }
-.app-theme nav .active {
+nav .active {
   color: var(--navy);
 }
-.app-theme nav .active span {
+nav .active span {
   background: var(--navy);
   color: white;
   box-shadow: 0 0 0 4px #efedff;
 }
-.app-theme nav .active:after {
+nav .active:after {
   left: 31%;
   right: 31%;
 }
-.app-theme main {
+main {
   padding-top: 19px;
 }
 .panel {
@@ -765,7 +862,7 @@ strong {
 dialog {
   color: var(--navy);
 }
-.app-theme {
+:root {
   --green: #5945e9;
   --muted: #68718a;
   --line: #e9eaf4;
@@ -780,11 +877,11 @@ dialog {
 .wrap {
   width: 90%;
 }
-.app-theme header {
+header {
   background: none;
   border: none;
 }
-.app-theme header .wrap {
+header .wrap {
   height: 72px;
 }
 .brand {
@@ -803,20 +900,20 @@ dialog {
   color: white;
   box-shadow: 0 5px 12px #5640ed26;
 }
-.app-theme header .gap-5 {
+header .gap-5 {
   gap: 2px;
 }
-.app-theme header .gap-5 :is(button, a) {
+header .gap-5 button {
   background: none;
   border: 0;
   box-shadow: none;
   border-radius: 50%;
   color: var(--navy);
 }
-.app-theme header .gap-5 :is(button, a):hover {
+header .gap-5 button:hover {
   background: #ffffffb0;
 }
-.app-theme header img {
+header img {
   width: 38px;
   border-radius: 50%;
   border: 2px solid white;
@@ -825,7 +922,7 @@ dialog {
 .dot {
   border-color: #f1f0ff;
 }
-.app-theme main {
+main {
   padding-top: 8px;
 }
 h1,
@@ -1064,34 +1161,34 @@ h2,
 .totals + .split {
   margin-top: 10px;
 }
-.app-theme nav {
+nav {
   background: #fffffff5;
   backdrop-filter: blur(18px);
   height: calc(72px + env(safe-area-inset-bottom));
   box-shadow: 0 -5px 24px #20205006;
 }
-.app-theme nav :is(button, a) {
+nav button {
   letter-spacing: 0;
   text-transform: none;
   font-weight: 540;
   font-size: 11px;
   gap: 3px;
 }
-.app-theme nav .active {
+nav .active {
   color: var(--green);
   font-weight: 670;
 }
-.app-theme nav .active span {
+nav .active span {
   color: var(--green);
   box-shadow: none;
   background: #eeeaff;
 }
-.app-theme nav :is(button, a) span {
+nav button span {
   width: 48px;
   height: 33px;
   border-radius: 17px;
 }
-.app-theme nav .active:after {
+nav .active:after {
   display: none;
 }
 .primary {
@@ -1248,90 +1345,11 @@ h2,
   padding-top: 12px;
   font-size: 11px;
 }
-@keyframes bar-rise {
-  from {
-    transform: scaleY(0.01);
-    opacity: 0;
-  }
-  to {
-    transform: scaleY(1);
-  }
-}
-@keyframes glint {
-  0%,
-  65% {
-    transform: translateX(-120%);
-  }
-  95%,
-  100% {
-    transform: translateX(120%);
-  }
-}
 /* Page entrances and tap feedback */
-@keyframes lift-in {
-  from {
-    opacity: 0;
-    transform: translateY(18px) scale(0.97);
-  }
-}
-@keyframes pop-in {
-  0% {
-    opacity: 0;
-    transform: scale(0.58);
-  }
-  65% {
-    transform: scale(1.12);
-  }
-  100% {
-    transform: scale(1);
-  }
-}
-@keyframes tick {
-  from {
-    stroke-dashoffset: 26;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-@keyframes flare {
-  0%,
-  100% {
-    transform: rotate(-5deg);
-  }
-  50% {
-    transform: rotate(9deg) scale(1.13);
-  }
-}
-@keyframes blink-star {
-  0%,
-  100% {
-    opacity: 0.35;
-    transform: scale(0.65) rotate(0);
-  }
-  50% {
-    opacity: 1;
-    transform: scale(1.22) rotate(90deg);
-  }
-}
-@keyframes drift {
-  0%,
-  100% {
-    background-position: 50% 15%;
-  }
-  50% {
-    background-position: 50% 85%;
-  }
-}
-@keyframes backdrop-in {
-  from {
-    opacity: 0;
-  }
-}
-.app-theme main {
+main {
   animation: enter 0.32s ease-out;
 }
-.app-theme main > .panel,
+main > .panel,
 .focus-card,
 .platform,
 .platform-row,
@@ -1891,31 +1909,31 @@ dialog.panel[open] {
   animation: pop-in 0.6s;
 }
 /* Profile and preferences */
-.app-theme {
+& {
   --soft-accent: color-mix(in srgb, var(--green) 9%, white);
   --tint: var(--green);
 }
-.app-theme[data-motion="false"] *,
-.app-theme[data-motion="false"] *::before,
-.app-theme[data-motion="false"] *::after {
+&[data-motion="false"] *,
+&[data-motion="false"] *::before,
+&[data-motion="false"] *::after {
   animation: none !important;
   transition: none !important;
   scroll-behavior: auto !important;
 }
-.app-theme nav .active span,
-.app-theme .earned,
-.app-theme .calendar-week span:has(svg) {
+& nav .active span,
+& .earned,
+& .calendar-week span:has(svg) {
   color: var(--green);
   background: var(--soft-accent);
 }
-.app-theme .calendar-week .current span {
+& .calendar-week .current span {
   color: white;
   background: var(--green);
 }
-.app-theme .brand span {
+& .brand span {
   background: linear-gradient(150deg, color-mix(in srgb, var(--green) 65%, white), var(--green));
 }
-.app-theme .primary:hover {
+& .primary:hover {
   background: color-mix(in srgb, var(--green) 80%, black);
 }
 .account {
@@ -1981,7 +1999,7 @@ dialog.panel[open] {
   font-size: 26px;
   letter-spacing: -0.025em;
 }
-.app-theme header .initials {
+header .initials {
   width: 38px;
   height: 38px;
   font-size: 14px;
@@ -2240,7 +2258,7 @@ dialog.panel[open] {
   margin-bottom: 18px;
 }
 /* Notification center */
-.app-theme header .mail-bell[aria-pressed="true"] {
+header .mail-bell[aria-pressed="true"] {
   background: white;
   color: var(--green);
 }
@@ -2772,4 +2790,5 @@ dialog.panel[open] {
   .panel.home-week {
     padding-inline: 13px;
   }
+}
 }
