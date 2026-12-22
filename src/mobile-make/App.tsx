@@ -53,7 +53,7 @@ import { rankings } from "./rankings";
 import WeeklyPace, { initialPlan, PlanEditor } from "./GoalPlanner";
 import ModePicker from "./ModePicker";
 import type { WorkspaceData } from "./PlatformPage";
-import type { SolveLog } from "./platformData";
+import type { RepoSummary, SolveLog } from "./platformData";
 import {
   defaults as defaultPreferences,
   accents,
@@ -71,15 +71,6 @@ const profileUrls = [
   "https://leetcode.com/u/",
   "https://codeforces.com/profile/",
   "https://github.com/",
-];
-const activities = [
-  { title: "Two Sum", platform: 0, detail: "Easy", time: "12 min ago" },
-  { title: "Pushed to gitfit", platform: 2, detail: "Commit", time: "1 hr ago" },
-  { title: "Watermelon", platform: 1, detail: "800", time: "3 hrs ago" },
-  { title: "Add Two Numbers", platform: 0, detail: "Medium", time: "Yesterday" },
-  { title: "Way Too Long Words", platform: 1, detail: "800", time: "Yesterday" },
-  { title: "Pushed to algorithms", platform: 2, detail: "Commit", time: "2 days ago" },
-  { title: "Merge Intervals", platform: 0, detail: "Medium", time: "2 days ago" },
 ];
 type LogEntry = SolveLog;
 const levels = ["Easy", "Medium", "Hard"];
@@ -325,30 +316,33 @@ function WeekOverview({
           </span>
         ))}
       </button>
-      <button className="week-event" onClick={() => events(event?.id ?? "weekly")}>
+      <button className="week-event" onClick={() => events(event?.id ?? "")}>
         <span>{event ? <Bookmark size={19} /> : <CalendarDays size={19} />}</span>
         <span>
-          <b>{event?.title ?? "LeetCode Weekly Contest"}</b>
-          <span>{event ? `Saved · ${event.when}` : "Online · 90 min · View contest"}</span>
+          <b>{event?.title ?? "Discover hackathons & contests"}</b>
+          <span>{event ? `Saved · ${event.when}` : "Live from Unstop, Devpost & InsideKampus"}</span>
         </span>
         <ChevronRight size={17} />
       </button>
     </section>
   );
 }
-// Build all reporting periods from the same sample history, adding new solves only to today.
+// Build all reporting periods strictly from real synced heatmap + submissions + session logs.
 function buildLiveHistory(
-  heatmapData: { date: string; count: number; leetcode?: number; codeforces?: number }[] | undefined,
+  heatmapData:
+    | { date: string; count: number; leetcode?: number; codeforces?: number; github?: number }[]
+    | undefined,
   recentLogs: { platform: number; detail: string; dateKey: string }[] | undefined,
   logs: LogEntry[],
 ) {
-  const mapByDate = new Map<string, { count: number; leetcode: number; codeforces: number }>();
+  const mapByDate = new Map<string, { count: number; leetcode: number; codeforces: number; github: number }>();
   for (const h of heatmapData ?? []) {
-    const prev = mapByDate.get(h.date) ?? { count: 0, leetcode: 0, codeforces: 0 };
+    const prev = mapByDate.get(h.date) ?? { count: 0, leetcode: 0, codeforces: 0, github: 0 };
     mapByDate.set(h.date, {
       count: prev.count + h.count,
       leetcode: prev.leetcode + (h.leetcode ?? 0),
       codeforces: prev.codeforces + (h.codeforces ?? 0),
+      github: prev.github + (h.github ?? 0),
     });
   }
   const subsByDate = new Map<string, { platform: number; detail: string }[]>();
@@ -363,16 +357,18 @@ function buildLiveHistory(
     const dayRow = mapByDate.get(key);
     const lcTotal = dayRow?.leetcode ?? 0;
     const cfTotal = dayRow?.codeforces ?? 0;
+    const ghTotal = dayRow?.github ?? 0;
     const lcFromSubs = realSubs.filter((s) => s.platform === 0).length;
     const cfFromSubs = realSubs.filter((s) => s.platform === 1).length;
+    const ghFromSubs = realSubs.filter((s) => s.platform === 2).length;
     const extraLc = Math.max(0, lcTotal - lcFromSubs);
     const extraCf = Math.max(0, cfTotal - cfFromSubs);
-    const extraAny = Math.max(0, (dayRow?.count ?? 0) - realSubs.length - extraLc - extraCf);
+    const extraGh = Math.max(0, ghTotal - ghFromSubs);
     const entries = [
       ...realSubs,
-      ...Array.from({ length: extraLc }, () => ({ platform: 0, detail: "Medium" })),
-      ...Array.from({ length: extraCf }, () => ({ platform: 1, detail: "Medium" })),
-      ...Array.from({ length: extraAny }, () => ({ platform: 0, detail: "Medium" })),
+      ...Array.from({ length: extraLc }, () => ({ platform: 0, detail: "Synced" })),
+      ...Array.from({ length: extraCf }, () => ({ platform: 1, detail: "Synced" })),
+      ...Array.from({ length: extraGh }, () => ({ platform: 2, detail: "Contribution" })),
     ];
     return ago === 0 ? [...entries, ...logs] : entries;
   });
@@ -393,7 +389,9 @@ function Insights({
   platformDetails?: [LivePlatformDetail, LivePlatformDetail, LivePlatformDetail];
 }) {
   const [source, choose] = useState(-1);
-  const filtered = history.map((day) => day.filter((e) => source === -1 || e.platform === source));
+  const filtered = history.map((day) =>
+    day.filter((e) => (source === -1 ? e.platform !== 2 : e.platform === source)),
+  );
   const windowDays = filtered.slice(0, range);
   const entries = windowDays.flat();
   const total = entries.length;
@@ -885,12 +883,12 @@ type Quest = {
   rule?: { platform: number; difficulty: string };
 };
 const initialQuests: Quest[] = [
-  { id: 1, title: "Solve an easy problem", weekly: false, count: 1, target: 1, xp: 100 },
-  { id: 2, title: "Complete a daily challenge", weekly: false, count: 0, target: 1, xp: 250 },
+  { id: 1, title: "Solve an easy problem", weekly: false, count: 0, target: 1, xp: 100, rule: { platform: -1, difficulty: "Easy" } },
+  { id: 2, title: "Complete a daily challenge", weekly: false, count: 0, target: 1, xp: 250, rule: { platform: -1, difficulty: "Any" } },
   { id: 3, title: "Refactor a function", weekly: false, count: 0, target: 1, xp: 80 },
-  { id: 4, title: "Review pull requests", weekly: true, count: 2, target: 3, xp: 300 },
+  { id: 4, title: "Solve 3 problems this week", weekly: true, count: 0, target: 3, xp: 300, rule: { platform: -1, difficulty: "Any" } },
   { id: 5, title: "Join a coding contest", weekly: true, count: 0, target: 1, xp: 500 },
-  { id: 6, title: "Study a new algorithm", weekly: true, count: 1, target: 1, xp: 200 },
+  { id: 6, title: "Study a new algorithm", weekly: true, count: 0, target: 1, xp: 200 },
 ];
 function useGoals(history: ReturnType<typeof buildLiveHistory>) {
   const [weekly, setWeekly] = useState(false);
@@ -1815,6 +1813,8 @@ export type LivePlatformDetail = {
   contests_count: number;
   repos: number;
   followers: number;
+  following?: number;
+  topRepos?: RepoSummary[];
 };
 
 export type LiveContest = {
@@ -1967,11 +1967,7 @@ function Session({ end, live }: { end: (message: string) => void; live?: MobileM
     history
       .slice(0, 7)
       .reverse()
-      .map((day) =>
-        p === 2
-          ? day.length
-          : day.filter((e) => e.platform === p).length,
-      ),
+      .map((day) => day.filter((e) => e.platform === p).length),
   );
 
   const panels = (
@@ -2112,7 +2108,7 @@ function Session({ end, live }: { end: (message: string) => void; live?: MobileM
         today >= goal
           ? "Daily target reached!"
           : `${goal - today} more ${goal - today === 1 ? "solve" : "solves"} to go`,
-      body: `You’ve solved ${today} of ${goal} problems today. ${today >= goal ? "Check your remaining quests." : "Keep your 12-day streak going."}`,
+      body: `You’ve logged ${today} of ${goal} activities today. ${today >= goal ? "Check your remaining quests." : streakNow > 0 ? `Keep your ${streakNow}-day streak going.` : "Start a fresh streak today."}`,
       time: "Today",
       action: "View goals",
       visit: () => {
@@ -2124,7 +2120,7 @@ function Session({ end, live }: { end: (message: string) => void; live?: MobileM
       id: `log-${logs.length - i}`,
       kind: "activity" as const,
       title: entry.title,
-      body: `${entry.detail} problem logged on ${platforms[entry.platform]}.`,
+      body: `${entry.detail} logged on ${platforms[entry.platform]}.`,
       time: "This session",
       action: "View activity",
       visit: () => {
@@ -2135,9 +2131,9 @@ function Session({ end, live }: { end: (message: string) => void; live?: MobileM
     {
       id: "digest",
       kind: "reports",
-      title: "Your weekly recap is ready",
-      body: `${history.slice(0, 7).flat().length} problems solved across LeetCode and Codeforces in the last 7 days.`,
-      time: "1h ago",
+      title: "Weekly recap",
+      body: `${history.slice(0, 7).flat().filter((e) => e.platform !== 2).length} problems solved across LeetCode and Codeforces in the last 7 days.`,
+      time: "7-day summary",
       action: "See insights",
       visit: () => {
         setRange(7);
@@ -2145,79 +2141,21 @@ function Session({ end, live }: { end: (message: string) => void; live?: MobileM
       },
     },
     {
-      id: "contest",
-      kind: "competitions",
-      title: "LeetCode Weekly Contest",
-      body: "Explore the contest and bookmark it for later.",
-      time: "3h ago",
-      action: "Explore events",
-      visit: () => {
-        go(4);
-        previewEvent("weekly");
-      },
-    },
-    {
       id: "streak",
       kind: "streaks",
-      title: "12 days and counting",
-      body: "Your streak is safe today. Check your next milestone in Goals.",
-      time: "Today",
+      title: streakNow > 0 ? `${streakNow}-day streak active` : "Start your streak today",
+      body: streakNow > 0 ? `Current streak: ${streakNow} days (Best: ${streakMax} days).` : "Solve a problem or push a commit to start a new streak.",
+      time: "Live status",
       earlier: true,
       action: "See streak",
       visit: () => go(2),
     },
     {
-      id: "hackathon",
-      kind: "hackathons",
-      title: "Build with AI",
-      body: "Explore the Devpost hackathon and save it to your list.",
-      time: "Yesterday",
-      earlier: true,
-      action: "Explore events",
-      visit: () => {
-        go(4);
-        previewEvent("ai");
-      },
-    },
-    {
-      id: "conference",
-      kind: "conferences",
-      title: "GitHub Universe",
-      body: "See the developer conference in Events.",
-      time: "Yesterday",
-      earlier: true,
-      action: "Explore events",
-      visit: () => {
-        go(4);
-        previewEvent("universe");
-      },
-    },
-    {
-      id: "updates",
-      kind: "updates",
-      title: "New platform workspaces",
-      body: "Open your platform cards to review solutions and project tasks.",
-      time: "This week",
-      earlier: true,
-      action: "See platforms",
-      visit: () => go(1),
-    },
-    {
-      id: "warrior",
-      kind: "awards",
-      title: "7-Day Warrior unlocked",
-      body: "You coded for seven days in a row. Show off your badge on your profile.",
-      time: "5 days ago",
-      earlier: true,
-      action: "View badge",
-      visit: () => viewBadge(0),
-    },
-    {
       id: "github",
       kind: "activity",
-      title: "GitHub contribution milestone",
-      body: "You passed 1,000 contributions. Check out your GitHub activity.",
-      time: "Last week",
+      title: `${baseGh} GitHub contributions`,
+      body: `${ghDetail?.repos ?? 0} public repositories · ${ghDetail?.followers ?? 0} followers synced from GitHub.`,
+      time: "Synced",
       earlier: true,
       action: "View GitHub",
       visit: () => showPlatform(2),
@@ -2253,24 +2191,32 @@ function Session({ end, live }: { end: (message: string) => void; live?: MobileM
           </span>
         </div>
         <div className="calendar-week">
-          {Array.from({ length: 7 }, (_, i) => (
-            <div key={i} className={i === monday ? "current" : ""}>
-              <small>{weekday(monday - i)}</small>
-              <span>
-                {i <= monday ? <Check size={16} strokeWidth={3} /> : dateAgo(monday - i).getDate()}
-              </span>
-            </div>
-          ))}
+          {Array.from({ length: 7 }, (_, i) => {
+            const offset = monday - i;
+            const coded = offset >= 0 && (history[offset]?.length ?? 0) > 0;
+            return (
+              <div key={i} className={i === monday ? "current" : ""}>
+                <small>{weekday(offset)}</small>
+                <span>
+                  {coded ? <Check size={16} strokeWidth={3} /> : dateAgo(offset).getDate()}
+                </span>
+              </div>
+            );
+          })}
         </div>
       </button>
     </section>
   );
-  const recent = (full = false) => (
-    <div>
-      {feed
-        .filter((item) => !full || filter === "All" || platforms[item.platform] === filter)
-        .slice(0, full ? undefined : 4)
-        .map((item, i) => (
+  const recent = (full = false) => {
+    const visibleItems = feed
+      .filter((item) => !full || filter === "All" || platforms[item.platform] === filter)
+      .slice(0, full ? undefined : 4);
+    if (visibleItems.length === 0) {
+      return <p className="muted py-3 text-sm">No recent activity synced yet.</p>;
+    }
+    return (
+      <div>
+        {visibleItems.map((item, i) => (
           <div className="row" key={`${item.title}-${i}`}>
             <Logo p={item.platform} />
             <div className="grow min-w-0">
@@ -2282,8 +2228,9 @@ function Session({ end, live }: { end: (message: string) => void; live?: MobileM
             <small>{item.time}</small>
           </div>
         ))}
-    </div>
-  );
+      </div>
+    );
+  };
 
   const [identity, setIdentity] = useState({
     bio: "Multi-platform coder",
@@ -2303,7 +2250,7 @@ function Session({ end, live }: { end: (message: string) => void; live?: MobileM
     identity.bio,
     prefs.includeLocation ? identity.location : "",
     prefs.includeStats
-      ? `${total} problems solved · 36 contests · 12-day streak\n${earnedBadges.length} badges · Featured: ${featured.name}`
+      ? `${total} problems solved · ${totalContests} contests · ${streakNow}-day streak\n${earnedBadges.length} badges · Featured: ${featured.name}`
       : "",
     ...(prefs.includeLinks
       ? platforms.map(
@@ -2567,6 +2514,8 @@ function Session({ end, live }: { end: (message: string) => void; live?: MobileM
               profileUrl={profileUrls[platform] + encodeURIComponent(profile[platform + 1])}
               total={stats[platform]}
               logs={[...logs, ...(live?.recentLogs ?? [])]}
+              contests={live?.contests}
+              onSyncNow={live?.onSyncNow}
               detail={live?.platformDetails?.[platform]}
               data={workspace}
               setData={setWorkspace}

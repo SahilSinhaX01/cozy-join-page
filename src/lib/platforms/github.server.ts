@@ -25,6 +25,17 @@ type GHEvent = {
   created_at: string;
 };
 
+type GHRepo = {
+  name: string;
+  html_url: string;
+  description: string | null;
+  language: string | null;
+  stargazers_count: number;
+  forks_count: number;
+  pushed_at: string;
+  fork: boolean;
+};
+
 async function ghGet<T>(path: string): Promise<T> {
   const res = await fetch(`${GH}${path}`, {
     headers: { "User-Agent": UA, Accept: "application/vnd.github+json" },
@@ -34,50 +45,66 @@ async function ghGet<T>(path: string): Promise<T> {
   return (await res.json()) as T;
 }
 
-async function fetchContributionCalendar(handle: string): Promise<Array<{ day: string; count: number }>> {
-  // Scrape the public contribution graph. GitHub returns SVG-embedded HTML.
+async function fetchContributionCalendar(handle: string): Promise<{
+  daily: Array<{ day: string; count: number }>;
+  headingTotal: number;
+}> {
+  // Scrape the public contribution graph. Attribute order on <td> varies in GitHub markup.
   try {
     const res = await fetch(`https://github.com/users/${encodeURIComponent(handle)}/contributions`, {
       headers: { "User-Agent": UA },
     });
-    if (!res.ok) return [];
+    if (!res.ok) return { daily: [], headingTotal: 0 };
     const html = await res.text();
-    const out: Array<{ day: string; count: number }> = [];
-    const re = /data-date="(\d{4}-\d{2}-\d{2})"[^>]*data-level="(\d+)"[^>]*>(?:[\s\S]*?<tool-tip[^>]*>([^<]+)<\/tool-tip>)?/g;
-    // Fallback: try to pull counts from the tooltip elements which are separate
-    // Simpler: match all <td data-date data-level> then optionally look up counts from tooltip via id
-    // Because tooltips are separate, use approximate mapping from level -> count when count is unknown.
-    const levelToCount = [0, 1, 3, 6, 10];
-    let m: RegExpExecArray | null;
-    // Also extract tooltip counts if present
+
+    const headingMatch = html.match(/([0-9,]+)\s+contributions?\s+in\s+the\s+last\s+year/i);
+    const headingTotal = headingMatch ? Number(headingMatch[1].replace(/,/g, "")) || 0 : 0;
+
     const tooltipCounts = new Map<string, number>();
-    const tipRe = /<tool-tip[^>]*for="contribution-day-component-([^"]+)"[^>]*>(?:No|(\d+))\s+contribution/g;
+    const tipRe = /<tool-tip[^>]*\bfor="([^"]+)"[^>]*>([\s\S]*?)<\/tool-tip>/g;
     let t: RegExpExecArray | null;
     while ((t = tipRe.exec(html))) {
-      tooltipCounts.set(t[1], t[2] ? Number(t[2]) : 0);
+      const text = t[2].trim();
+      if (/^no\s+contributions/i.test(text)) {
+        tooltipCounts.set(t[1], 0);
+      } else {
+        const numMatch = text.match(/(\d+)\s+contribution/i);
+        if (numMatch) tooltipCounts.set(t[1], Number(numMatch[1]));
+      }
     }
-    // capture id on the td to correlate
-    const tdRe = /<td[^>]*id="([^"]+)"[^>]*data-date="(\d{4}-\d{2}-\d{2})"[^>]*data-level="(\d+)"/g;
+
+    const levelToCount = [0, 1, 3, 6, 10];
+    const out: Array<{ day: string; count: number }> = [];
+    const tdRe = /<td\b([^>]*)>/g;
+    let m: RegExpExecArray | null;
     while ((m = tdRe.exec(html))) {
-      const id = m[1];
-      const day = m[2];
-      const level = Number(m[3]);
-      const count = tooltipCounts.get(id) ?? levelToCount[Math.min(level, 4)];
+      const attrs = m[1];
+      const dateMatch = attrs.match(/\bdata-date="(\d{4}-\d{2}-\d{2})"/);
+      const levelMatch = attrs.match(/\bdata-level="(\d+)"/);
+      if (!dateMatch || !levelMatch) continue;
+      const idMatch = attrs.match(/\bid="([^"]+)"/);
+      const id = idMatch?.[1];
+      const day = dateMatch[1];
+      const level = Number(levelMatch[1]);
+      const tipCount = id ? tooltipCounts.get(id) : undefined;
+      const count = tipCount !== undefined ? tipCount : levelToCount[Math.min(level, 4)];
       out.push({ day, count });
     }
-    return out;
+    return { daily: out, headingTotal };
   } catch {
-    return [];
+    return { daily: [], headingTotal: 0 };
   }
 }
 
 export async function fetchGitHub(handle: string): Promise<PlatformFetchResult> {
   try {
-    const [user, events, daily] = await Promise.all([
+    const [user, events, repos, calendar] = await Promise.all([
       ghGet<GHUser>(`/users/${encodeURIComponent(handle)}`),
       ghGet<GHEvent[]>(`/users/${encodeURIComponent(handle)}/events/public?per_page=100`).catch(() => [] as GHEvent[]),
+      ghGet<GHRepo[]>(`/users/${encodeURIComponent(handle)}/repos?sort=pushed&per_page=30`).catch(() => [] as GHRepo[]),
       fetchContributionCalendar(handle),
     ]);
+    const daily = calendar.daily;
 
     const submissions: NonNullable<PlatformFetchResult["submissions"]> = [];
     let commits = 0;
@@ -112,8 +139,22 @@ export async function fetchGitHub(handle: string): Promise<PlatformFetchResult> 
       }
     }
 
-    // total contributions from calendar
-    const total = daily.reduce((a, b) => a + b.count, 0);
+    // Total contributions from calendar, falling back to heading count if needed
+    const calendarTotal = daily.reduce((a, b) => a + b.count, 0);
+    const total = calendarTotal > 0 ? calendarTotal : calendar.headingTotal;
+    const topRepos = repos
+      .filter((r) => !r.fork)
+      .concat(repos.filter((r) => r.fork))
+      .slice(0, 30)
+      .map((r) => ({
+        name: r.name,
+        url: r.html_url,
+        description: r.description ?? "",
+        language: r.language ?? "Other",
+        stars: r.stargazers_count ?? 0,
+        forks: r.forks_count ?? 0,
+        updated_at: r.pushed_at,
+      }));
 
     return {
       ok: true,
@@ -132,6 +173,7 @@ export async function fetchGitHub(handle: string): Promise<PlatformFetchResult> 
           public_repos: user.public_repos,
           bio: user.bio,
           created_at: user.created_at,
+          top_repos: topRepos,
         },
       },
       submissions: submissions.slice(0, 30),

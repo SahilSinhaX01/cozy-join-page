@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createFileRoute, Outlet, redirect, retainSearchParams, useLocation, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -72,7 +72,11 @@ type SubmissionRow = {
   id: string;
   platform: "leetcode" | "codeforces" | "github";
   title: string;
+  url: string | null;
   difficulty: string | null;
+  language: string | null;
+  verdict: string;
+  tags: string[] | null;
   solved_at: string;
 };
 
@@ -169,7 +173,15 @@ function MobileMakeShell({ user }: { user: User }) {
 
   const toDetail = (p: "leetcode" | "codeforces" | "github"): LivePlatformDetail => {
     const s = stats.find((row) => row.platform === p);
-    const extra = s?.extra as { public_repos?: number; followers?: number } | null | undefined;
+    const extra = s?.extra as
+      | {
+          public_repos?: number;
+          followers?: number;
+          following?: number;
+          top_repos?: LivePlatformDetail["topRepos"];
+        }
+      | null
+      | undefined;
     return {
       total_solved: s?.total_solved ?? 0,
       easy_solved: s?.easy_solved ?? 0,
@@ -180,12 +192,29 @@ function MobileMakeShell({ user }: { user: User }) {
       contests_count: s?.contests_count ?? 0,
       repos: extra?.public_repos ?? 0,
       followers: extra?.followers ?? 0,
+      following: extra?.following ?? 0,
+      topRepos: Array.isArray(extra?.top_repos) ? extra.top_repos : undefined,
     };
   };
 
   const lcDetail = toDetail("leetcode");
   const cfDetail = toDetail("codeforces");
   const ghDetail = toDetail("github");
+
+  // Backfill GitHub contribution calendar & repository metadata once if synced prior to scraper fix
+  const autoSyncedRef = useRef(false);
+  useEffect(() => {
+    if (autoSyncedRef.current) return;
+    if (statsQuery.isLoading || accountsQuery.isLoading) return;
+    if (accounts?.github_handle && ghDetail.topRepos === undefined) {
+      autoSyncedRef.current = true;
+      void syncFn({}).then((res) => {
+        if (res.ok) {
+          void queryClient.invalidateQueries({ queryKey: ["coder"] });
+        }
+      });
+    }
+  }, [accounts?.github_handle, ghDetail.topRepos, statsQuery.isLoading, accountsQuery.isLoading, syncFn, queryClient]);
 
   const displayName =
     (user.user_metadata?.full_name as string | undefined) ??
@@ -196,9 +225,13 @@ function MobileMakeShell({ user }: { user: User }) {
   const recentLogs = subs.map((s) => ({
     title: s.title,
     platform: s.platform === "leetcode" ? 0 : s.platform === "codeforces" ? 1 : 2,
-    detail: s.difficulty ?? "Solved",
+    detail: s.difficulty ?? (s.platform === "github" ? (s.verdict === "pr" ? "PR" : "Commit") : s.verdict || "Solved"),
     time: formatRel(s.solved_at),
     dateKey: new Date(s.solved_at).toLocaleDateString("sv-SE"),
+    url: s.url ?? undefined,
+    language: s.language ?? undefined,
+    verdict: s.verdict ?? undefined,
+    tags: Array.isArray(s.tags) ? s.tags : undefined,
   }));
 
   const mappedHeatmap = heatmap.map((h) => ({
