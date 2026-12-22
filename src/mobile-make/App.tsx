@@ -2185,6 +2185,22 @@ function Session({ end, live }: { end: (message: string) => void; live?: MobileM
   const focus = (
     <section className="focus-card">
       <div className="orbit">
+        <video
+          className="orbit-video"
+          src="/orbit-goal-bg.mp4"
+          autoPlay
+          loop
+          muted
+          playsInline
+          preload="auto"
+          aria-hidden="true"
+          ref={(el) => {
+            if (el) {
+              el.muted = true;
+              el.play().catch(() => {});
+            }
+          }}
+        />
         <span className="stardust" aria-hidden="true" />
         <button className="edit-target" onClick={() => open("Coding targets")}>
           Today’s goal <Pencil size={13} />
