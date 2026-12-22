@@ -1,6 +1,6 @@
 import { ArrowUpRight } from "lucide-react";
 
-type Platform = {
+export type Platform = {
   name: string;
   url: string;
   desc: string;
@@ -8,7 +8,7 @@ type Platform = {
   tone: string;
 };
 
-const PLATFORMS: Platform[] = [
+export const PLATFORMS: Platform[] = [
   {
     name: "Smart India Hackathon",
     url: "https://www.sih.gov.in/",
