@@ -1,4 +1,4 @@
-import { createServerFn } from "@tanstack/react-start";
+﻿import { createServerFn } from "@tanstack/react-start";
 
 export type DevpostHackathon = {
   id: number;
@@ -47,7 +47,7 @@ function absoluteUrl(u: string | undefined): string {
 }
 
 export const fetchDevpostHackathons = createServerFn({ method: "GET" })
-  .inputValidator((data: { status?: "open" | "upcoming" | "all"; perPage?: number } | undefined) => data ?? {})
+  .validator((data: { status?: "open" | "upcoming" | "all"; perPage?: number } | undefined) => data ?? {})
   .handler(async ({ data }): Promise<DevpostHackathon[]> => {
     const status = data.status ?? "open";
     const perPage = Math.min(data.perPage ?? 24, 50);

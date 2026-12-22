@@ -1,4 +1,4 @@
-import { createServerFn } from "@tanstack/react-start";
+﻿import { createServerFn } from "@tanstack/react-start";
 
 export type InsideKampusCompetition = {
   id: string;
@@ -46,7 +46,7 @@ query GetFilteredCompetitions($input: CompetitionMasterPaginatedListInput!) {
 }`;
 
 export const fetchInsideKampusCompetitions = createServerFn({ method: "GET" })
-  .inputValidator(
+  .validator(
     (data: { perPage?: number } | undefined) => data ?? {},
   )
   .handler(async ({ data }): Promise<InsideKampusCompetition[]> => {

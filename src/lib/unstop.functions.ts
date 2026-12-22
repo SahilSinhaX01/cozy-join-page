@@ -1,4 +1,4 @@
-import { createServerFn } from "@tanstack/react-start";
+﻿import { createServerFn } from "@tanstack/react-start";
 
 export type UnstopOpportunity = {
   id: number;
@@ -54,14 +54,14 @@ function formatPrize(prizes: RawItem["prizes"]): string {
   }, 0);
   if (total <= 0) return "";
   const currency = prizes[0]?.currency || "INR";
-  const symbol = currency === "USD" ? "$" : currency === "INR" ? "₹" : currency + " ";
+  const symbol = currency === "USD" ? "$" : currency === "INR" ? "â‚¹" : currency + " ";
   if (total >= 100000) return `${symbol}${(total / 100000).toFixed(1)}L`;
   if (total >= 1000) return `${symbol}${(total / 1000).toFixed(0)}k`;
   return `${symbol}${total}`;
 }
 
 export const fetchUnstopOpportunities = createServerFn({ method: "GET" })
-  .inputValidator(
+  .validator(
     (data: { type?: "hackathons" | "competitions"; perPage?: number } | undefined) => data ?? {},
   )
   .handler(async ({ data }): Promise<UnstopOpportunity[]> => {

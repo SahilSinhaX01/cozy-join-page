@@ -1,4 +1,4 @@
-import { createServerFn } from "@tanstack/react-start";
+﻿import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
@@ -44,7 +44,7 @@ export const getCoderAccounts = createServerFn({ method: "GET" })
 
 export const saveCoderAccounts = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) => saveSchema.parse(input))
+  .validator((input) => saveSchema.parse(input))
   .handler(async ({ data, context }) => {
     const payload = {
       user_id: context.userId,
@@ -202,7 +202,7 @@ const platformEnum = z.enum(["leetcode", "codeforces", "github"]);
 
 export const syncPlatform = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) => z.object({ platform: platformEnum }).parse(input))
+  .validator((input) => z.object({ platform: platformEnum }).parse(input))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     const { platform } = data;
