@@ -79,6 +79,12 @@ type Props = {
   };
 };
 
+const HERO_BG: Record<number, string> = {
+  0: "/leetcode-card-bg.jpg",
+  1: "/codeforces-card-bg.jpg",
+  2: "/github-card-bg.jpg",
+};
+
 const number = (n: number) => n.toLocaleString("en-US");
 
 function extractLeetCodeSlug(item: Problem): string {
@@ -653,6 +659,12 @@ export default function PlatformPage({
       ) : (
         <>
           <section className="pd-hero">
+            <img
+              className="pd-hero-bg"
+              src={HERO_BG[p]}
+              alt=""
+              aria-hidden="true"
+            />
             <div className="pd-brand">
               {logo}
               <div>

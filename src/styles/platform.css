@@ -37,29 +37,37 @@
 .pd-0 .pd-hero {
   --brand: #f59e0b;
   --sky: #b45309;
-  background:
-    radial-gradient(ellipse at 95% 5%, #f59e0b5c 0%, transparent 56%),
-    radial-gradient(ellipse at 8% 95%, #ea580c2e 0%, transparent 50%),
-    linear-gradient(135deg, #1b140d 0%, #2f1f10 55%, #4a2e10 100%);
-  box-shadow: 0 14px 28px #4a2e1033;
+  background: linear-gradient(135deg, #0b0b0f 0%, #1c140b 58%, #2e1d0b 100%);
+  box-shadow: 0 14px 28px #24160838;
 }
 .pd-1 .pd-hero {
   --brand: #3b82f6;
   --sky: #1d4ed8;
-  background:
-    radial-gradient(ellipse at 95% 5%, #3b82f666 0%, transparent 56%),
-    radial-gradient(ellipse at 8% 95%, #06b6d430 0%, transparent 50%),
-    linear-gradient(135deg, #0d1633 0%, #162b63 55%, #1d4ed8 100%);
-  box-shadow: 0 14px 28px #1d4ed833;
+  color: #0e1c42;
+  background: linear-gradient(135deg, #f3f7ff 0%, #e5efff 58%, #d7e7ff 100%);
+  border: 1px solid #d1e2ff;
+  box-shadow: 0 14px 28px #1d4ed81f;
+}
+.pd-1 .pd-hero small {
+  color: #3f5584;
+}
+.pd-1 .pd-count {
+  color: #243b6b;
+}
+.pd-1 .pd-count strong {
+  color: #0e1c42;
+}
+.pd-1 .pd-numbers {
+  border-top-color: #1d4ed824;
+}
+.pd-1 .pd-numbers > div + div {
+  border-left-color: #1d4ed821;
 }
 .pd-2 .pd-hero {
   --brand: #8b5cf6;
-  --sky: #5b21b6;
-  background:
-    radial-gradient(ellipse at 95% 5%, #8b5cf666 0%, transparent 56%),
-    radial-gradient(ellipse at 8% 95%, #10b98133 0%, transparent 50%),
-    linear-gradient(135deg, #131129 0%, #241b4e 55%, #372578 100%);
-  box-shadow: 0 14px 28px #261d5233;
+  --sky: #3b82f6;
+  background: linear-gradient(135deg, #070a18 0%, #111638 58%, #1e184f 100%);
+  box-shadow: 0 14px 28px #0b113840;
 }
 .pd-hero {
   padding: 20px 20px 18px;
@@ -76,6 +84,85 @@
     ),
     linear-gradient(127deg, #151631, #282750);
   box-shadow: 0 10px 22px #24265b18;
+}
+.pd-hero-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  z-index: -2;
+  pointer-events: none;
+}
+.pd-0 .pd-hero-bg {
+  object-position: 62% center;
+  opacity: 0.45;
+}
+.pd-1 .pd-hero-bg {
+  object-fit: contain;
+  object-position: 92% 38%;
+  transform: scale(1.1);
+  opacity: 0.34;
+}
+.pd-2 .pd-hero-bg {
+  object-position: center;
+  opacity: 0.62;
+}
+.pd-hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.pd-0 .pd-hero::after {
+  background: linear-gradient(
+    108deg,
+    rgba(16, 12, 8, 0.88) 0%,
+    rgba(28, 19, 10, 0.62) 55%,
+    rgba(52, 32, 10, 0.36) 100%
+  );
+}
+.pd-1 .pd-hero::after {
+  background: linear-gradient(
+    110deg,
+    rgba(244, 248, 255, 0.9) 0%,
+    rgba(232, 241, 255, 0.72) 56%,
+    rgba(215, 231, 255, 0.48) 100%
+  );
+}
+.pd-2 .pd-hero::after {
+  background: linear-gradient(
+    105deg,
+    rgba(8, 12, 34, 0.88) 0%,
+    rgba(17, 22, 58, 0.56) 56%,
+    rgba(24, 28, 86, 0.28) 100%
+  );
+}
+&[data-mode="dark"] .pd-1 .pd-hero {
+  color: white;
+  background: linear-gradient(135deg, #0d1633 0%, #162b63 58%, #1d4ed8 100%);
+  border-color: #ffffff1c;
+}
+&[data-mode="dark"] .pd-1 .pd-hero small {
+  color: #cdd8ff;
+}
+&[data-mode="dark"] .pd-1 .pd-count,
+&[data-mode="dark"] .pd-1 .pd-count strong {
+  color: white;
+}
+&[data-mode="dark"] .pd-1 .pd-hero-bg {
+  opacity: 0.16;
+  filter: invert(1) hue-rotate(180deg);
+}
+&[data-mode="dark"] .pd-1 .pd-hero::after {
+  background: linear-gradient(
+    110deg,
+    rgba(13, 22, 51, 0.86) 0%,
+    rgba(22, 43, 99, 0.58) 58%,
+    rgba(29, 78, 216, 0.34) 100%
+  );
 }
 .pd-hero:before {
   content: "";
