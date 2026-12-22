@@ -443,4 +443,23 @@ header [aria-label="Events"][aria-pressed="true"] {
   }
 }
 
+.ev-live-integrations section {
+  border-radius: 18px;
+  background: var(--surface, #fff);
+  border-color: var(--line, #e2e8f0);
+  padding: 18px;
+}
+
+&[data-mode="dark"] .ev-live-integrations section {
+  background: var(--surface);
+  border-color: var(--line);
+  color: var(--navy);
+}
+
+&[data-mode="dark"] .ev-live-integrations a,
+&[data-mode="dark"] .ev-live-integrations .bg-white {
+  background: var(--raised);
+  border-color: var(--line);
+  color: var(--navy);
+}
 }

@@ -8,9 +8,10 @@ import { toast } from "sonner";
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { BadgeUnlockNotifier } from "@/components/BadgeUnlockNotifier";
-import MobileMakeApp from "@/mobile-make/App";
+import MobileMakeApp, { type LiveContest, type LivePlatformDetail } from "@/mobile-make/App";
 import {
   getCoderAccounts,
+  getContestHistory,
   getHeatmap,
   getPlatformStats,
   getRecentSubmissions,
@@ -102,6 +103,7 @@ function MobileMakeShell({ user }: { user: User }) {
   const statsFn = useServerFn(getPlatformStats);
   const heatmapFn = useServerFn(getHeatmap);
   const subsFn = useServerFn(getRecentSubmissions);
+  const contestsFn = useServerFn(getContestHistory);
   const syncFn = useServerFn(syncAllPlatforms);
   const saveHandlesFn = useServerFn(saveCoderAccounts);
 
@@ -120,6 +122,10 @@ function MobileMakeShell({ user }: { user: User }) {
   const subsQuery = useQuery({
     queryKey: ["coder", "subs", user.id],
     queryFn: () => subsFn() as Promise<SubmissionRow[]>,
+  });
+  const contestsQuery = useQuery({
+    queryKey: ["coder", "contests", user.id],
+    queryFn: () => contestsFn() as Promise<LiveContest[]>,
   });
 
   const syncMutation = useMutation({
@@ -159,10 +165,27 @@ function MobileMakeShell({ user }: { user: User }) {
   const stats = statsQuery.data ?? [];
   const heatmap = heatmapQuery.data ?? [];
   const subs = subsQuery.data ?? [];
+  const contests = contestsQuery.data ?? [];
 
-  const lc = stats.find((s) => s.platform === "leetcode")?.total_solved ?? 0;
-  const cf = stats.find((s) => s.platform === "codeforces")?.total_solved ?? 0;
-  const gh = stats.find((s) => s.platform === "github")?.total_solved ?? 0;
+  const toDetail = (p: "leetcode" | "codeforces" | "github"): LivePlatformDetail => {
+    const s = stats.find((row) => row.platform === p);
+    const extra = s?.extra as { public_repos?: number; followers?: number } | null | undefined;
+    return {
+      total_solved: s?.total_solved ?? 0,
+      easy_solved: s?.easy_solved ?? 0,
+      medium_solved: s?.medium_solved ?? 0,
+      hard_solved: s?.hard_solved ?? 0,
+      rating: s?.rating ?? null,
+      rank: s?.rank ?? null,
+      contests_count: s?.contests_count ?? 0,
+      repos: extra?.public_repos ?? 0,
+      followers: extra?.followers ?? 0,
+    };
+  };
+
+  const lcDetail = toDetail("leetcode");
+  const cfDetail = toDetail("codeforces");
+  const ghDetail = toDetail("github");
 
   const displayName =
     (user.user_metadata?.full_name as string | undefined) ??
@@ -175,6 +198,15 @@ function MobileMakeShell({ user }: { user: User }) {
     platform: s.platform === "leetcode" ? 0 : s.platform === "codeforces" ? 1 : 2,
     detail: s.difficulty ?? "Solved",
     time: formatRel(s.solved_at),
+    dateKey: new Date(s.solved_at).toLocaleDateString("sv-SE"),
+  }));
+
+  const mappedHeatmap = heatmap.map((h) => ({
+    date: h.day,
+    count: h.total_count ?? 0,
+    leetcode: h.leetcode_count ?? 0,
+    codeforces: h.codeforces_count ?? 0,
+    github: h.github_count ?? 0,
   }));
 
   async function handleSignOut() {
@@ -196,7 +228,14 @@ function MobileMakeShell({ user }: { user: User }) {
           codeforces: accounts?.codeforces_handle ?? "",
           github: accounts?.github_handle ?? "",
         }}
-        stats={{ leetcode: lc, codeforces: cf, github: gh }}
+        stats={{
+          leetcode: lcDetail.total_solved,
+          codeforces: cfDetail.total_solved,
+          github: ghDetail.total_solved,
+        }}
+        platformDetails={[lcDetail, cfDetail, ghDetail]}
+        heatmap={mappedHeatmap}
+        contests={contests}
         todayCount={todayCount(heatmap)}
         streakNow={currentStreak(heatmap)}
         streakMax={longestStreak(heatmap)}

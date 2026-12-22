@@ -54,6 +54,13 @@ type Props = {
   log: () => void;
   data: WorkspaceData;
   setData: Dispatch<SetStateAction<WorkspaceData>>;
+  detail?: {
+    rating: number | null;
+    rank: string | null;
+    contests_count: number;
+    repos: number;
+    followers: number;
+  };
 };
 const number = (n: number) => n.toLocaleString("en-US");
 function metrics(items: [string | number, string][]) {
@@ -236,6 +243,7 @@ export default function PlatformPage({
   log,
   data,
   setData,
+  detail,
 }: Props) {
   const github = p === 2;
   const [tab, choose] = useState(0),
@@ -506,8 +514,8 @@ export default function PlatformPage({
             <div className="pd-brand">
               {logo}
               <div>
-                <b>@{handle}</b>
-                <small>Sample data · All time</small>
+                <b>@{handle || "not-linked"}</b>
+                <small>{detail ? "Synced data · All time" : "Sample data · All time"}</small>
               </div>
             </div>
             <div className="pd-count">
@@ -517,14 +525,14 @@ export default function PlatformPage({
             {metrics(
               github
                 ? [
-                    [32, "Repos"],
-                    [86, "Followers"],
-                    [36, "Following"],
+                    [detail?.repos ?? 0, "Repos"],
+                    [detail?.followers ?? 0, "Followers"],
+                    [0, "Following"],
                   ]
                 : [
-                    [rankings[p].rating, "Rating"],
-                    [rankings[p].rank, "Rank"],
-                    [18, "Contests"],
+                    [detail?.rating ?? "—", "Rating"],
+                    [detail?.rank || "Unranked", "Rank"],
+                    [detail?.contests_count ?? 0, "Contests"],
                   ],
             )}
           </section>

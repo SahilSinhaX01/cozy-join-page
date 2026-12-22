@@ -337,17 +337,43 @@ function WeekOverview({
   );
 }
 // Build all reporting periods from the same sample history, adding new solves only to today.
-function historyRows(logs: LogEntry[]) {
+function buildLiveHistory(
+  heatmapData: { date: string; count: number; leetcode?: number; codeforces?: number }[] | undefined,
+  recentLogs: { platform: number; detail: string; dateKey: string }[] | undefined,
+  logs: LogEntry[],
+) {
+  const mapByDate = new Map<string, { count: number; leetcode: number; codeforces: number }>();
+  for (const h of heatmapData ?? []) {
+    const prev = mapByDate.get(h.date) ?? { count: 0, leetcode: 0, codeforces: 0 };
+    mapByDate.set(h.date, {
+      count: prev.count + h.count,
+      leetcode: prev.leetcode + (h.leetcode ?? 0),
+      codeforces: prev.codeforces + (h.codeforces ?? 0),
+    });
+  }
+  const subsByDate = new Map<string, { platform: number; detail: string }[]>();
+  for (const s of recentLogs ?? []) {
+    const arr = subsByDate.get(s.dateKey) ?? [];
+    arr.push({ platform: s.platform, detail: s.detail });
+    subsByDate.set(s.dateKey, arr);
+  }
   return Array.from({ length: 180 }, (_, ago) => {
-    const n =
-      ago < 7
-        ? weekActivity[0][6 - ago] + weekActivity[1][6 - ago]
-        : Math.floor(Math.abs((Math.sin(ago * 27.5) * 1337) % 1) * 9);
-    const leet = ago < 7 ? weekActivity[0][6 - ago] : Math.round(n * 0.64);
-    const entries = Array.from({ length: n }, (_, i) => ({
-      platform: i < leet ? 0 : 1,
-      detail: ago === 0 ? "Easy" : levels[[0, 1, 1, 0, 1, 2, 0, 1, 0, 1][(ago * 3 + i) % 10]],
-    }));
+    const key = dateAgo(ago).toLocaleDateString("sv-SE");
+    const realSubs = subsByDate.get(key) ?? [];
+    const dayRow = mapByDate.get(key);
+    const lcTotal = dayRow?.leetcode ?? 0;
+    const cfTotal = dayRow?.codeforces ?? 0;
+    const lcFromSubs = realSubs.filter((s) => s.platform === 0).length;
+    const cfFromSubs = realSubs.filter((s) => s.platform === 1).length;
+    const extraLc = Math.max(0, lcTotal - lcFromSubs);
+    const extraCf = Math.max(0, cfTotal - cfFromSubs);
+    const extraAny = Math.max(0, (dayRow?.count ?? 0) - realSubs.length - extraLc - extraCf);
+    const entries = [
+      ...realSubs,
+      ...Array.from({ length: extraLc }, () => ({ platform: 0, detail: "Medium" })),
+      ...Array.from({ length: extraCf }, () => ({ platform: 1, detail: "Medium" })),
+      ...Array.from({ length: extraAny }, () => ({ platform: 0, detail: "Medium" })),
+    ];
     return ago === 0 ? [...entries, ...logs] : entries;
   });
 }
@@ -357,12 +383,14 @@ function Insights({
   setRange,
   goal,
   start,
+  platformDetails,
 }: {
-  history: ReturnType<typeof historyRows>;
+  history: ReturnType<typeof buildLiveHistory>;
   range: number;
   setRange: (n: number) => void;
   goal: number;
   start: (level: string) => void;
+  platformDetails?: [LivePlatformDetail, LivePlatformDetail, LivePlatformDetail];
 }) {
   const [source, choose] = useState(-1);
   const filtered = history.map((day) => day.filter((e) => source === -1 || e.platform === source));
@@ -370,7 +398,22 @@ function Insights({
   const entries = windowDays.flat();
   const total = entries.length;
   const previous = filtered.slice(range, range * 2).flat().length;
-  const counts = levels.map((l) => entries.filter((e) => e.detail === l).length);
+  const liveDiffCounts = platformDetails
+    ? (() => {
+        const list = source === -1 ? [platformDetails[0], platformDetails[1]] : [platformDetails[source]];
+        return [
+          list.reduce((s, p) => s + (p?.easy_solved ?? 0), 0),
+          list.reduce((s, p) => s + (p?.medium_solved ?? 0), 0),
+          list.reduce((s, p) => s + (p?.hard_solved ?? 0), 0),
+        ];
+      })()
+    : null;
+  const liveDiffTotal = liveDiffCounts ? liveDiffCounts.reduce((a, b) => a + b, 0) : 0;
+  const counts =
+    liveDiffCounts && liveDiffTotal > 0
+      ? liveDiffCounts
+      : levels.map((l) => entries.filter((e) => e.detail === l).length);
+  const mixTotal = counts.reduce((a, b) => a + b, 0);
   const series = windowDays.map((d) => d.length);
   const best = series.indexOf(Math.max(...series));
   const [difficulty, focus] = useState("Medium");
@@ -460,7 +503,7 @@ function Insights({
               {l}
             </span>
             <small>
-              {counts[i]} solves · {Math.round((counts[i] / Math.max(total, 1)) * 100)}%
+              {counts[i]} solves · {Math.round((counts[i] / Math.max(mixTotal, 1)) * 100)}%
             </small>
             <CircleCheck size={16} />
           </button>
@@ -496,43 +539,59 @@ function useRewards(
   logs: LogEntry[],
   quests: Quest[],
   practice: number,
+  liveMetrics?: {
+    streakBest: number;
+    ghRepos: number;
+    ghContribs: number;
+    contestsTotal: number;
+    todayTotal: number;
+    cfToday: number;
+    lcToday: number;
+  },
 ) {
   const [tracked, track] = useState(5);
   const [favorites, saveFavorites] = useState<number[]>([]);
   const [featuredId, feature] = useState(0);
+  const streakBest = liveMetrics?.streakBest ?? 0;
+  const ghRepos = liveMetrics?.ghRepos ?? 0;
+  const ghContribs = liveMetrics?.ghContribs ?? 0;
+  const contestsTotal = liveMetrics?.contestsTotal ?? 0;
+  const todayTotal = liveMetrics?.todayTotal ?? logs.length;
+  const cfToday = liveMetrics?.cfToday ?? logs.filter((l) => l.platform === 1).length;
+  const lcToday = liveMetrics?.lcToday ?? logs.filter((l) => l.platform === 0).length;
   const badges = [
     {
       name: "7-Day Warrior",
       description: "Reach a 7-day coding streak",
-      value: 12,
+      value: streakBest,
       max: 7,
       color: "#ff842b",
     },
     {
       name: "Repo Builder",
       description: "Create 25 GitHub repositories",
-      value: 32,
+      value: ghRepos,
       max: 25,
       color: "#b385ff",
     },
     {
       name: "Commit Champion",
       description: "Earn 1,000 GitHub contributions",
-      value: 1248,
+      value: ghContribs,
       max: 1000,
       color: "#36e9c1",
     },
     {
       name: "Contest Veteran",
       description: "Join 50 coding contests",
-      value: 36,
+      value: contestsTotal,
       max: 50,
       color: "#60acff",
     },
     {
       name: "Unstoppable",
       description: "Reach a 30-day coding streak",
-      value: 12,
+      value: streakBest,
       max: 30,
       color: "#dd73fb",
     },
@@ -561,7 +620,7 @@ function useRewards(
     {
       name: "Full Throttle",
       description: "Log five problems in one day",
-      value: logs.length + 2,
+      value: todayTotal,
       max: 5,
       color: "#fa8061",
     },
@@ -589,14 +648,14 @@ function useRewards(
     {
       name: "Orbit",
       description: "Solve three Codeforces problems today",
-      value: 1 + logs.filter((l) => l.platform === 1).length,
+      value: cfToday,
       max: 3,
       color: "#2474da",
     },
     {
       name: "Double Duty",
       description: "Solve on both LeetCode and Codeforces today",
-      value: 2,
+      value: (lcToday > 0 ? 1 : 0) + (cfToday > 0 ? 1 : 0),
       max: 2,
       color: "#ee5476",
     },
@@ -655,16 +714,15 @@ const weekActivity = [
   [0, 1, 2, 2, 3, 3, 1],
   [4, 9, 3, 7, 5, 10, 1],
 ];
-function ActivityBars({ platform, extra }: { platform: number; extra: number }) {
-  const data = weekActivity[platform].map((n, i) => (i === 6 ? n + extra : n));
-  const peak = Math.max(...data);
+function ActivityBars({ platform, data }: { platform: number; data: number[] }) {
+  const peak = Math.max(...data, 1);
   return (
     <span
       className="spark"
       role="img"
       aria-label={`Last seven days: ${data.join(", ")}`}
       style={{ color: colors[platform] }}
-      key={extra}
+      key={data.join(",")}
     >
       {data.map((n, i) => (
         <i
@@ -728,18 +786,25 @@ function SolveChart({ series }: { series: number[] }) {
     </div>
   );
 }
-function Heatmap({ extra }: { extra: number }) {
+function Heatmap({
+  extra,
+  heatmapData,
+}: {
+  extra: number;
+  heatmapData?: { date: string; count: number }[];
+}) {
   const [months, setMonths] = useState(6);
   const weeks = months === 6 ? 27 : 14;
   const days = (weeks - 1) * 7 + monday + 1;
   const [hover, setHover] = useState<number | null>(null);
+  const countMap = new Map<string, number>();
+  for (const h of heatmapData ?? []) {
+    countMap.set(h.date, (countMap.get(h.date) ?? 0) + h.count);
+  }
   const data = Array.from({ length: days }, (_, i) => {
     const n = days - 1 - i;
-    return n === 0
-      ? 3 + extra
-      : n === 12
-        ? 0
-        : Math.floor(((Math.sin(n * 345.1) * 4583) % 1) ** 2 * 10) + (n < 12 ? 1 : 0);
+    const key = dateAgo(n).toLocaleDateString("sv-SE");
+    return (countMap.get(key) ?? 0) + (n === 0 ? extra : 0);
   });
   return (
     <section className="panel heat">
@@ -827,7 +892,7 @@ const initialQuests: Quest[] = [
   { id: 5, title: "Join a coding contest", weekly: true, count: 0, target: 1, xp: 500 },
   { id: 6, title: "Study a new algorithm", weekly: true, count: 1, target: 1, xp: 200 },
 ];
-function useGoals(history: ReturnType<typeof historyRows>) {
+function useGoals(history: ReturnType<typeof buildLiveHistory>) {
   const [weekly, setWeekly] = useState(false);
   const [targets, setTargets] = useState(initialPlan);
   const [items, setQuests] = useState(initialQuests);
@@ -853,6 +918,8 @@ function Goals({
   log,
   badges,
   extra,
+  streakNow,
+  heatmapData,
 }: {
   reward: ReturnType<typeof useRewards>["badges"][number];
   practice: React.ReactNode;
@@ -862,6 +929,8 @@ function Goals({
   log: () => void;
   badges: () => void;
   extra: number;
+  streakNow: number;
+  heatmapData?: { date: string; count: number }[];
 }) {
   const { weekly, setWeekly, weeklyGoal, quests, setQuests } = plan;
   const [sheet, show] = useState<"quest" | "delete" | null>(null);
@@ -927,7 +996,7 @@ function Goals({
             <div>
               <b>
                 <Flame size={17} fill="#ff9a34" color="#ff782f" />
-                12 days
+                {streakNow} days
               </b>
               <small>Current streak</small>
             </div>
@@ -1061,7 +1130,7 @@ function Goals({
         </div>
         <ChevronRight size={18} />
       </button>
-      <Heatmap extra={extra} />
+      <Heatmap extra={extra} heatmapData={heatmapData} />
       {sheet && (
         <Modal
           title={sheet === "delete" ? "Delete quest?" : editing ? "Edit quest" : "New quest"}
@@ -1736,16 +1805,43 @@ function SupportCenter({ open }: { open: (title: string) => void }) {
     </div>
   );
 }
+export type LivePlatformDetail = {
+  total_solved: number;
+  easy_solved: number;
+  medium_solved: number;
+  hard_solved: number;
+  rating: number | null;
+  rank: string | null;
+  contests_count: number;
+  repos: number;
+  followers: number;
+};
+
+export type LiveContest = {
+  id: string;
+  platform: "leetcode" | "codeforces" | "github";
+  name: string;
+  rank: number | null;
+  participated_at: string;
+};
+
+export type LiveSubmission = LogEntry & {
+  dateKey: string;
+};
+
 export type MobileMakeProps = {
   initialPage?: number;
   displayName?: string;
   avatarUrl?: string | null;
   handles?: { leetcode: string; codeforces: string; github: string };
   stats?: { leetcode: number; codeforces: number; github: number };
+  platformDetails?: [LivePlatformDetail, LivePlatformDetail, LivePlatformDetail];
+  heatmap?: { date: string; count: number; leetcode?: number; codeforces?: number; github?: number }[];
+  contests?: LiveContest[];
   todayCount?: number;
   streakNow?: number;
   streakMax?: number;
-  recentLogs?: LogEntry[];
+  recentLogs?: LiveSubmission[];
   onSyncNow?: () => Promise<void>;
   onSaveHandles?: (handles: { leetcode: string; codeforces: string; github: string }) => Promise<void>;
   onSignOut?: () => Promise<void>;
@@ -1799,7 +1895,7 @@ function Session({ end, live }: { end: (message: string) => void; live?: MobileM
       live?.handles?.codeforces || "SAHILSINHA_01",
       live?.handles?.github || "SahilSinhaX01",
     ]),
-    history = historyRows(logs),
+    history = buildLiveHistory(live?.heatmap, live?.recentLogs, logs),
     plan = useGoals(history),
     goal = plan.targets.daily,
     [filter, select] = useState("All");
@@ -1848,20 +1944,35 @@ function Session({ end, live }: { end: (message: string) => void; live?: MobileM
     open("");
     window.scrollTo(0, 0);
   }
-  const baseLc = live?.stats?.leetcode ?? 324;
-  const baseCf = live?.stats?.codeforces ?? 158;
-  const baseGh = live?.stats?.github ?? 1248;
-  const today = (live?.todayCount ?? 2) + logs.length,
+  const baseLc = live?.stats?.leetcode ?? 0;
+  const baseCf = live?.stats?.codeforces ?? 0;
+  const baseGh = live?.stats?.github ?? 0;
+  const lcDetail = live?.platformDetails?.[0];
+  const cfDetail = live?.platformDetails?.[1];
+  const ghDetail = live?.platformDetails?.[2];
+  const totalContests = (lcDetail?.contests_count ?? 0) + (cfDetail?.contests_count ?? 0);
+  const bestRank = lcDetail?.rank || cfDetail?.rank || "Unranked";
+  const today = (live?.todayCount ?? 0) + logs.length,
     percent = Math.min(100, Math.round((today / goal) * 100)),
     total = baseLc + baseCf + logs.length;
   const stats = [
     baseLc + logs.filter((l) => !l.platform).length,
-    baseCf + logs.filter((l) => l.platform).length,
+    baseCf + logs.filter((l) => l.platform === 1).length,
     baseGh,
   ];
-  const streakNow = live?.streakNow ?? 12;
-  const streakMax = live?.streakMax ?? 21;
-  const feed = [...logs, ...(live?.recentLogs?.length ? live.recentLogs : activities)];
+  const streakNow = live?.streakNow ?? 0;
+  const streakMax = live?.streakMax ?? 0;
+  const feed = [...logs, ...(live?.recentLogs ?? [])];
+  const sparkData = [0, 1, 2].map((p) =>
+    history
+      .slice(0, 7)
+      .reverse()
+      .map((day) =>
+        p === 2
+          ? day.length
+          : day.filter((e) => e.platform === p).length,
+      ),
+  );
 
   const panels = (
     <div className="platforms">
@@ -1877,7 +1988,7 @@ function Session({ end, live }: { end: (message: string) => void; live?: MobileM
               <strong>{stats[i].toLocaleString("en-US")}</strong>
               <p>{i === 2 ? "Contributions" : "Problems solved"}</p>
             </div>
-            <ActivityBars platform={i} extra={i === 2 ? 0 : Math.max(0, stats[i] - [baseLc, baseCf][i])} />
+            <ActivityBars platform={i} data={sparkData[i]} />
           </div>
           <div className="between foot">
             {i === 0 ? (
@@ -1885,37 +1996,37 @@ function Session({ end, live }: { end: (message: string) => void; live?: MobileM
                 <span>
                   <i />
                   Easy{" "}
-                  <b>{132 + logs.filter((l) => l.platform === 0 && l.detail === "Easy").length}</b>
+                  <b>{(lcDetail?.easy_solved ?? 0) + logs.filter((l) => l.platform === 0 && l.detail === "Easy").length}</b>
                 </span>
                 <span>
                   <i />
                   Med{" "}
                   <b>
-                    {154 + logs.filter((l) => l.platform === 0 && l.detail === "Medium").length}
+                    {(lcDetail?.medium_solved ?? 0) + logs.filter((l) => l.platform === 0 && l.detail === "Medium").length}
                   </b>
                 </span>
                 <span>
                   <i />
                   Hard{" "}
-                  <b>{38 + logs.filter((l) => l.platform === 0 && l.detail === "Hard").length}</b>
+                  <b>{(lcDetail?.hard_solved ?? 0) + logs.filter((l) => l.platform === 0 && l.detail === "Hard").length}</b>
                 </span>
               </>
             ) : i === 1 ? (
               <>
                 <span>
-                  Rating <b>{rankings[1].rating.toLocaleString("en-US")}</b>
+                  Rating <b>{(cfDetail?.rating ?? 0).toLocaleString("en-US")}</b>
                 </span>
                 <span>
-                  Rank <b style={{ color: colors[i] }}>{rankings[1].rank}</b>
+                  Rank <b style={{ color: colors[i] }}>{cfDetail?.rank || "Unranked"}</b>
                 </span>
               </>
             ) : (
               <>
                 <span>
-                  Repos <b>32</b>
+                  Repos <b>{ghDetail?.repos ?? 0}</b>
                 </span>
                 <span>
-                  Followers <b>86</b>
+                  Followers <b>{ghDetail?.followers ?? 0}</b>
                 </span>
               </>
             )}
@@ -1929,7 +2040,15 @@ function Session({ end, live }: { end: (message: string) => void; live?: MobileM
     .map((day) => day.length)
     .reverse();
   const practice = usePractice(logs);
-  const rewards = useRewards(total, stats[0], logs, plan.quests, practice.count);
+  const rewards = useRewards(total, stats[0], logs, plan.quests, practice.count, {
+    streakBest: Math.max(streakNow, streakMax),
+    ghRepos: ghDetail?.repos ?? 0,
+    ghContribs: baseGh,
+    contestsTotal: totalContests,
+    todayTotal: today,
+    cfToday: history[0].filter((e) => e.platform === 1).length,
+    lcToday: history[0].filter((e) => e.platform === 0).length,
+  });
   const previousBadges = useRef(rewards.badges);
   const [unlocks, setUnlocks] = useState<number[]>([]);
   const [badgeAlerts, setBadgeAlerts] = useState<number[]>([]);
@@ -2306,7 +2425,7 @@ function Session({ end, live }: { end: (message: string) => void; live?: MobileM
         )}
         <button className="rank-pill" onClick={() => open("Platform rankings")}>
           <Trophy size={16} />
-          Best rank <b>{rankings[0].rank}</b>
+          Best rank <b>{bestRank}</b>
           <ChevronRight size={14} />
         </button>
         <div className="account-actions">
@@ -2320,7 +2439,7 @@ function Session({ end, live }: { end: (message: string) => void; live?: MobileM
           </button>
         </div>
         <div className="account-stats">
-          {[total, 12, earnedBadges.length].map((n, i) => (
+          {[total, streakNow, earnedBadges.length].map((n, i) => (
             <button key={i} onClick={() => go(i + 1)}>
               <strong>{n}</strong>
               <small>{["Solved", "Day streak", "Badges"][i]}</small>
@@ -2447,7 +2566,8 @@ function Session({ end, live }: { end: (message: string) => void; live?: MobileM
               handle={profile[platform + 1]}
               profileUrl={profileUrls[platform] + encodeURIComponent(profile[platform + 1])}
               total={stats[platform]}
-              logs={logs}
+              logs={[...logs, ...(live?.recentLogs ?? [])]}
+              detail={live?.platformDetails?.[platform]}
               data={workspace}
               setData={setWorkspace}
               back={() => setPlatform(null)}
@@ -2503,7 +2623,7 @@ function Session({ end, live }: { end: (message: string) => void; live?: MobileM
                     <b>{name}</b>
                     <p>{i === 2 ? "Contributions" : "Problems solved"}</p>
                   </div>
-                  <ActivityBars platform={i} extra={i === 2 ? 0 : Math.max(0, stats[i] - [baseLc, baseCf][i])} />
+                  <ActivityBars platform={i} data={sparkData[i]} />
                   <strong>{stats[i].toLocaleString("en-US")}</strong>
                   <ChevronRight size={16} />
                 </button>
@@ -2558,21 +2678,27 @@ function Session({ end, live }: { end: (message: string) => void; live?: MobileM
               setRange={setRange}
               goal={goal}
               start={start}
+              platformDetails={live?.platformDetails}
             />
             <h2 className="mb-4">All-time stats</h2>
             {panels}
             <div className="split mt-6">
-              <Heatmap extra={logs.length} />
+              <Heatmap extra={logs.length} heatmapData={live?.heatmap} />
               <section className="panel">
                 <h2>Contest history</h2>
-                {["Weekly Contest 418", "Codeforces Round 980", "Weekly Contest 417"].map(
-                  (s, i) => (
-                    <div className="row" key={s}>
+                {(live?.contests ?? []).length === 0 ? (
+                  <p className="py-4">No contests synced yet.</p>
+                ) : (
+                  (live?.contests ?? []).slice(0, 5).map((c) => (
+                    <div className="row" key={c.id}>
                       <Trophy className="green" />
-                      {s}
-                      <b className="ml-auto">#{[732, 1524, 919][i]}</b>
+                      <div className="grow min-w-0">
+                        <b className="block truncate">{c.name}</b>
+                        <p>{new Date(c.participated_at).toLocaleDateString()}</p>
+                      </div>
+                      {c.rank && <b className="ml-auto">#{c.rank}</b>}
                     </div>
-                  ),
+                  ))
                 )}
               </section>
             </div>
@@ -2588,6 +2714,8 @@ function Session({ end, live }: { end: (message: string) => void; live?: MobileM
             reward={rewards.badges[rewards.tracked]}
             practice={<Practice practice={practice} record={(entry) => add([entry, ...logs])} />}
             extra={logs.length}
+            streakNow={streakNow}
+            heatmapData={live?.heatmap}
           />
         )}
         {page === 3 && (
@@ -2672,19 +2800,23 @@ function Session({ end, live }: { end: (message: string) => void; live?: MobileM
         <Modal title={modal} close={() => open("")}>
           {modal === "Platform rankings" && (
             <div className="rank-list">
-              <p>Sample rankings · Each platform uses its own ranking system.</p>
-              {rankings.map((r, i) => (
+              <p>Live platform ratings &amp; rankings from your synced accounts.</p>
+              {[lcDetail, cfDetail, ghDetail].map((detail, i) => (
                 <button
-                  key={r.rank}
+                  key={platforms[i]}
                   className="row w-full text-left"
                   onClick={() => showPlatform(i)}
                 >
                   <Logo p={i} />
                   <div className="grow">
                     <b>{platforms[i]}</b>
-                    <p>Rating {r.rating.toLocaleString("en-US")}</p>
+                    <p>
+                      {i === 2
+                        ? `${detail?.repos ?? 0} repos · ${detail?.followers ?? 0} followers`
+                        : `Rating ${(detail?.rating ?? 0).toLocaleString("en-US")}`}
+                    </p>
                   </div>
-                  <strong>{r.rank}</strong>
+                  <strong>{detail?.rank || `${stats[i]} ${i === 2 ? "contrib" : "solved"}`}</strong>
                   <ChevronRight size={16} />
                 </button>
               ))}

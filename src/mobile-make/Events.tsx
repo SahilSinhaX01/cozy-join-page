@@ -28,6 +28,10 @@ import {
   Terminal,
 } from "lucide-react";
 import { PlatformLogo } from "@/components/PlatformLogo";
+import { DevpostHackathons } from "@/components/DevpostHackathons";
+import { UnstopOpportunities } from "@/components/UnstopOpportunities";
+import { InsideKampusCompetitions } from "@/components/InsideKampusCompetitions";
+import { PlatformsGrid } from "@/components/PlatformsGrid";
 import { catalog, categories, calendarFile, schedule, type Listing } from "./eventCatalog";
 const types = ["All", ...categories];
 const symbols = [Layers3, Rocket, Trophy, Mic2, Workflow, GraduationCap];
@@ -394,6 +398,26 @@ export default function Events({ saved, save, initial, alerts, Modal }: Props) {
             Browse all events
           </button>
         </section>
+      )}
+      {!bookmarks && (
+        <div className="ev-live-integrations space-y-4 mt-6">
+          <DevpostHackathons
+            search={query}
+            category={type === "Hackathons" ? "Hackathon" : type === "Contests" ? "Contest" : type}
+            mode={options.mode === "Any" ? "All" : options.mode === "In person" ? "In-person" : options.mode}
+          />
+          <UnstopOpportunities
+            search={query}
+            category={type === "Hackathons" ? "Hackathon" : type === "Contests" ? "Contest" : type}
+            mode={options.mode === "Any" ? "All" : options.mode === "In person" ? "In-person" : options.mode}
+          />
+          <InsideKampusCompetitions
+            search={query}
+            category={type === "Hackathons" ? "Hackathon" : type === "Contests" ? "Contest" : type}
+            mode={options.mode === "Any" ? "All" : options.mode === "In person" ? "In-person" : options.mode}
+          />
+          <PlatformsGrid />
+        </div>
       )}
       {!bookmarks && (
         <p className="ev-note">
