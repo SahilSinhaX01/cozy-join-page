@@ -48,6 +48,7 @@ import {
   X,
 } from "lucide-react";
 import { PlatformLogo } from "@/components/PlatformLogo";
+import { AmbientVideo } from "@/components/AmbientVideo";
 
 import { rankings } from "./rankings";
 import WeeklyPace, { initialPlan, PlanEditor } from "./GoalPlanner";
@@ -2864,22 +2865,7 @@ function Session({ end, live }: { end: (message: string) => void; live?: MobileM
   const focus = (
     <section className="focus-card">
       <div className="orbit">
-        <video
-          className="orbit-video"
-          src="/orbit-goal-bg.mp4"
-          autoPlay
-          loop
-          muted
-          playsInline
-          preload="auto"
-          aria-hidden="true"
-          ref={(el) => {
-            if (el) {
-              el.muted = true;
-              el.play().catch(() => {});
-            }
-          }}
-        />
+        <AmbientVideo className="orbit-video" src="/orbit-goal-bg.mp4" />
         <span className="stardust" aria-hidden="true" />
         <button className="edit-target" onClick={() => open("Coding targets")}>
           Today’s goal <Pencil size={13} />
@@ -3094,24 +3080,7 @@ function Session({ end, live }: { end: (message: string) => void; live?: MobileM
       )}
       <section className="panel profile-hero">
         <div className="sky-cover">
-          <video
-            className="sky-cover-video"
-            src="/profile-cover-bg.mp4"
-            autoPlay
-            loop
-            muted
-            playsInline
-            preload="auto"
-            aria-hidden="true"
-            ref={(el) => {
-              if (el) {
-                el.defaultMuted = true;
-                el.muted = true;
-                el.setAttribute("muted", "");
-                void el.play().catch(() => {});
-              }
-            }}
-          />
+          <AmbientVideo className="sky-cover-video" src="/profile-cover-bg.mp4" />
         </div>
         <button
           aria-label="Edit avatar"

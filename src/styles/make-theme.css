@@ -1024,10 +1024,30 @@ h2,
   height: 100%;
   object-fit: cover;
   object-position: center;
-  opacity: 0.94;
+  --video-opacity: 0.94;
   filter: saturate(1.16) contrast(1.06);
   z-index: 0;
   pointer-events: none;
+}
+video.ambient-video {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.45s ease;
+}
+video.ambient-video[data-live="true"] {
+  opacity: var(--video-opacity, 1);
+  visibility: visible;
+}
+video.ambient-video::-webkit-media-controls,
+video.ambient-video::-webkit-media-controls-enclosure,
+video.ambient-video::-webkit-media-controls-panel,
+video.ambient-video::-webkit-media-controls-play-button,
+video.ambient-video::-webkit-media-controls-start-playback-button,
+video.ambient-video::-webkit-media-controls-overlay-play-button {
+  display: none !important;
+  -webkit-appearance: none !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
 }
 .orbit::after {
   content: "";

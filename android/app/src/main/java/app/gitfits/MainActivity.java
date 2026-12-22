@@ -13,12 +13,12 @@ public class MainActivity extends BridgeActivity {
         try {
             WebView webView = this.getBridge().getWebView();
             if (webView != null) {
-                webView.clearCache(true);
                 WebSettings settings = webView.getSettings();
-                settings.setCacheMode(WebSettings.LOAD_NO_CACHE);
+                settings.setMediaPlaybackRequiresUserGesture(false);
+                settings.setCacheMode(WebSettings.LOAD_DEFAULT);
             }
         } catch (Exception e) {
-            android.util.Log.e("MainActivity", "Failed to clear WebView cache", e);
+            android.util.Log.e("MainActivity", "Failed to configure WebView settings", e);
         }
     }
 }

@@ -30,6 +30,7 @@ import {
   Workflow,
 } from "lucide-react";
 import { PlatformLogo } from "@/components/PlatformLogo";
+import { AmbientVideo } from "@/components/AmbientVideo";
 import { PLATFORMS } from "@/components/PlatformsGrid";
 import { fetchDevpostHackathons } from "@/lib/devpost.functions";
 import { fetchInsideKampusCompetitions } from "@/lib/insidekampus.functions";
@@ -605,24 +606,10 @@ export default function Events({ saved, save, initial, alerts, Modal }: Props) {
             onClick={() => inspect(featured)}
           >
             {slide === 0 && (
-              <video
+              <AmbientVideo
                 className="ev-feature-video"
                 src="/build-with-ai-bg.mp4"
                 poster="/event-0.webp"
-                autoPlay
-                loop
-                muted
-                playsInline
-                preload="auto"
-                aria-hidden="true"
-                ref={(el) => {
-                  if (el) {
-                    el.defaultMuted = true;
-                    el.muted = true;
-                    el.setAttribute("muted", "");
-                    void el.play().catch(() => {});
-                  }
-                }}
               />
             )}
             <small>

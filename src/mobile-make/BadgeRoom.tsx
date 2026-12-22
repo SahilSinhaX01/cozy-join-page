@@ -18,6 +18,7 @@ import {
   X,
 } from "lucide-react";
 import type { Rewards } from "./App";
+import { AmbientVideo } from "@/components/AmbientVideo";
 
 type Badge = Rewards["badges"][number];
 type Props = {
@@ -190,24 +191,7 @@ export default function BadgeRoom({
       ) : (
         <>
           <section className="vault-hero">
-            <video
-              className="vault-hero-video"
-              src="/badges-hero-bg.mp4"
-              autoPlay
-              loop
-              muted
-              playsInline
-              preload="auto"
-              aria-hidden="true"
-              ref={(el) => {
-                if (el) {
-                  el.defaultMuted = true;
-                  el.muted = true;
-                  el.setAttribute("muted", "");
-                  void el.play().catch(() => {});
-                }
-              }}
-            />
+            <AmbientVideo className="vault-hero-video" src="/badges-hero-bg.mp4" />
             <div className="vault-copy">
               <div className="vault-caption">Badges earned</div>
               <strong>
