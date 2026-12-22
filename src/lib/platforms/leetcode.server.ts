@@ -113,16 +113,42 @@ export async function fetchLeetCode(handle: string): Promise<PlatformFetchResult
     const hard = byDiff.Hard ?? 0;
     const total = byDiff.All ?? easy + medium + hard;
 
-    const submissions = (prof.recentAcSubmissionList ?? []).map((s) => ({
-      external_id: `lc-${s.id}`,
-      title: s.title,
-      url: `https://leetcode.com/problems/${s.titleSlug}/`,
-      difficulty: null,
-      language: s.lang,
-      verdict: "Accepted",
-      tags: [] as string[],
-      solved_at: new Date(Number(s.timestamp) * 1000).toISOString(),
-    }));
+    const recentList = prof.recentAcSubmissionList ?? [];
+    const uniqueSlugs = Array.from(new Set(recentList.map((s) => s.titleSlug))).slice(0, 20);
+    const metaQ = `
+      query questionMeta($titleSlug: String!) {
+        question(titleSlug: $titleSlug) {
+          difficulty
+          topicTags { name }
+        }
+      }`;
+    const metaEntries = await Promise.all(
+      uniqueSlugs.map(async (slug) => {
+        try {
+          const res = await lcQuery<{
+            question: { difficulty?: string; topicTags?: Array<{ name: string }> } | null;
+          }>(metaQ, { titleSlug: slug });
+          return [slug, res.question] as const;
+        } catch {
+          return [slug, null] as const;
+        }
+      }),
+    );
+    const metaBySlug = new Map(metaEntries);
+
+    const submissions = recentList.map((s) => {
+      const meta = metaBySlug.get(s.titleSlug);
+      return {
+        external_id: `lc-${s.id}`,
+        title: s.title,
+        url: `https://leetcode.com/problems/${s.titleSlug}/`,
+        difficulty: meta?.difficulty ?? null,
+        language: s.lang,
+        verdict: "Accepted",
+        tags: (meta?.topicTags ?? []).map((t) => t.name).slice(0, 5),
+        solved_at: new Date(Number(s.timestamp) * 1000).toISOString(),
+      };
+    });
 
     const daily: Array<{ day: string; count: number }> = [];
     if (cal.matchedUser?.userCalendar?.submissionCalendar) {

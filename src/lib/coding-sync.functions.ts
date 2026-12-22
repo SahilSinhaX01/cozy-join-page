@@ -396,3 +396,117 @@ export const getSyncHistory = createServerFn({ method: "GET" })
     return (data ?? []) as SyncRun[];
   });
 
+export type LeetCodeProblemDetail = {
+  questionFrontendId: string;
+  title: string;
+  titleSlug: string;
+  difficulty: string;
+  acRate: number | null;
+  likes: number;
+  topicTags: string[];
+  summary: string;
+  examples: string[];
+};
+
+function stripQuestionHtml(html: string): { summary: string; examples: string[] } {
+  const clean = html
+    .replace(/<\/(p|div|li|pre|h\d)>/gi, "\n")
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<sup>(.*?)<\/sup>/gi, "^$1")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&amp;/g, "&")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+
+  const exampleIdx = clean.search(/\bExample\s*1\s*:/i);
+  const summary =
+    (exampleIdx > 0 ? clean.slice(0, exampleIdx) : clean.slice(0, 700)).trim();
+  const examplesPart = exampleIdx > 0 ? clean.slice(exampleIdx) : "";
+  const constraintIdx = examplesPart.search(/\bConstraints\s*:/i);
+  const rawExamples =
+    (constraintIdx > 0 ? examplesPart.slice(0, constraintIdx) : examplesPart).trim();
+  const examples = rawExamples
+    ? rawExamples
+        .split(/(?=\bExample\s*\d+\s*:)/i)
+        .map((ex) => ex.trim())
+        .filter(Boolean)
+        .slice(0, 2)
+    : [];
+
+  return { summary, examples };
+}
+
+export const getLeetCodeProblemDetails = createServerFn({ method: "GET" })
+  .validator((input: { titleSlug: string }) => z.object({ titleSlug: z.string().min(1) }).parse(input))
+  .handler(async ({ data }): Promise<LeetCodeProblemDetail | null> => {
+    const query = `
+      query questionData($titleSlug: String!) {
+        question(titleSlug: $titleSlug) {
+          questionFrontendId
+          title
+          titleSlug
+          difficulty
+          stats
+          likes
+          content
+          topicTags { name }
+        }
+      }`;
+    try {
+      const res = await fetch("https://leetcode.com/graphql", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "User-Agent": "Mozilla/5.0 (GitFit tracker)",
+          Referer: "https://leetcode.com",
+        },
+        body: JSON.stringify({ query, variables: { titleSlug: data.titleSlug } }),
+      });
+      if (!res.ok) return null;
+      const json = (await res.json()) as {
+        data?: {
+          question?: {
+            questionFrontendId: string;
+            title: string;
+            titleSlug: string;
+            difficulty: string;
+            stats: string;
+            likes: number;
+            content: string | null;
+            topicTags: Array<{ name: string }>;
+          } | null;
+        };
+      };
+      const q = json.data?.question;
+      if (!q) return null;
+      let acRate: number | null = null;
+      try {
+        const parsedStats = JSON.parse(q.stats) as { acRate?: string };
+        if (parsedStats.acRate) {
+          acRate = parseFloat(parsedStats.acRate.replace("%", ""));
+        }
+      } catch {
+        acRate = null;
+      }
+      const { summary, examples } = stripQuestionHtml(q.content ?? "");
+      return {
+        questionFrontendId: q.questionFrontendId,
+        title: q.title,
+        titleSlug: q.titleSlug,
+        difficulty: q.difficulty,
+        acRate: Number.isFinite(acRate) ? acRate : null,
+        likes: q.likes ?? 0,
+        topicTags: (q.topicTags ?? []).map((t) => t.name),
+        summary,
+        examples,
+      };
+    } catch {
+      return null;
+    }
+  });
+

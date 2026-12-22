@@ -201,12 +201,18 @@ function MobileMakeShell({ user }: { user: User }) {
   const cfDetail = toDetail("codeforces");
   const ghDetail = toDetail("github");
 
-  // Backfill GitHub contribution calendar & repository metadata once if synced prior to scraper fix
+  // Backfill GitHub & LeetCode submission metadata once if synced prior to enrichment
   const autoSyncedRef = useRef(false);
+  const needsBackfill =
+    Boolean(accounts?.github_handle && ghDetail.topRepos === undefined) ||
+    Boolean(
+      accounts?.leetcode_handle &&
+        subs.some((s) => s.platform === "leetcode" && (!s.difficulty || !s.tags?.length)),
+    );
   useEffect(() => {
     if (autoSyncedRef.current) return;
-    if (statsQuery.isLoading || accountsQuery.isLoading) return;
-    if (accounts?.github_handle && ghDetail.topRepos === undefined) {
+    if (statsQuery.isLoading || accountsQuery.isLoading || subsQuery.isLoading) return;
+    if (needsBackfill) {
       autoSyncedRef.current = true;
       void syncFn({}).then((res) => {
         if (res.ok) {
@@ -214,7 +220,7 @@ function MobileMakeShell({ user }: { user: User }) {
         }
       });
     }
-  }, [accounts?.github_handle, ghDetail.topRepos, statsQuery.isLoading, accountsQuery.isLoading, syncFn, queryClient]);
+  }, [needsBackfill, statsQuery.isLoading, accountsQuery.isLoading, subsQuery.isLoading, syncFn, queryClient]);
 
   const displayName =
     (user.user_metadata?.full_name as string | undefined) ??

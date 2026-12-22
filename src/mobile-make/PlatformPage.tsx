@@ -6,9 +6,11 @@ import {
   type ReactNode,
   type SetStateAction,
 } from "react";
+import { useQuery } from "@tanstack/react-query";
 import {
   ArrowLeft,
   ArrowUpRight,
+  BookOpen,
   Bookmark,
   ChevronRight,
   Clock3,
@@ -21,10 +23,12 @@ import {
   Plus,
   RefreshCw,
   Search,
+  Sparkles,
   Star,
   Timer,
   Trophy,
 } from "lucide-react";
+import { getLeetCodeProblemDetails } from "@/lib/coding-sync.functions";
 import type { Problem, RepoSummary, SolveLog } from "./platformData";
 
 type Review = {
@@ -77,6 +81,25 @@ type Props = {
 
 const number = (n: number) => n.toLocaleString("en-US");
 
+function extractLeetCodeSlug(item: Problem): string {
+  if (item.url) {
+    const match = item.url.match(/leetcode\.com\/problems\/([^/?#]+)/i);
+    if (match?.[1]) return match[1].toLowerCase();
+  }
+  return item.title
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+}
+
+function extractCodeforcesRef(item: Problem): string | null {
+  if (!item.url) return null;
+  const match = item.url.match(/problem(?:set\/problem)?\/(\d+)\/([A-Z0-9]+)/i);
+  if (match) return `${match[1]}${match[2]}`;
+  return null;
+}
+
 function metrics(items: [string | number, string][]) {
   return (
     <div className="pd-numbers">
@@ -119,40 +142,132 @@ function CopyCode({ code }: { code: string }) {
 }
 
 function ProblemView({
+  p,
   item,
   review,
   update,
 }: {
+  p: number;
   item: Problem;
   review: Review;
   update: (r: Review) => void;
 }) {
   const [writing, write] = useState(false);
+  const lcSlug = p === 0 ? extractLeetCodeSlug(item) : "";
+  const cfRef = p === 1 ? extractCodeforcesRef(item) : null;
+
+  const lcDetailQuery = useQuery({
+    queryKey: ["lc-problem-detail", lcSlug],
+    queryFn: () => getLeetCodeProblemDetails({ data: { titleSlug: lcSlug } }),
+    enabled: p === 0 && Boolean(lcSlug),
+    staleTime: 1000 * 60 * 60,
+    retry: 1,
+  });
+
+  const lcInfo = lcDetailQuery.data;
+  const displayDifficulty =
+    lcInfo?.difficulty || (item.detail && item.detail !== "Solved" ? item.detail : "Accepted");
+  const displayTags =
+    lcInfo?.topicTags?.length ? lcInfo.topicTags : (item.tags ?? []);
+
   return (
     <div className="pd-stack">
       <section className="panel pd-problem">
         <div className="between">
-          <span className="pd-tag">{item.detail || item.verdict || "Synced"}</span>
+          <span className="pd-tag" data-level={displayDifficulty}>
+            {lcInfo?.questionFrontendId
+              ? `#${lcInfo.questionFrontendId} · ${displayDifficulty}`
+              : cfRef
+                ? `Problem ${cfRef} · ${displayDifficulty}`
+                : displayDifficulty}
+          </span>
           <small>{item.time}</small>
         </div>
-        <h1>{item.title}</h1>
-        <p>{item.language || item.tags?.join(" · ") || "Synced submission"}</p>
-        {metrics([
-          [item.minutes ? `${item.minutes}m` : "—", "Time logged"],
-          [item.language || "—", "Language"],
-          [item.verdict || "Accepted", "Verdict"],
-        ])}
+        <h1>{lcInfo?.title || item.title}</h1>
+        <p>
+          {p === 0
+            ? "LeetCode submission"
+            : p === 1
+              ? "Codeforces submission"
+              : "GitHub activity"}
+          {item.language ? ` · ${item.language}` : ""}
+        </p>
+
+        {displayTags.length > 0 && (
+          <div className="pd-chips mt-3">
+            {displayTags.map((tag) => (
+              <span key={tag}>{tag}</span>
+            ))}
+          </div>
+        )}
+
+        {metrics(
+          p === 0
+            ? [
+                [lcInfo?.acRate != null ? `${lcInfo.acRate.toFixed(1)}%` : "—", "Acceptance"],
+                [item.language || "—", "Language"],
+                [
+                  item.minutes
+                    ? `${item.minutes}m`
+                    : lcInfo?.likes
+                      ? lcInfo.likes.toLocaleString("en-US")
+                      : item.verdict || "Accepted",
+                  item.minutes ? "Time logged" : lcInfo?.likes ? "Likes" : "Verdict",
+                ],
+              ]
+            : [
+                [item.detail || "Rated", p === 1 ? "Rating" : "Type"],
+                [item.language || item.tags?.[0] || "—", p === 1 ? "Language" : "Repository"],
+                [item.verdict || "Accepted", "Verdict"],
+              ],
+        )}
+
         {item.url && (
-          <a className="link" href={item.url} target="_blank" rel="noreferrer">
-            Open problem <ArrowUpRight size={15} />
+          <a className="primary mt-2" href={item.url} target="_blank" rel="noreferrer">
+            Open on {p === 0 ? "LeetCode" : p === 1 ? "Codeforces" : "GitHub"}{" "}
+            <ArrowUpRight size={16} />
           </a>
         )}
       </section>
+
+      {p === 0 && (
+        <section className="panel pd-perf-panel">
+          <div className="between mb-2">
+            <div className="flex items-center gap-2.5">
+              <span className="insights-icon-pill purple">
+                <BookOpen size={16} />
+              </span>
+              <h2>Problem description</h2>
+            </div>
+          </div>
+          {lcDetailQuery.isLoading ? (
+            <p className="muted">Loading statement &amp; examples from LeetCode…</p>
+          ) : lcInfo?.summary ? (
+            <>
+              <p className="pd-statement">{lcInfo.summary}</p>
+              {lcInfo.examples.length > 0 && (
+                <div className="pd-examples">
+                  {lcInfo.examples.map((ex, idx) => (
+                    <pre className="pd-example-box" key={idx}>
+                      {ex}
+                    </pre>
+                  ))}
+                </div>
+              )}
+            </>
+          ) : (
+            <p className="muted">
+              Full statement is available on LeetCode using the button above.
+            </p>
+          )}
+        </section>
+      )}
+
       <section className="panel">
         <div className="between">
           <h2>
             <NotebookPen size={19} />
-            My notes
+            My notes &amp; solution
           </h2>
           <button className="link" onClick={() => write(!writing)}>
             {writing
@@ -178,7 +293,13 @@ function ProblemView({
           >
             <label>
               Time spent (minutes)
-              <input type="number" min="1" max="9999" name="minutes" defaultValue={review.minutes ?? item.minutes} />
+              <input
+                type="number"
+                min="1"
+                max="9999"
+                name="minutes"
+                defaultValue={review.minutes ?? item.minutes}
+              />
             </label>
             <label>
               Language
@@ -204,7 +325,7 @@ function ProblemView({
                 rows={3}
                 name="notes"
                 defaultValue={review.notes}
-                placeholder="Key idea, mistakes, what to revisit…"
+                placeholder="Key idea, edge cases, time/space complexity…"
               />
             </label>
             <button className="primary">Save for this session</button>
@@ -212,7 +333,7 @@ function ProblemView({
         ) : (
           <>
             <p className="pd-notes">
-              {review.notes || "Record your approach and any edge cases to review later."}
+              {review.notes || "Record your approach, intuition, and complexity for quick revision."}
             </p>
             {(review.code ?? item.solution) && (
               <>
@@ -295,7 +416,7 @@ export default function PlatformPage({
     );
   }
 
-  // Strictly real synced submissions + session-logged solves for this platform (zero sample data)
+  // Strictly real synced submissions + session-logged solves for this platform
   const history: Problem[] = logs
     .filter((l) => l.platform === p)
     .map((l, i) => {
@@ -340,15 +461,16 @@ export default function PlatformPage({
   );
 
   // Real difficulty counts from synced stats (LeetCode)
-  const difficultyRows: Array<[string, number]> =
+  const difficultyRows: Array<{ level: "Easy" | "Medium" | "Hard"; count: number }> =
     p === 0 && detail
       ? [
-          ["Easy", detail.easy_solved],
-          ["Medium", detail.medium_solved],
-          ["Hard", detail.hard_solved],
+          { level: "Easy", count: detail.easy_solved },
+          { level: "Medium", count: detail.medium_solved },
+          { level: "Hard", count: detail.hard_solved },
         ]
       : [];
-  const maxDifficulty = Math.max(...difficultyRows.map(([, n]) => n), 1);
+  const diffTotal = difficultyRows.reduce((acc, r) => acc + r.count, 0);
+  const maxDifficulty = Math.max(...difficultyRows.map((r) => r.count), 1);
 
   // Real language breakdown from synced submissions
   const langMap = new Map<string, number>();
@@ -358,9 +480,10 @@ export default function PlatformPage({
     langMap.set(lang, (langMap.get(lang) ?? 0) + 1);
   }
   const languageBreakdown = Array.from(langMap.entries()).sort((a, b) => b[1] - a[1]);
+  const langTotal = languageBreakdown.reduce((acc, [, n]) => acc + n, 0);
   const maxLangCount = Math.max(...languageBreakdown.map(([, n]) => n), 1);
 
-  // Real rating / tag breakdown for Codeforces synced submissions
+  // Real topic breakdown from synced submissions
   const tagMap = new Map<string, number>();
   for (const item of history) {
     for (const tag of item.tags ?? []) {
@@ -369,8 +492,7 @@ export default function PlatformPage({
   }
   const topicBreakdown = Array.from(tagMap.entries())
     .sort((a, b) => b[1] - a[1])
-    .slice(0, 8);
-  const maxTopicCount = Math.max(...topicBreakdown.map(([, n]) => n), 1);
+    .slice(0, 10);
 
   const platformContests = contests.filter((c) => c.platform === platformKey);
 
@@ -478,6 +600,7 @@ export default function PlatformPage({
 
       {current ? (
         <ProblemView
+          p={p}
           item={current}
           review={data.reviews[selected] || {}}
           update={(patch) => update(selected, patch)}
@@ -596,8 +719,8 @@ export default function PlatformPage({
                             </b>
                             <p>{r.description || formatRepoDate(r.updated_at)}</p>
                             <small>
-                              {r.language} · <Star size={12} /> {r.stars} · <GitFork size={12} />{" "}
-                              {r.forks}
+                              <span className="pd-tag">{r.language}</span>
+                              <Star size={12} /> {r.stars} · <GitFork size={12} /> {r.forks}
                             </small>
                           </button>
                           {saveButton(r.name, r.name)}
@@ -621,10 +744,10 @@ export default function PlatformPage({
                                 </>
                               ) : null}
                               {(l.language || l.tags?.[0]) && (
-                                <>
-                                  <CodeXml size={15} />
+                                <span className="pd-lang-chip">
+                                  <CodeXml size={13} />
                                   {l.language || l.tags?.[0]}
-                                </>
+                                </span>
                               )}
                             </div>
                           </button>
@@ -675,38 +798,66 @@ export default function PlatformPage({
             {!github && tab === 1 && (
               <>
                 {p === 0 && (
-                  <section className="panel">
-                    <h2>
-                      <Timer size={20} />
-                      Difficulty breakdown
-                    </h2>
-                    <p>All-time synced problems solved by difficulty on LeetCode.</p>
-                    {total === 0 ? (
-                      <p>No problems solved on LeetCode yet.</p>
-                    ) : (
-                      difficultyRows.map(([level, count]) => (
-                        <div key={level} className="pd-level">
-                          <span className="between">
-                            <b>
-                              {level} · {count} solved
-                            </b>
-                            {Math.round((count / Math.max(total, 1)) * 100)}%
-                          </span>
-                          <span className="meter">
-                            <div style={{ width: `${(count / maxDifficulty) * 100}%` }} />
-                          </span>
+                  <section className="panel pd-perf-panel">
+                    <div className="between mb-2">
+                      <div className="flex items-center gap-2.5">
+                        <span className="insights-icon-pill purple">
+                          <Sparkles size={16} />
+                        </span>
+                        <div>
+                          <h2>Difficulty breakdown</h2>
+                          <p>All-time synced problems solved on LeetCode.</p>
                         </div>
-                      ))
+                      </div>
+                      <span className="pd-pct-pill">{number(total)} total</span>
+                    </div>
+
+                    {total === 0 ? (
+                      <p className="mt-2">No problems solved on LeetCode yet.</p>
+                    ) : (
+                      <>
+                        <div className="mix-bar">
+                          {difficultyRows.map((row) => (
+                            <i key={row.level} style={{ flex: diffTotal ? row.count : 1 }} />
+                          ))}
+                        </div>
+                        <div className="pd-diff-list">
+                          {difficultyRows.map(({ level, count }) => {
+                            const pct = Math.round((count / Math.max(total, 1)) * 100);
+                            return (
+                              <div key={level} className="pd-diff-card" data-level={level}>
+                                <div className="between">
+                                  <span className="pd-diff-label">
+                                    <i className="pd-diff-dot" />
+                                    <b>{level}</b>
+                                  </span>
+                                  <span className="pd-diff-right">
+                                    <strong>{count}</strong>
+                                    <span className="pd-pct-pill">{pct}%</span>
+                                  </span>
+                                </div>
+                                <span className="meter">
+                                  <div style={{ width: `${(count / maxDifficulty) * 100}%` }} />
+                                </span>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </>
                     )}
                   </section>
                 )}
 
                 {p === 1 && (
-                  <section className="panel">
-                    <h2>
-                      <Trophy size={20} />
-                      Contest rating &amp; history
-                    </h2>
+                  <section className="panel pd-perf-panel">
+                    <div className="between mb-2">
+                      <div className="flex items-center gap-2.5">
+                        <span className="insights-icon-pill teal">
+                          <Trophy size={16} />
+                        </span>
+                        <h2>Contest rating &amp; history</h2>
+                      </div>
+                    </div>
                     {platformContests.length === 0 && !detail?.rating ? (
                       <p>No Codeforces solves or rated contests synced yet.</p>
                     ) : (
@@ -732,12 +883,16 @@ export default function PlatformPage({
                 )}
 
                 {timed.length > 0 && (
-                  <section className="panel">
-                    <h2>
-                      <Clock3 size={20} />
-                      Logged solve time
-                    </h2>
-                    <p>Average from solves you timed yourself.</p>
+                  <section className="panel pd-perf-panel">
+                    <div className="flex items-center gap-2.5 mb-2">
+                      <span className="insights-icon-pill amber">
+                        <Timer size={16} />
+                      </span>
+                      <div>
+                        <h2>Logged solve time</h2>
+                        <p>Average from solves you timed yourself.</p>
+                      </div>
+                    </div>
                     {detailOptions.map((level) => {
                       const subset = timed.filter((l) => l.detail === level);
                       if (!subset.length) return null;
@@ -774,34 +929,66 @@ export default function PlatformPage({
                   </section>
                 )}
 
-                <section className="panel">
-                  <h2>Languages &amp; topics</h2>
+                <section className="panel pd-perf-panel">
+                  <div className="between mb-3">
+                    <div className="flex items-center gap-2.5">
+                      <span className="insights-icon-pill teal">
+                        <CodeXml size={16} />
+                      </span>
+                      <div>
+                        <h2>Languages &amp; topics</h2>
+                        <p>Derived from your recent synced submissions.</p>
+                      </div>
+                    </div>
+                    {onSyncNow && (
+                      <button className="link" onClick={() => void onSyncNow()}>
+                        <RefreshCw size={13} /> Sync
+                      </button>
+                    )}
+                  </div>
+
                   {languageBreakdown.length === 0 && topicBreakdown.length === 0 ? (
                     <p>No recent synced submissions yet to analyze.</p>
                   ) : (
                     <>
-                      {languageBreakdown.map(([lang, count]) => (
-                        <div key={lang} className="pd-level">
-                          <span className="between">
-                            <b>{lang}</b>
-                            {count} {count === 1 ? "submission" : "submissions"}
-                          </span>
-                          <span className="meter">
-                            <div style={{ width: `${(count / maxLangCount) * 100}%` }} />
-                          </span>
+                      {languageBreakdown.length > 0 && (
+                        <div className="pd-diff-list">
+                          {languageBreakdown.map(([lang, count]) => {
+                            const pct = Math.round((count / Math.max(langTotal, 1)) * 100);
+                            return (
+                              <div key={lang} className="pd-diff-card">
+                                <div className="between">
+                                  <span className="pd-diff-label">
+                                    <b>{lang}</b>
+                                  </span>
+                                  <span className="pd-diff-right">
+                                    <strong>
+                                      {count} {count === 1 ? "solve" : "solves"}
+                                    </strong>
+                                    <span className="pd-pct-pill">{pct}%</span>
+                                  </span>
+                                </div>
+                                <span className="meter">
+                                  <div style={{ width: `${(count / maxLangCount) * 100}%` }} />
+                                </span>
+                              </div>
+                            );
+                          })}
                         </div>
-                      ))}
-                      {topicBreakdown.map(([topic, count]) => (
-                        <div key={topic} className="pd-level">
-                          <span className="between">
-                            <b>{topic}</b>
-                            {count}
-                          </span>
-                          <span className="meter">
-                            <div style={{ width: `${(count / maxTopicCount) * 100}%` }} />
-                          </span>
+                      )}
+
+                      {topicBreakdown.length > 0 && (
+                        <div className="mt-4">
+                          <small className="block mb-2 font-semibold">Synced topic tags</small>
+                          <div className="pd-chips">
+                            {topicBreakdown.map(([topic, count]) => (
+                              <span key={topic}>
+                                {topic} · {count}
+                              </span>
+                            ))}
+                          </div>
                         </div>
-                      ))}
+                      )}
                     </>
                   )}
                 </section>
