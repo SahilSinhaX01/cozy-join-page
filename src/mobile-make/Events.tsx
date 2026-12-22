@@ -594,11 +594,29 @@ export default function Events({ saved, save, initial, alerts, Modal }: Props) {
           <button
             key={slide}
             className="ev-art"
-            style={{
-              backgroundImage: `linear-gradient(90deg,#0b07344d,transparent 75%),url('/event-${slide}.webp')`,
-            }}
+            data-video={slide === 0 ? "true" : undefined}
+            style={
+              slide === 0
+                ? undefined
+                : {
+                    backgroundImage: `linear-gradient(90deg,#0b07344d,transparent 75%),url('/event-${slide}.webp')`,
+                  }
+            }
             onClick={() => inspect(featured)}
           >
+            {slide === 0 && (
+              <video
+                className="ev-feature-video"
+                src="/build-with-ai-bg.mp4"
+                poster="/event-0.webp"
+                autoPlay
+                loop
+                muted
+                playsInline
+                preload="auto"
+                aria-hidden="true"
+              />
+            )}
             <small>
               <Sparkles size={12} />
               Featured

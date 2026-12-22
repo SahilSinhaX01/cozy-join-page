@@ -56,6 +56,8 @@ header [aria-label="Events"][aria-pressed="true"] {
   touch-action: pan-y;
 }
 .ev-art {
+  position: relative;
+  overflow: hidden;
   width: 100%;
   display: flex;
   flex-direction: column;
@@ -68,6 +70,27 @@ header [aria-label="Events"][aria-pressed="true"] {
   background-size: 100% 100%;
   aspect-ratio: 2.05;
   animation: enter 0.34s ease-out;
+}
+.ev-feature-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: 0;
+  pointer-events: none;
+}
+.ev-art[data-video="true"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(95deg, #0b0734c4 0%, #190d4a7a 58%, #0b073433 100%);
+  pointer-events: none;
+}
+.ev-art > :not(.ev-feature-video) {
+  position: relative;
+  z-index: 2;
 }
 .ev-art:hover {
   color: white;
