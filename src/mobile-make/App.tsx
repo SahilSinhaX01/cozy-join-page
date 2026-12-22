@@ -439,7 +439,7 @@ function Insights({
           </button>
         ))}
       </div>
-      <section className="panel mb-5">
+      <section className="panel mb-5 insights-hero-panel">
         <div className="between">
           <strong>
             {total} <small>solved</small>
@@ -452,11 +452,11 @@ function Insights({
             ))}
           </div>
         </div>
-        <p>
-          <b className="green">
-            {total > previous ? "+" : ""}
+        <p className="insights-delta-line">
+          <span className="insights-delta-badge">
+            {total >= previous ? "+" : ""}
             {total - previous}
-          </b>{" "}
+          </span>{" "}
           vs. previous {range} days
         </p>
         <SolveChart key={`${source}-${range}`} series={[...series].reverse()} />
@@ -482,11 +482,20 @@ function Insights({
         </button>
       </section>
       <section className="panel mb-5 breakdown">
-        <h2>Difficulty mix</h2>
-        <p>Choose a level to practice in Goals.</p>
+        <div className="between">
+          <div className="flex items-center gap-2.5">
+            <span className="insights-icon-pill purple">
+              <Sparkles size={16} />
+            </span>
+            <div>
+              <h2>Difficulty mix</h2>
+              <p>Choose a level to practice in Goals.</p>
+            </div>
+          </div>
+        </div>
         <div className="mix-bar">
           {counts.map((n, i) => (
-            <i key={i} style={{ flex: n }} />
+            <i key={i} style={{ flex: mixTotal ? n : 1 }} />
           ))}
         </div>
         {levels.map((l, i) => (
@@ -510,12 +519,19 @@ function Insights({
           Practice {difficulty.toLowerCase()} problems <ArrowRight size={15} />
         </button>
       </section>
-      <section className="panel mb-5">
+      <section className="panel mb-5 goal-consistency-card">
         <div className="between">
-          <h2>Goal consistency</h2>
-          <Target className="green" />
+          <div className="flex items-center gap-2.5">
+            <span className="insights-icon-pill teal">
+              <Target size={16} />
+            </span>
+            <h2>Goal consistency</h2>
+          </div>
+          <span className="insights-pct-pill">
+            {Math.round((100 * history.slice(0, range).filter((d) => d.length >= goal).length) / range)}%
+          </span>
         </div>
-        <p>
+        <p className="mt-2">
           At least {goal} solves across platforms on{" "}
           {history.slice(0, range).filter((d) => d.length >= goal).length} of {range} days.
         </p>
@@ -1973,7 +1989,7 @@ function Session({ end, live }: { end: (message: string) => void; live?: MobileM
   const panels = (
     <div className="platforms">
       {platforms.map((name, i) => (
-        <button key={name} className="panel platform" onClick={() => showPlatform(i)}>
+        <button key={name} className="panel platform" data-brand={name.toLowerCase()} onClick={() => showPlatform(i)}>
           <div className="flex gap-3 items-center">
             <Logo p={i} />
             <h2>{name}</h2>
@@ -2355,13 +2371,20 @@ function Session({ end, live }: { end: (message: string) => void; live?: MobileM
           <video
             className="sky-cover-video"
             src="/profile-cover-bg.mp4"
-            poster="/cover.webp"
             autoPlay
             loop
             muted
             playsInline
             preload="auto"
             aria-hidden="true"
+            ref={(el) => {
+              if (el) {
+                el.defaultMuted = true;
+                el.muted = true;
+                el.setAttribute("muted", "");
+                void el.play().catch(() => {});
+              }
+            }}
           />
         </div>
         <button
@@ -2645,8 +2668,15 @@ function Session({ end, live }: { end: (message: string) => void; live?: MobileM
             {panels}
             <div className="split mt-6">
               <Heatmap extra={logs.length} heatmapData={live?.heatmap} />
-              <section className="panel">
-                <h2>Contest history</h2>
+              <section className="panel contest-panel">
+                <div className="between mb-2">
+                  <div className="flex items-center gap-2.5">
+                    <span className="insights-icon-pill amber">
+                      <Trophy size={16} />
+                    </span>
+                    <h2>Contest history</h2>
+                  </div>
+                </div>
                 {(live?.contests ?? []).length === 0 ? (
                   <p className="py-4">No contests synced yet.</p>
                 ) : (

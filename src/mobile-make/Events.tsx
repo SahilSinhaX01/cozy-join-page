@@ -615,6 +615,14 @@ export default function Events({ saved, save, initial, alerts, Modal }: Props) {
                 playsInline
                 preload="auto"
                 aria-hidden="true"
+                ref={(el) => {
+                  if (el) {
+                    el.defaultMuted = true;
+                    el.muted = true;
+                    el.setAttribute("muted", "");
+                    void el.play().catch(() => {});
+                  }
+                }}
               />
             )}
             <small>

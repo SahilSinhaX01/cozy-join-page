@@ -1810,6 +1810,138 @@ dialog.panel[open] {
 .report .link {
   margin-bottom: -10px;
 }
+.insights-hero-panel {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid #5944e655;
+  background:
+    radial-gradient(circle at 86% 12%, #47f0d733 0%, transparent 45%),
+    radial-gradient(circle at 10% 90%, #8e7bff2e 0%, transparent 50%),
+    linear-gradient(135deg, #21165c 0%, #3b29ae 55%, #5640e0 100%);
+  color: white;
+  box-shadow: 0 14px 30px #2b1d7d2e;
+}
+.insights-hero-panel strong,
+.insights-hero-panel .chart-summary b {
+  color: white;
+}
+.insights-hero-panel strong small,
+.insights-hero-panel p,
+.insights-hero-panel .chart-summary span,
+.insights-hero-panel .columns small,
+.insights-hero-panel .group-note {
+  color: #dcd6ff;
+}
+.insights-hero-panel .chart-range {
+  background: #ffffff1f;
+}
+.insights-hero-panel .chart-range button {
+  color: #e4e0ff;
+}
+.insights-hero-panel .chart-range [aria-pressed="true"] {
+  background: white;
+  color: #3b29ae;
+}
+.insights-hero-panel .columns {
+  background: repeating-linear-gradient(to bottom, #ffffff1a 0 1px, transparent 1px 38px);
+}
+.insights-hero-panel .column i {
+  background: linear-gradient(180deg, #6ef2dc 0%, #7d6dff 100%);
+  opacity: 0.72;
+}
+.insights-hero-panel .columns button[aria-pressed="true"] i {
+  background: linear-gradient(180deg, #86ffea 0%, #44d4ff 100%);
+  opacity: 1;
+  box-shadow: 0 0 14px #5ef5dc66;
+}
+.insights-delta-line {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 6px;
+}
+.insights-delta-badge {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 99px;
+  background: #47f0d729;
+  color: #79ffea;
+  border: 1px solid #6bf7e245;
+  padding: 2px 9px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.insights-hero-panel .report-stats {
+  background: #ffffff16;
+  border: 1px solid #ffffff20;
+}
+.insights-hero-panel .report-stats b {
+  color: white;
+}
+.insights-hero-panel .report-stats small {
+  color: #d7d0ff;
+}
+.insights-hero-panel .report-stats > div + div {
+  border-left-color: #ffffff24;
+}
+.insights-hero-panel .link {
+  color: #d5fffa;
+}
+.report .breakdown {
+  background: linear-gradient(160deg, #ffffff 0%, #f6f4ff 100%);
+  border-color: #e4e1fa;
+  box-shadow: 0 6px 20px #2a20680d;
+}
+.goal-consistency-card {
+  background: linear-gradient(150deg, #f2fcf9 0%, #ffffff 55%, #f5f3ff 100%);
+  border-color: #dbeee8;
+  box-shadow: 0 6px 20px #1660520d;
+}
+.insights-icon-pill {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  flex: none;
+}
+.insights-icon-pill.purple {
+  background: #ede9fe;
+  color: #5b3df0;
+}
+.insights-icon-pill.teal {
+  background: #d7f8f0;
+  color: #0b8a74;
+}
+.insights-icon-pill.amber {
+  background: #fef3c7;
+  color: #c26a08;
+}
+.insights-pct-pill {
+  border-radius: 99px;
+  background: #d7f8f0;
+  color: #0b8a74;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 750;
+}
+.platform[data-brand="leetcode"] {
+  background: linear-gradient(160deg, #fffcf2 0%, #ffffff 68%);
+  border-color: #f6e4bc;
+}
+.platform[data-brand="codeforces"] {
+  background: linear-gradient(160deg, #f2f7ff 0%, #ffffff 68%);
+  border-color: #d6e6ff;
+}
+.platform[data-brand="github"] {
+  background: linear-gradient(160deg, #f6f4ff 0%, #ffffff 68%);
+  border-color: #e2dbff;
+}
+.heat,
+.contest-panel {
+  background: linear-gradient(180deg, #ffffff 0%, #f8f9ff 100%);
+  box-shadow: 0 6px 18px #20244809;
+}
 .mix-bar {
   display: flex;
   border-radius: 10px;
@@ -1982,7 +2114,7 @@ dialog.panel[open] {
   position: relative;
   overflow: hidden;
   aspect-ratio: 2.6/1;
-  background: #061c56 url("/cover.webp") center/cover no-repeat;
+  background: linear-gradient(135deg, #041545 0%, #09359e 60%, #1049c8 100%);
 }
 .sky-cover-video {
   position: absolute;

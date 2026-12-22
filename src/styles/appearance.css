@@ -61,7 +61,7 @@ html:has(.app-theme[data-mode="dark"]),
     :is(
       .focus-card,
       .platform-list,
-      .panel:not(.milestone),
+      .panel:not(.milestone):not(.insights-hero-panel),
       .goal-summary,
       .vault-tile,
       .vault-next,
@@ -83,7 +83,7 @@ html:has(.app-theme[data-mode="dark"]),
     :is(
       .focus-card,
       .platform-list,
-      .panel:not(.milestone),
+      .panel:not(.milestone):not(.insights-hero-panel),
       .goal-summary,
       .vault-tile,
       .vault-next,
@@ -118,6 +118,33 @@ html:has(.app-theme[data-mode="dark"]),
     background: var(--raised);
     border-color: var(--line);
     box-shadow: none;
+  }
+  & :is(.insights-hero-panel, .platform[data-brand], .report .breakdown, .goal-consistency-card, .heat, .contest-panel) {
+    background: var(--surface);
+    border-color: var(--line);
+    box-shadow: none;
+  }
+  & .insights-hero-panel {
+    background:
+      radial-gradient(circle at 86% 12%, #30edb424 0%, transparent 45%),
+      linear-gradient(135deg, #1b173c 0%, #2a2166 100%);
+    border-color: #ffffff1f;
+  }
+  & .insights-hero-panel .report-stats {
+    background: #ffffff10;
+  }
+  & .insights-icon-pill.purple {
+    background: #4b399e3d;
+    color: #c7b8ff;
+  }
+  & .insights-icon-pill.teal,
+  & .insights-pct-pill {
+    background: #145e5245;
+    color: #5ef2d6;
+  }
+  & .insights-icon-pill.amber {
+    background: #7c4d0e40;
+    color: #ffca63;
   }
   &
     :is(
