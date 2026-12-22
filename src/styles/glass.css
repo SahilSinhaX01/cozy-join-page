@@ -28,10 +28,19 @@
   --line: rgba(88, 104, 152, 0.16);
 }
 .app-theme[data-glass="true"] header {
+  position: relative;
+  background: transparent;
+  border-bottom-color: rgba(255, 255, 255, 0.58);
+}
+.app-theme[data-glass="true"] header::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.78), rgba(246, 249, 255, 0.62));
   -webkit-backdrop-filter: blur(22px) saturate(175%);
   backdrop-filter: blur(22px) saturate(175%);
-  border-bottom-color: rgba(255, 255, 255, 0.58);
 }
 .app-theme[data-glass="true"]
   :is(

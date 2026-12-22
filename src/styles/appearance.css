@@ -64,9 +64,8 @@ html:has(.app-theme[data-mode="dark"]),
     radial-gradient(ellipse 95% 48% at 50% 105%, rgba(16, 107, 255, 0.16) 0%, transparent 70%),
     var(--base);
   & header {
-    background: rgba(11, 13, 20, 0.88);
-    -webkit-backdrop-filter: blur(18px) saturate(140%);
-    backdrop-filter: blur(18px) saturate(140%);
+    position: relative;
+    background: rgba(11, 13, 20, 0.96);
     border-bottom-color: var(--line);
   }
   &[data-glass="true"] {
@@ -78,10 +77,19 @@ html:has(.app-theme[data-mode="dark"]),
       linear-gradient(160deg, #0d1019, #080a10 52%, #0c1219);
   }
   &[data-glass="true"] header {
-    background: rgba(15, 19, 30, 0.66);
+    position: relative;
+    background: transparent;
+    border-bottom-color: rgba(255, 255, 255, 0.1);
+  }
+  &[data-glass="true"] header::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: rgba(15, 19, 30, 0.68);
     -webkit-backdrop-filter: blur(24px) saturate(175%);
     backdrop-filter: blur(24px) saturate(175%);
-    border-bottom-color: rgba(255, 255, 255, 0.1);
   }
   &
     :is(
@@ -291,6 +299,43 @@ html:has(.app-theme[data-mode="dark"]),
   & nav .active span {
     background: #fff;
     color: #121214;
+  }
+  &[data-glass="true"]
+    :is(
+      .secondary,
+      .calendar-week > div:not(.current) span:not(:has(svg)),
+      .mail-hero button,
+      .account-heading button,
+      .inbox-title button,
+      .mail-sort label,
+      .vault-heading button,
+      .vault-tools button,
+      .ev-heading button:not([aria-pressed="true"]),
+      .ev-rail button:not([aria-pressed="true"]),
+      .pd-top button,
+      .pd-top a,
+      header .gap-5 :is(button, a)
+    ) {
+    background: linear-gradient(145deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.05));
+    color: var(--navy);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: var(--glass-edge), 0 4px 12px rgba(0, 0, 0, 0.35);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+  }
+  &[data-glass="true"] header .gap-5 :is(button, a):last-child {
+    background: none;
+    border-color: transparent;
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+  &[data-glass="true"]
+    :is(.segmented, .vault-tabs, .chart-range, .pd-tabs)
+    button[aria-pressed="true"],
+  &[data-glass="true"] .period-switch:before {
+    background: rgba(255, 255, 255, 0.22);
+    color: #ffffff;
+    box-shadow: var(--glass-edge), 0 3px 10px rgba(0, 0, 0, 0.3);
   }
   &[data-glass="true"] nav {
     background: linear-gradient(145deg, rgba(28, 34, 52, 0.72), rgba(14, 17, 28, 0.64));
