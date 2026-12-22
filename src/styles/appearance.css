@@ -52,7 +52,9 @@ html:has(.app-theme[data-mode="dark"]),
   --lens-fill: #fafafa;
   color: var(--navy);
   min-height: 100dvh;
-  background: var(--base);
+  background:
+    radial-gradient(ellipse 95% 48% at 50% 105%, #106bff2c 0%, transparent 70%),
+    var(--base);
   &[data-glass="true"] {
     --surface: var(--glass-fill);
     background: linear-gradient(155deg, #202129, #111114 42%, #11181a);

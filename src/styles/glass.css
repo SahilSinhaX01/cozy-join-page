@@ -17,7 +17,9 @@
 }
 .app-theme[data-glass="true"] {
   min-height: 100dvh;
-  background: linear-gradient(165deg, var(--glass-base), #f4f6fb 55%, #e9effa);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.4), transparent 55%),
+    url("/app-gradient-bg.jpg") center bottom / cover no-repeat fixed;
   --muted: #505d77;
   --line: #58689820;
 }
@@ -25,7 +27,7 @@
   :is(
     .focus-card,
     .platform-list,
-    .panel:not(.milestone),
+    .panel:not(.milestone):not(.insights-hero-panel),
     .goal-summary,
     .vault-tile,
     .vault-next,
