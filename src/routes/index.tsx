@@ -62,12 +62,7 @@ function SignUpPage() {
     if (search.view === "signup") return false;
     if (search.view === "intro" || search.intro !== undefined) return true;
     if (search.code || search.error) return false;
-    if (typeof window === "undefined") return false;
-    try {
-      return localStorage.getItem(INTRO_SEEN_KEY) !== "1";
-    } catch {
-      return false;
-    }
+    return true;
   });
 
   useEffect(() => {
@@ -75,8 +70,16 @@ function SignUpPage() {
       setShowIntro(false);
     } else if (search.view === "intro" || search.intro !== undefined) {
       setShowIntro(true);
+    } else if (!search.code && !search.error) {
+      try {
+        if (localStorage.getItem(INTRO_SEEN_KEY) === "1") {
+          setShowIntro(false);
+        }
+      } catch {
+        // ignore storage errors
+      }
     }
-  }, [search.view, search.intro]);
+  }, [search.view, search.intro, search.code, search.error]);
 
   const [showPassword, setShowPassword] = useState(false);
   const [fullName, setFullName] = useState("");
