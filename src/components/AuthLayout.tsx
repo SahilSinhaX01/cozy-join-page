@@ -30,12 +30,12 @@ export function BrandHeader({ dark = false, rightAction }: BrandHeaderProps) {
       className="auth-enter-3d flex items-center justify-between"
       style={{ "--auth-delay": "0ms" } as CSSProperties}
     >
-      <div className="group flex items-center gap-2.5">
-        <span className="flex h-9 w-9 items-center justify-center rounded-[11px] bg-[#D6F85A] text-[#060B18] shadow-[0_4px_0_#A3C433,0_10px_20px_-6px_rgba(214,248,90,0.45)] transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:rotate-[-6deg]">
-          <Zap className="h-[18px] w-[18px] fill-current transition-transform duration-300 group-hover:scale-110" />
+      <div className="group flex items-center gap-2 sm:gap-2.5">
+        <span className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-[10px] sm:rounded-[11px] bg-[#D6F85A] text-[#060B18] shadow-[0_4px_0_#A3C433,0_10px_20px_-6px_rgba(214,248,90,0.45)] transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:rotate-[-6deg]">
+          <Zap className="h-4 w-4 sm:h-[18px] sm:w-[18px] fill-current transition-transform duration-300 group-hover:scale-110" />
         </span>
         <span
-          className={`font-display text-[21px] font-extrabold tracking-tight ${
+          className={`font-display text-[19px] sm:text-[21px] font-extrabold tracking-tight ${
             dark ? "text-white" : "text-[#0F172A]"
           }`}
         >
@@ -168,20 +168,6 @@ export function OnboardingIntro({ onContinue }: { onContinue: () => void }) {
       } ${exiting ? "opacity-0 scale-[1.02] transition-all duration-300" : "opacity-100"}`}
       aria-label="GitFit intro animation"
     >
-      {/* Top timeline progress bar */}
-      <div
-        aria-hidden="true"
-        className={`fixed left-0 right-0 top-0 z-30 h-1 ${
-          isLimeCanvas ? "bg-black/10" : "bg-slate-200/80"
-        }`}
-      >
-        <div
-          className={`intro-progress-bar h-full ${
-            isLimeCanvas ? "bg-[#060B18]" : "bg-[#1D4ED8]"
-          }`}
-        />
-      </div>
-
       {/* Top Skip / Replay controls */}
       <div className="relative z-20 mx-auto flex w-full max-w-[430px] items-center justify-between px-6 pt-6">
         <div className="flex items-center gap-2">
@@ -483,15 +469,15 @@ export function AuthCardShell({
         {/* Floating 3D sticker pills echoing the GitFit intro reel */}
         <div className="mx-auto relative h-full max-w-[560px]">
           <div
-            className="intro-sticker-bob absolute right-4 top-20 flex items-center gap-1.5 rounded-2xl border border-amber-200/90 bg-white/90 px-3 py-1.5 shadow-[0_12px_26px_-10px_rgba(245,158,11,0.35)] backdrop-blur-md"
+            className="intro-sticker-bob absolute right-4 top-12 sm:top-20 flex items-center gap-1.5 rounded-2xl border border-amber-200/90 bg-white/90 px-2.5 py-1 sm:px-3 sm:py-1.5 shadow-[0_12px_26px_-10px_rgba(245,158,11,0.35)] backdrop-blur-md"
             style={{ animationDelay: "0ms" }}
           >
-            <Flame className="h-4 w-4 fill-amber-500 text-amber-500" />
-            <span className="text-[11px] font-extrabold text-slate-800">7-Day Streak</span>
+            <Flame className="h-3.5 w-3.5 sm:h-4 sm:w-4 fill-amber-500 text-amber-500" />
+            <span className="text-[10px] sm:text-[11px] font-extrabold text-slate-800">7-Day Streak</span>
           </div>
 
           <div
-            className="intro-sticker-bob absolute left-3 bottom-16 flex items-center gap-1.5 rounded-2xl border border-lime-300/90 bg-[#D6F85A]/95 px-3 py-1.5 shadow-[0_12px_26px_-10px_rgba(163,196,51,0.45)]"
+            className="intro-sticker-bob hidden sm:flex absolute left-3 bottom-16 items-center gap-1.5 rounded-2xl border border-lime-300/90 bg-[#D6F85A]/95 px-3 py-1.5 shadow-[0_12px_26px_-10px_rgba(163,196,51,0.45)]"
             style={{ animationDelay: "380ms" }}
           >
             <Sparkles className="h-3.5 w-3.5 text-[#060B18]" />
@@ -508,7 +494,7 @@ export function AuthCardShell({
         </div>
       </div>
 
-      <div className="relative z-10 mx-auto flex min-h-dvh w-full max-w-[430px] flex-col justify-between px-5 py-6 sm:py-8">
+      <div className="relative z-10 mx-auto flex min-h-dvh w-full max-w-[430px] flex-col justify-between px-4 py-3 sm:px-5 sm:py-7">
         <div>
           <BrandHeader
             rightAction={{
@@ -519,35 +505,35 @@ export function AuthCardShell({
           />
 
           <div
-            className="auth-enter-3d mt-8 mb-6"
+            className="auth-enter-3d mt-3 mb-2.5 sm:mt-7 sm:mb-5"
             style={{ "--auth-delay": "60ms" } as CSSProperties}
           >
-            <p className="inline-flex items-center gap-2 font-mono text-[11px] font-bold tracking-[0.14em] text-[#2563EB] uppercase">
+            <p className="inline-flex items-center gap-2 font-mono text-[10px] sm:text-[11px] font-bold tracking-[0.14em] text-[#2563EB] uppercase">
               <span className="h-1.5 w-1.5 rounded-full bg-[#2563EB] animate-pulse" />
               {eyebrow}
             </p>
-            <h1 className="mt-2 font-display text-[36px] font-extrabold leading-[1.08] tracking-tight text-[#0F172A]">
+            <h1 className="mt-1 sm:mt-2 font-display text-[27px] sm:text-[34px] font-extrabold leading-[1.08] tracking-tight text-[#0F172A]">
               {title}
             </h1>
-            <p className="mt-2 text-[15px] text-[#64748B]">{subtitle}</p>
+            <p className="mt-1 sm:mt-1.5 text-[13px] sm:text-[15px] leading-snug text-[#64748B]">{subtitle}</p>
           </div>
 
           <TiltCard3D
             spotlightColor="rgba(37, 99, 235, 0.08)"
             maxTilt={3.5}
-            className="auth-enter-3d rounded-[24px] border border-white/90 bg-white/90 p-5 shadow-[0_22px_50px_-20px_rgba(15,23,42,0.16),0_0_0_1px_rgba(226,232,240,0.85)] backdrop-blur-xl sm:p-6"
+            className="auth-enter-3d rounded-[22px] sm:rounded-[24px] border border-white/90 bg-white/90 p-3.5 sm:p-6 shadow-[0_22px_50px_-20px_rgba(15,23,42,0.16),0_0_0_1px_rgba(226,232,240,0.85)] backdrop-blur-xl"
             style={{ "--auth-delay": "130ms" } as CSSProperties}
           >
             <div
               aria-hidden="true"
               className="absolute inset-x-6 top-0 h-[3px] rounded-full bg-gradient-to-r from-[#D6F85A] via-[#2563EB] to-[#60A5FA]"
             />
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
               <button
                 type="button"
                 onClick={onGithub}
                 disabled={disabled}
-                className="group flex h-[48px] items-center justify-center gap-2 rounded-[14px] border border-[#E2E8F0] bg-white px-3 text-sm font-semibold text-[#0F172A] shadow-[0_3px_0_#E2E8F0] transition-all hover:-translate-y-0.5 hover:border-[#CBD5E1] hover:bg-[#F8FAFC] active:translate-y-[2px] active:shadow-[0_1px_0_#E2E8F0] disabled:cursor-not-allowed disabled:opacity-60"
+                className="group flex h-[40px] sm:h-[46px] items-center justify-center gap-2 rounded-[12px] sm:rounded-[14px] border border-[#E2E8F0] bg-white px-3 text-[13px] sm:text-sm font-semibold text-[#0F172A] shadow-[0_3px_0_#E2E8F0] transition-all hover:-translate-y-0.5 hover:border-[#CBD5E1] hover:bg-[#F8FAFC] active:translate-y-[2px] active:shadow-[0_1px_0_#E2E8F0] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {githubLoading ? (
                   <>
@@ -566,7 +552,7 @@ export function AuthCardShell({
                 type="button"
                 onClick={onGoogle}
                 disabled={disabled}
-                className="group flex h-[48px] items-center justify-center gap-2 rounded-[14px] border border-[#E2E8F0] bg-white px-3 text-sm font-semibold text-[#0F172A] shadow-[0_3px_0_#E2E8F0] transition-all hover:-translate-y-0.5 hover:border-[#CBD5E1] hover:bg-[#F8FAFC] active:translate-y-[2px] active:shadow-[0_1px_0_#E2E8F0] disabled:cursor-not-allowed disabled:opacity-60"
+                className="group flex h-[40px] sm:h-[46px] items-center justify-center gap-2 rounded-[12px] sm:rounded-[14px] border border-[#E2E8F0] bg-white px-3 text-[13px] sm:text-sm font-semibold text-[#0F172A] shadow-[0_3px_0_#E2E8F0] transition-all hover:-translate-y-0.5 hover:border-[#CBD5E1] hover:bg-[#F8FAFC] active:translate-y-[2px] active:shadow-[0_1px_0_#E2E8F0] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {googleLoading ? (
                   <>
@@ -582,9 +568,9 @@ export function AuthCardShell({
               </button>
             </div>
 
-            <div className="my-5 flex items-center gap-3">
+            <div className="my-3 sm:my-4 flex items-center gap-3">
               <div className="h-px flex-grow bg-[#E2E8F0]" />
-              <span className="font-mono text-[10px] font-semibold tracking-[0.14em] text-[#94A3B8] uppercase">
+              <span className="font-mono text-[9.5px] sm:text-[10px] font-semibold tracking-[0.14em] text-[#94A3B8] uppercase">
                 OR CONTINUE WITH EMAIL
               </span>
               <div className="h-px flex-grow bg-[#E2E8F0]" />
@@ -593,7 +579,7 @@ export function AuthCardShell({
             {formError && (
               <div
                 role="alert"
-                className="mb-4 flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-700"
+                className="mb-2.5 sm:mb-4 flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs sm:text-sm text-red-700"
               >
                 <AlertCircle className="mt-0.5 h-4 w-4 flex-shrink-0" />
                 <span>{formError}</span>
@@ -602,16 +588,16 @@ export function AuthCardShell({
 
             {children}
 
-            {cardFooter && <div className="mt-4">{cardFooter}</div>}
+            {cardFooter && <div className="mt-2.5 sm:mt-4">{cardFooter}</div>}
           </TiltCard3D>
         </div>
 
         <footer
-          className="auth-enter-3d mt-7 text-center"
+          className="auth-enter-3d mt-2.5 sm:mt-6 text-center"
           style={{ "--auth-delay": "200ms" } as CSSProperties}
         >
-          <div className="text-sm text-[#64748B]">{bottomSwitch}</div>
-          <p className="mt-3 font-mono text-[10px] font-semibold tracking-[0.16em] text-[#94A3B8] uppercase">
+          <div className="text-[13px] sm:text-sm text-[#64748B]">{bottomSwitch}</div>
+          <p className="mt-1 sm:mt-2.5 font-mono text-[9.5px] sm:text-[10px] font-semibold tracking-[0.16em] text-[#94A3B8] uppercase">
             {tagline}
           </p>
         </footer>
@@ -655,9 +641,9 @@ export function AuthField({
 }) {
   const describedBy = error ? `${id}-error` : hint ? `${id}-hint` : undefined;
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-1 sm:space-y-1.5">
       <div className="flex items-center justify-between">
-        <label htmlFor={id} className="block text-[13px] font-semibold text-[#1E293B]">
+        <label htmlFor={id} className="block text-[12px] sm:text-[13px] font-semibold text-[#1E293B]">
           {label}
         </label>
         {labelRight}
@@ -686,9 +672,9 @@ export function AuthField({
           spellCheck={type === "email" || type === "password" ? false : undefined}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
-          className={`h-[48px] w-full rounded-[14px] border bg-[#F1F5F9] pl-11 ${
-            trailing || valid ? "pr-11" : "pr-3.5"
-          } text-[15px] text-[#0F172A] placeholder:text-[#94A3B8] outline-none transition-all duration-200 focus:bg-white focus:shadow-[0_0_0_4px_rgba(37,99,235,0.08)] ${
+          className={`h-[41px] sm:h-[46px] w-full rounded-[12px] sm:rounded-[14px] border bg-[#F1F5F9] pl-10 sm:pl-11 ${
+            trailing || valid ? "pr-10 sm:pr-11" : "pr-3.5"
+          } text-[14px] sm:text-[15px] text-[#0F172A] placeholder:text-[#94A3B8] outline-none transition-all duration-200 focus:bg-white focus:shadow-[0_0_0_4px_rgba(37,99,235,0.08)] ${
             error
               ? "border-red-400 focus:border-red-500"
               : valid

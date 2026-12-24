@@ -273,7 +273,7 @@ function SignUpPage() {
         onGoogle={() => void handleOAuth("google")}
         formError={formError}
         cardFooter={
-          <p className="text-center text-xs leading-relaxed text-[#64748B]">
+          <p className="text-center text-[11px] sm:text-xs leading-snug text-[#64748B]">
             By signing up, you agree to the{" "}
             <button
               type="button"
@@ -303,7 +303,7 @@ function SignUpPage() {
         }
         tagline="SMALL COMMITS. BIG GAINS."
       >
-        <form className="space-y-4" onSubmit={handleSignUp} noValidate>
+        <form className="space-y-2.5 sm:space-y-3.5" onSubmit={handleSignUp} noValidate>
           <AuthField
             id="full_name"
             label="Full name"
@@ -380,11 +380,11 @@ function SignUpPage() {
             }
           />
 
-          <div className="pt-1">
+          <div className="pt-0.5 sm:pt-1">
             <button
               type="submit"
               disabled={loading || googleLoading || githubLoading}
-              className="auth-sheen-btn group flex h-[52px] w-full items-center justify-center gap-2 rounded-[14px] bg-[#1D4ED8] font-display text-[15px] font-bold text-white shadow-[0_5px_0_#1E3A8A,0_14px_28px_-10px_rgba(29,78,216,0.55)] transition-all hover:-translate-y-0.5 hover:bg-[#1E40AF] active:translate-y-[3px] active:shadow-[0_2px_0_#1E3A8A] disabled:cursor-not-allowed disabled:opacity-65"
+              className="auth-sheen-btn group flex h-[44px] sm:h-[50px] w-full items-center justify-center gap-2 rounded-[12px] sm:rounded-[14px] bg-[#1D4ED8] font-display text-[14px] sm:text-[15px] font-bold text-white shadow-[0_5px_0_#1E3A8A,0_14px_28px_-10px_rgba(29,78,216,0.55)] transition-all hover:-translate-y-0.5 hover:bg-[#1E40AF] active:translate-y-[3px] active:shadow-[0_2px_0_#1E3A8A] disabled:cursor-not-allowed disabled:opacity-65"
             >
               {loading ? (
                 <>
