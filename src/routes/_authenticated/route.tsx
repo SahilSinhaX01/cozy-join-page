@@ -281,7 +281,7 @@ function MobileMakeShell({ user }: { user: User }) {
     queryClient.clear();
     await supabase.auth.signOut().catch(() => {});
     await clearLocalAuthSession();
-    navigate({ to: "/signin", replace: true });
+    navigate({ to: "/", search: { view: "intro" }, replace: true });
   }
 
   return (

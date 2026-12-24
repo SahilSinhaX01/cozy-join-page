@@ -27,8 +27,6 @@ import {
 import { zodValidator } from "@tanstack/zod-adapter";
 import { z } from "zod";
 
-const INTRO_SEEN_KEY = "gitfit_intro_seen_v1";
-
 const signupSearchSchema = z.object({
   view: z.enum(["intro", "signup"]).optional(),
   intro: z.union([z.string(), z.number()]).optional(),
@@ -66,22 +64,16 @@ function SignUpPage() {
     if (search.code || search.error) return false;
     return true;
   });
+  const [introRunId, setIntroRunId] = useState(0);
 
   useEffect(() => {
     if (search.view === "signup") {
       setShowIntro(false);
     } else if (search.view === "intro" || search.intro !== undefined) {
       setShowIntro(true);
-    } else if (!search.code && !search.error) {
-      try {
-        if (localStorage.getItem(INTRO_SEEN_KEY) === "1") {
-          setShowIntro(false);
-        }
-      } catch {
-        // ignore storage errors
-      }
+      setIntroRunId((n) => n + 1);
     }
-  }, [search.view, search.intro, search.code, search.error]);
+  }, [search.view, search.intro]);
 
   const [showPassword, setShowPassword] = useState(false);
   const [fullName, setFullName] = useState("");
@@ -165,12 +157,10 @@ function SignUpPage() {
   }, [navigate]);
 
   function finishIntro() {
-    try {
-      localStorage.setItem(INTRO_SEEN_KEY, "1");
-    } catch {
-      // ignore storage errors
-    }
     setShowIntro(false);
+    if (search.view === "intro" || search.intro !== undefined) {
+      void navigate({ to: "/", search: { view: "signup" }, replace: true });
+    }
   }
 
   function runValidation() {
@@ -253,7 +243,7 @@ function SignUpPage() {
   }
 
   if (showIntro) {
-    return <OnboardingIntro onContinue={finishIntro} />;
+    return <OnboardingIntro key={introRunId} onContinue={finishIntro} />;
   }
 
   return (
@@ -264,7 +254,10 @@ function SignUpPage() {
         subtitle="Build a daily coding habit, one commit at a time."
         backAction={{
           label: "Back",
-          onClick: () => setShowIntro(true),
+          onClick: () => {
+            setIntroRunId((n) => n + 1);
+            setShowIntro(true);
+          },
         }}
         githubLoading={githubLoading}
         googleLoading={googleLoading}
