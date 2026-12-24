@@ -1,0 +1,18 @@
+{
+  "name": "GitFit",
+  "short_name": "GitFit",
+  "description": "Track LeetCode, Codeforces & GitHub solves, streaks, and coding goals.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#060B18",
+  "theme_color": "#060B18",
+  "icons": [
+    {
+      "src": "/gitfit-logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

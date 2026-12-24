@@ -107,18 +107,18 @@ function SignUpPage() {
   useEffect(() => {
     let active = true;
 
-    getSafeClientSession().then((session) => {
-      if (active && session) {
-        navigate({ to: "/dashboard", replace: true });
-      }
-    });
-
     const params =
       typeof window !== "undefined"
         ? extractAuthCallbackParams(window.location.href)
         : { code: null, error: null, errorDescription: null, accessToken: null, refreshToken: null };
 
-    if (params.error || params.errorDescription || params.code || (params.accessToken && params.refreshToken)) {
+    const hasCallback =
+      Boolean(params.error) ||
+      Boolean(params.errorDescription) ||
+      Boolean(params.code) ||
+      Boolean(params.accessToken && params.refreshToken);
+
+    if (hasCallback) {
       if (params.code || (params.accessToken && params.refreshToken)) {
         setIsProcessingOAuth(true);
       }
@@ -127,16 +127,27 @@ function SignUpPage() {
       }
       void completeAuthFromCallback(params).then((res) => {
         if (!active) return;
-        if (res.errorMessage) {
-          setIsProcessingOAuth(false);
-          setShowIntro(false);
-          setFormError(res.errorMessage);
-          toast.error("Authentication failed", { description: res.errorMessage });
-        } else if (res.signedIn) {
+        if (res.signedIn) {
           toast.success("Signed in successfully!");
           navigate({ to: "/dashboard", replace: true });
-        } else {
-          setIsProcessingOAuth(false);
+          return;
+        }
+        setIsProcessingOAuth(false);
+        setShowIntro(false);
+        if (res.silentExpired) {
+          toast.info("Please sign in to continue.");
+          return;
+        }
+        if (res.errorMessage) {
+          const msg = friendlyAuthError(res.errorMessage);
+          setFormError(msg);
+          toast.error("Authentication failed", { description: msg });
+        }
+      });
+    } else {
+      getSafeClientSession().then((session) => {
+        if (active && session) {
+          navigate({ to: "/dashboard", replace: true });
         }
       });
     }

@@ -83,12 +83,6 @@ function SignInPage() {
   useEffect(() => {
     let active = true;
 
-    getSafeClientSession().then((session) => {
-      if (active && session) {
-        navigate({ to: "/dashboard", replace: true });
-      }
-    });
-
     const urlParams =
       typeof window !== "undefined"
         ? extractAuthCallbackParams(window.location.href)
@@ -101,7 +95,13 @@ function SignInPage() {
       errorDescription: search.error_description || urlParams.errorDescription,
     };
 
-    if (params.error || params.errorDescription || params.code || (params.accessToken && params.refreshToken)) {
+    const hasCallback =
+      Boolean(params.error) ||
+      Boolean(params.errorDescription) ||
+      Boolean(params.code) ||
+      Boolean(params.accessToken && params.refreshToken);
+
+    if (hasCallback) {
       if (params.code || (params.accessToken && params.refreshToken)) {
         setIsProcessingOAuth(true);
       }
@@ -110,15 +110,29 @@ function SignInPage() {
       }
       void completeAuthFromCallback(params).then((res) => {
         if (!active) return;
-        if (res.errorMessage) {
-          setIsProcessingOAuth(false);
-          setFormError(res.errorMessage);
-          toast.error("Authentication failed", { description: res.errorMessage });
-        } else if (res.signedIn) {
+        if (res.signedIn) {
           toast.success("Signed in successfully!");
           navigate({ to: "/dashboard", replace: true });
-        } else {
-          setIsProcessingOAuth(false);
+          return;
+        }
+        setIsProcessingOAuth(false);
+        if (res.silentExpired) {
+          toast.info("Please sign in to continue.");
+          return;
+        }
+        if (res.errorMessage) {
+          const info = authErrorInfo(res.errorMessage);
+          setFormError(info.description);
+          showAuthErrorToast(info, {
+            onReset: handleForgot,
+            navigate: (to) => navigate({ to }),
+          });
+        }
+      });
+    } else {
+      getSafeClientSession().then((session) => {
+        if (active && session) {
+          navigate({ to: "/dashboard", replace: true });
         }
       });
     }

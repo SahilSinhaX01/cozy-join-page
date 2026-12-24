@@ -1,9 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { getSessionMock, getUserMock, signOutMock } = vi.hoisted(() => ({
+const { getSessionMock, getUserMock, signOutMock, exchangeCodeMock, setSessionMock } = vi.hoisted(() => ({
   getSessionMock: vi.fn(),
   getUserMock: vi.fn(),
   signOutMock: vi.fn(),
+  exchangeCodeMock: vi.fn(),
+  setSessionMock: vi.fn(),
 }));
 
 vi.mock("@/integrations/supabase/client", () => ({
@@ -12,6 +14,8 @@ vi.mock("@/integrations/supabase/client", () => ({
       getSession: getSessionMock,
       getUser: getUserMock,
       signOut: signOutMock,
+      exchangeCodeForSession: exchangeCodeMock,
+      setSession: setSessionMock,
     },
   },
 }));
@@ -22,6 +26,7 @@ import {
   isRefreshTokenError,
   verifySafeAuthenticatedUser,
 } from "./auth-session";
+import { completeAuthFromCallback } from "./auth-callback";
 import { authErrorInfo } from "./auth-errors";
 
 describe("auth-session refresh token protection", () => {
@@ -81,5 +86,38 @@ describe("auth-session refresh token protection", () => {
     signOutMock.mockRejectedValue(new Error("network"));
     await clearLocalAuthSession();
     expect(localStorage.getItem("sb-xyz-auth-token")).toBeNull();
+  });
+
+  it("completeAuthFromCallback skips duplicate code exchange when session already exists", async () => {
+    getSessionMock.mockResolvedValue({ data: { session: { access_token: "live" } }, error: null });
+    const res = await completeAuthFromCallback({
+      code: "already-consumed",
+      error: null,
+      errorDescription: null,
+      accessToken: null,
+      refreshToken: null,
+    });
+    expect(res).toEqual({ signedIn: true });
+    expect(exchangeCodeMock).not.toHaveBeenCalled();
+  });
+
+  it("completeAuthFromCallback silently clears stale refresh token URL bookmarks instead of showing error", async () => {
+    localStorage.setItem("sb-demo-auth-token", "stale");
+    getSessionMock.mockResolvedValue({ data: { session: null }, error: null });
+    signOutMock.mockResolvedValue({ error: null });
+    setSessionMock.mockResolvedValue({
+      data: { session: null },
+      error: { message: "Invalid Refresh Token: Refresh Token Not Found" },
+    });
+
+    const res = await completeAuthFromCallback({
+      code: null,
+      error: null,
+      errorDescription: null,
+      accessToken: "old-access",
+      refreshToken: "old-refresh",
+    });
+    expect(res).toEqual({ signedIn: false, silentExpired: true });
+    expect(localStorage.getItem("sb-demo-auth-token")).toBeNull();
   });
 });
