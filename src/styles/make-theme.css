@@ -925,15 +925,16 @@ header .wrap {
   overflow: hidden;
 }
 .brand span:has(.brand-logo) {
-  background: #ffffff;
-  padding: 2px;
-  border: 1px solid color-mix(in srgb, var(--line, #e7e8f4) 90%, transparent);
+  background: transparent;
+  padding: 0;
+  border: 0;
+  box-shadow: 0 5px 12px rgba(6, 11, 24, 0.14);
 }
 .brand .brand-logo {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  border-radius: 9px;
+  border-radius: 11px;
   display: block;
 }
 header .gap-5 {

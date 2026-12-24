@@ -12,7 +12,6 @@ import {
   Terminal,
   Trophy,
   X,
-  Zap,
 } from "lucide-react";
 
 type BrandHeaderProps = {
@@ -31,9 +30,11 @@ export function BrandHeader({ dark = false, rightAction }: BrandHeaderProps) {
       style={{ "--auth-delay": "0ms" } as CSSProperties}
     >
       <div className="group flex items-center gap-2 sm:gap-2.5">
-        <span className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-[10px] sm:rounded-[11px] bg-[#D6F85A] text-[#060B18] shadow-[0_4px_0_#A3C433,0_10px_20px_-6px_rgba(214,248,90,0.45)] transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:rotate-[-6deg]">
-          <Zap className="h-4 w-4 sm:h-[18px] sm:w-[18px] fill-current transition-transform duration-300 group-hover:scale-110" />
-        </span>
+        <img
+          src="/gitfit-logo.png"
+          alt="GitFit"
+          className="h-8 w-8 sm:h-9 sm:w-9 rounded-[10px] sm:rounded-[11px] object-cover shadow-[0_6px_16px_-6px_rgba(6,11,24,0.35)] transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:rotate-[-4deg]"
+        />
         <span
           className={`font-display text-[19px] sm:text-[21px] font-extrabold tracking-tight ${
             dark ? "text-white" : "text-[#0F172A]"
@@ -172,11 +173,11 @@ export function OnboardingIntro({ onContinue }: { onContinue: () => void }) {
       <div className="relative z-20 mx-auto flex w-full max-w-[430px] items-center justify-between px-6 pt-6">
         <div className="flex items-center gap-2">
           <span
-            className={`flex h-8 w-8 items-center justify-center rounded-[10px] shadow-xs ${
-              isLimeCanvas ? "bg-[#060B18] text-[#D6F85A]" : "bg-[#D6F85A] text-[#060B18]"
+            className={`flex h-8 w-8 items-center justify-center overflow-hidden rounded-[10px] shadow-xs ${
+              isLimeCanvas ? "bg-[#060B18] p-[2px]" : ""
             }`}
           >
-            <Zap className="h-4 w-4 fill-current" />
+            <img src="/gitfit-logo.png" alt="GitFit" className="h-full w-full rounded-[8px] object-cover" />
           </span>
           <span className="font-display text-base font-extrabold tracking-tight">GitFit</span>
         </div>
@@ -200,8 +201,12 @@ export function OnboardingIntro({ onContinue }: { onContinue: () => void }) {
         {beat === 0 && (
           <div key="beat-0" className="relative flex w-full flex-col items-center text-center">
             <div className="relative mb-7 flex items-center justify-center">
-              <div className="intro-pop-spring flex h-24 w-24 items-center justify-center rounded-[28px] bg-[#060B18] text-[#D6F85A] shadow-[0_18px_40px_-10px_rgba(6,11,24,0.45)]">
-                <Zap className="h-12 w-12 fill-current" />
+              <div className="intro-pop-spring flex h-24 w-24 items-center justify-center rounded-[28px] bg-[#060B18] p-1.5 shadow-[0_18px_40px_-10px_rgba(6,11,24,0.45)]">
+                <img
+                  src="/gitfit-logo.png"
+                  alt="GitFit"
+                  className="h-full w-full rounded-[22px] object-cover"
+                />
               </div>
 
               {/* Floating 3D platform sticker chips */}
@@ -369,8 +374,12 @@ export function OnboardingIntro({ onContinue }: { onContinue: () => void }) {
         {beat === 3 && (
           <div key="beat-3" className="flex flex-col items-center text-center">
             <div className="intro-pop-spring flex items-center gap-3.5">
-              <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[#060B18] text-[#D6F85A] shadow-[0_14px_30px_-8px_rgba(6,11,24,0.45)]">
-                <Zap className="h-8 w-8 fill-current" />
+              <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[#060B18] p-1 shadow-[0_14px_30px_-8px_rgba(6,11,24,0.45)]">
+                <img
+                  src="/gitfit-logo.png"
+                  alt="GitFit"
+                  className="h-full w-full rounded-[12px] object-cover"
+                />
               </span>
               <span className="font-display text-[48px] font-black tracking-tight text-[#060B18]">
                 GitFit
@@ -801,9 +810,11 @@ export function AuthProcessingScreen() {
     <main className="min-h-dvh w-full bg-white text-[#0F172A] flex items-center justify-center p-4">
       <div className="text-center space-y-4">
         <div className="flex justify-center">
-          <span className="auth-float-3d flex h-14 w-14 items-center justify-center rounded-2xl bg-[#D6F85A] text-[#060B18] shadow-[0_6px_0_#A3C433,0_16px_30px_-10px_rgba(214,248,90,0.6)]">
-            <Zap className="h-7 w-7 fill-current animate-pulse" />
-          </span>
+          <img
+            src="/gitfit-logo.png"
+            alt="GitFit"
+            className="auth-float-3d h-14 w-14 rounded-2xl object-cover shadow-[0_14px_28px_-10px_rgba(6,11,24,0.35)]"
+          />
         </div>
         <h2 className="font-display text-2xl font-extrabold text-[#0F172A]">
           Completing sign in…
