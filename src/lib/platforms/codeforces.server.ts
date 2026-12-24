@@ -116,17 +116,26 @@ export async function fetchCodeforces(handle: string): Promise<PlatformFetchResu
     const user = users[0];
     if (!user) return { ok: false, error: "Codeforces user not found" };
 
-    await sleep(400);
-    const status = await cfGet<CFSubmission[]>(
-      `user.status?handle=${encodeURIComponent(handle)}&from=1&count=200`,
-    ).catch(() => [] as CFSubmission[]);
+    // Fetch up to 3 pages of 1,000 submissions so active accounts aren't truncated at 200.
+    // Do NOT swallow errors on page 1 — overwriting synced counts with 0 hides real API failures.
+    const status: CFSubmission[] = [];
+    const pageSize = 1000;
+    for (let page = 0; page < 3; page++) {
+      await sleep(650);
+      const from = page * pageSize + 1;
+      const chunk = await cfGet<CFSubmission[]>(
+        `user.status?handle=${encodeURIComponent(handle)}&from=${from}&count=${pageSize}`,
+      );
+      status.push(...chunk);
+      if (chunk.length < pageSize) break;
+    }
 
-    await sleep(400);
+    await sleep(650);
     const rating = await cfGet<CFRatingChange[]>(
       `user.rating?handle=${encodeURIComponent(handle)}`,
     ).catch(() => [] as CFRatingChange[]);
 
-    // Distinct AC problems
+    // Distinct AC problems (keep most recent submission per problem)
     const seen = new Set<string>();
     const acs: CFSubmission[] = [];
     for (const s of status) {

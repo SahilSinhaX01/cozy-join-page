@@ -2424,6 +2424,7 @@ export type LivePlatformDetail = {
   followers: number;
   following?: number;
   topRepos?: RepoSummary[];
+  includesPrivate?: boolean;
 };
 
 export type LiveContest = {
@@ -2452,6 +2453,7 @@ export type MobileMakeProps = {
   streakMax?: number;
   recentLogs?: LiveSubmission[];
   onSyncNow?: () => Promise<void>;
+  onSyncPlatform?: (platform: "leetcode" | "codeforces" | "github") => Promise<void>;
   onSaveHandles?: (handles: { leetcode: string; codeforces: string; github: string }) => Promise<void>;
   onSignOut?: () => Promise<void>;
 };
@@ -3348,7 +3350,11 @@ function Session({ end, live }: { end: (message: string) => void; live?: MobileM
               total={stats[platform]}
               logs={[...logs, ...(live?.recentLogs ?? [])]}
               contests={live?.contests}
-              onSyncNow={live?.onSyncNow}
+              onSyncNow={
+                live?.onSyncPlatform
+                  ? () => live.onSyncPlatform!(HANDLE_KEYS[platform])
+                  : live?.onSyncNow
+              }
               onConnect={() => {
                 setPlatform(null);
                 open("Platform handles");

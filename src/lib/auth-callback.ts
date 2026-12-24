@@ -125,6 +125,7 @@ export async function signInWithOAuthProvider(provider: "google" | "github") {
     provider,
     options: {
       redirectTo: getAuthRedirectUrl(),
+      ...(provider === "github" ? { scopes: "read:user" } : {}),
       ...(isCapacitor ? { skipBrowserRedirect: true } : {}),
     },
   });

@@ -98,9 +98,16 @@ export const saveCoderAccounts = createServerFn({ method: "POST" })
     return { ok: true, changed: changedPlatforms.length > 0 };
   });
 
+const syncAllSchema = z
+  .object({
+    githubToken: z.string().trim().max(400).optional(),
+  })
+  .optional();
+
 export const syncAllPlatforms = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
+  .validator((input) => syncAllSchema.parse(input))
+  .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     const { data: acc } = await supabase
       .from("coder_accounts")
@@ -146,7 +153,9 @@ export const syncAllPlatforms = createServerFn({ method: "POST" })
     const jobs = [
       acc.leetcode_handle ? timed("leetcode", acc.leetcode_handle, fetchLeetCode(acc.leetcode_handle)) : null,
       acc.codeforces_handle ? timed("codeforces", acc.codeforces_handle, fetchCodeforces(acc.codeforces_handle)) : null,
-      acc.github_handle ? timed("github", acc.github_handle, fetchGitHub(acc.github_handle)) : null,
+      acc.github_handle
+        ? timed("github", acc.github_handle, fetchGitHub(acc.github_handle, { token: data?.githubToken }))
+        : null,
     ].filter(Boolean) as Array<Promise<{ platform: "leetcode" | "codeforces" | "github"; handle: string; result: import("./platforms/leetcode.server").PlatformFetchResult; startedAt: string; durationMs: number }>>;
 
     const results = await Promise.all(jobs);
@@ -243,10 +252,12 @@ const platformEnum = z.enum(["leetcode", "codeforces", "github"]);
 
 export const syncPlatform = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .validator((input) => z.object({ platform: platformEnum }).parse(input))
+  .validator((input) =>
+    z.object({ platform: platformEnum, githubToken: z.string().trim().max(400).optional() }).parse(input),
+  )
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
-    const { platform } = data;
+    const { platform, githubToken } = data;
 
     const { data: acc } = await supabase
       .from("coder_accounts")
@@ -264,7 +275,12 @@ export const syncPlatform = createServerFn({ method: "POST" })
       import("./platforms/codeforces.server"),
       import("./platforms/github.server"),
     ]);
-    const fetcher = platform === "leetcode" ? fetchLeetCode : platform === "codeforces" ? fetchCodeforces : fetchGitHub;
+    const fetcher =
+      platform === "leetcode"
+        ? fetchLeetCode
+        : platform === "codeforces"
+          ? fetchCodeforces
+          : (h: string) => fetchGitHub(h, { token: githubToken });
 
     const startedAt = new Date().toISOString();
     const t0 = Date.now();
@@ -390,7 +406,7 @@ export const getHeatmap = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const since = new Date();
-    since.setDate(since.getDate() - 180);
+    since.setDate(since.getDate() - 365);
     const { data, error } = await context.supabase
       .from("daily_activity")
       .select("day, leetcode_count, codeforces_count, github_count, total_count")

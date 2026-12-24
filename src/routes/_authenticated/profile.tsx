@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { getGitHubOAuthToken } from "@/lib/auth-session";
 import { BottomNav } from "@/components/BottomNav";
 import { SyncHistory } from "@/components/SyncHistory";
 
@@ -165,7 +166,8 @@ function Profile() {
 
   const syncMutation = useMutation({
     mutationFn: async () => {
-      const res = await syncFn({});
+      const githubToken = await getGitHubOAuthToken();
+      const res = await syncFn({ data: githubToken ? { githubToken } : undefined });
       if (!res.ok) throw new Error(res.error || "Sync failed");
       return res;
     },
@@ -184,7 +186,8 @@ function Profile() {
   const syncPlatformFn = useServerFn(syncPlatform);
   const retryMutation = useMutation({
     mutationFn: async (platform: "leetcode" | "codeforces" | "github") => {
-      const res = await syncPlatformFn({ data: { platform } });
+      const githubToken = platform === "github" ? await getGitHubOAuthToken() : undefined;
+      const res = await syncPlatformFn({ data: { platform, githubToken } });
       return { ...res, platform };
     },
     onSuccess: (res) => {

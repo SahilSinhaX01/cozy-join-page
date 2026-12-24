@@ -88,6 +88,7 @@ type Props = {
     followers: number;
     following?: number;
     topRepos?: RepoSummary[];
+    includesPrivate?: boolean;
   };
 };
 
@@ -756,6 +757,17 @@ export default function PlatformPage({
   const github = p === 2;
   const platformKey = p === 0 ? "leetcode" : p === 1 ? "codeforces" : "github";
   const [tab, choose] = useState(0);
+  const [syncing, setSyncing] = useState(false);
+
+  async function triggerSync() {
+    if (!onSyncNow || syncing) return;
+    setSyncing(true);
+    try {
+      await onSyncNow();
+    } finally {
+      setSyncing(false);
+    }
+  }
   const [query, search] = useState("");
   const [filter, select] = useState("All");
   const [sort, order] = useState("Recent");
@@ -1034,7 +1046,15 @@ export default function PlatformPage({
               {logo}
               <div>
                 <b>{handle ? `@${handle}` : "Not linked"}</b>
-                <small>{handle ? "Synced live data · All time" : "Connect your username to sync"}</small>
+                <small>
+                  {handle
+                    ? github
+                      ? detail?.includesPrivate
+                        ? "Synced live · Public & private (12m)"
+                        : "Synced live · Public profile (12m)"
+                      : "Synced live data · All time"
+                    : "Connect your username to sync"}
+                </small>
               </div>
               {!handle && onConnect && (
                 <button
@@ -1080,21 +1100,49 @@ export default function PlatformPage({
                     </button>
                   ) : (
                     onSyncNow && (
-                      <button className="link" onClick={() => void onSyncNow()}>
-                        <RefreshCw size={14} />
-                        Sync now
+                      <button className="link" disabled={syncing} onClick={() => void triggerSync()}>
+                        <RefreshCw size={14} className={syncing ? "animate-spin" : ""} />
+                        {syncing ? "Syncing…" : "Sync now"}
                       </button>
                     )
                   )}
                 </div>
                 {tools}
                 <small>
-                  {github
+                  {github && handle && !detail?.includesPrivate && (
+                  <p className="mt-1 mb-2 rounded-xl border border-slate-200/80 bg-slate-50/90 px-3 py-2 text-[11.5px] leading-snug text-slate-600 dark:border-white/10 dark:bg-white/5 dark:text-slate-300">
+                    Showing public GitHub contributions only. To include private repo activity too, enable{" "}
+                    <a
+                      href="https://github.com/settings/profile"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="font-semibold underline"
+                    >
+                      Include private contributions on my profile
+                    </a>{" "}
+                    on GitHub and tap <b>Sync now</b>.
+                  </p>
+                )}
+                {github
                     ? `${projects.length} ${projects.length === 1 ? "repository" : "repositories"}`
                     : timed.length > 0
                       ? `${entries.length} synced entries · ${average} min avg across ${timed.length} logged`
                       : `${entries.length} recent synced ${entries.length === 1 ? "entry" : "entries"}${total > entries.length ? ` · ${number(total)} solved all-time` : ""}`}
                 </small>
+                {github && handle && !detail?.includesPrivate && (
+                  <p className="mt-1 mb-2 rounded-xl border border-slate-200/80 bg-slate-50/90 px-3 py-2 text-[11.5px] leading-snug text-slate-600 dark:border-white/10 dark:bg-white/5 dark:text-slate-300">
+                    Showing public GitHub contributions only. To include private repo activity too, enable{" "}
+                    <a
+                      href="https://github.com/settings/profile"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="font-semibold underline"
+                    >
+                      Include private contributions on my profile
+                    </a>{" "}
+                    on GitHub and tap <b>Sync now</b>.
+                  </p>
+                )}
                 {github
                   ? projects.length
                     ? projects.map((r) => (
@@ -1150,9 +1198,9 @@ export default function PlatformPage({
                 <div className="between">
                   <h2>Recent commits &amp; PRs</h2>
                   {onSyncNow && (
-                    <button className="link" onClick={() => void onSyncNow()}>
-                      <RefreshCw size={14} />
-                      Sync
+                    <button className="link" disabled={syncing} onClick={() => void triggerSync()}>
+                      <RefreshCw size={14} className={syncing ? "animate-spin" : ""} />
+                      {syncing ? "Syncing…" : "Sync"}
                     </button>
                   )}
                 </div>
@@ -1161,8 +1209,8 @@ export default function PlatformPage({
                 </small>
                 {history.length === 0 ? (
                   <p>
-                    No recent public push or PR events synced from GitHub yet. Private commits appear
-                    in your contribution count above.
+                    No recent public push or PR events synced from GitHub yet. Enable &ldquo;Include private
+                    contributions on my profile&rdquo; in GitHub Settings to count private commits above.
                   </p>
                 ) : (
                   history.map((item) => {
@@ -1313,8 +1361,9 @@ export default function PlatformPage({
                   <div className="between pd-ed-head">
                     <h2>Languages &amp; topics</h2>
                     {onSyncNow && (
-                      <button className="link" onClick={() => void onSyncNow()}>
-                        <RefreshCw size={13} /> Sync
+                      <button className="link" disabled={syncing} onClick={() => void triggerSync()}>
+                        <RefreshCw size={13} className={syncing ? "animate-spin" : ""} />{" "}
+                        {syncing ? "Syncing…" : "Sync"}
                       </button>
                     )}
                   </div>

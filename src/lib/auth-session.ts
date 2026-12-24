@@ -85,3 +85,20 @@ export async function verifySafeAuthenticatedUser() {
     return null;
   }
 }
+
+/**
+ * Returns the active GitHub OAuth provider token when the session is linked to GitHub.
+ */
+export async function getGitHubOAuthToken(): Promise<string | undefined> {
+  const session = await getSafeClientSession();
+  if (!session?.provider_token) return undefined;
+  const provider = session.user?.app_metadata?.provider;
+  const providers = Array.isArray(session.user?.app_metadata?.providers)
+    ? (session.user.app_metadata.providers as string[])
+    : [];
+  const hasGithub =
+    provider === "github" ||
+    providers.includes("github") ||
+    Boolean(session.user?.identities?.some((id) => id.provider === "github"));
+  return hasGithub ? session.provider_token : undefined;
+}

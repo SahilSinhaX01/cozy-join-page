@@ -7,7 +7,7 @@ import { z } from "zod";
 import { toast } from "sonner";
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
-import { clearLocalAuthSession, verifySafeAuthenticatedUser } from "@/lib/auth-session";
+import { clearLocalAuthSession, getGitHubOAuthToken, verifySafeAuthenticatedUser } from "@/lib/auth-session";
 import { BadgeUnlockNotifier } from "@/components/BadgeUnlockNotifier";
 import MobileMakeApp, { type LiveContest, type LivePlatformDetail } from "@/mobile-make/App";
 import {
@@ -18,6 +18,7 @@ import {
   getRecentSubmissions,
   saveCoderAccounts,
   syncAllPlatforms,
+  syncPlatform,
 } from "@/lib/coding-sync.functions";
 import {
   currentStreak,
@@ -106,6 +107,7 @@ function MobileMakeShell({ user }: { user: User }) {
   const subsFn = useServerFn(getRecentSubmissions);
   const contestsFn = useServerFn(getContestHistory);
   const syncFn = useServerFn(syncAllPlatforms);
+  const syncPlatformFn = useServerFn(syncPlatform);
   const saveHandlesFn = useServerFn(saveCoderAccounts);
 
   const accountsQuery = useQuery({
@@ -131,13 +133,36 @@ function MobileMakeShell({ user }: { user: User }) {
 
   const syncMutation = useMutation({
     mutationFn: async () => {
-      const res = await syncFn({});
+      const githubToken = await getGitHubOAuthToken();
+      const res = await syncFn({ data: githubToken ? { githubToken } : undefined });
       if (!res.ok) throw new Error(res.error || "Sync failed");
       return res;
     },
-    onSuccess: () => {
+    onSuccess: (res) => {
       queryClient.invalidateQueries({ queryKey: ["coder"] });
-      toast.success("Synced platforms");
+      const failures = Object.entries(res.status ?? {}).filter(([, v]) => !v.ok);
+      if (failures.length > 0) {
+        toast.warning("Some platforms could not sync", {
+          description: failures.map(([p, v]) => `${p}: ${v.error}`).join(" · "),
+        });
+      } else {
+        toast.success("Synced platforms");
+      }
+    },
+    onError: (err) => toast.error(err instanceof Error ? err.message : "Sync failed"),
+  });
+
+  const syncSingleMutation = useMutation({
+    mutationFn: async (platform: "leetcode" | "codeforces" | "github") => {
+      const githubToken = platform === "github" ? await getGitHubOAuthToken() : undefined;
+      const res = await syncPlatformFn({ data: { platform, githubToken } });
+      if (!res.ok) throw new Error(res.error || `Failed to sync ${platform}`);
+      return res;
+    },
+    onSuccess: (_res, platform) => {
+      queryClient.invalidateQueries({ queryKey: ["coder"] });
+      const label = platform === "leetcode" ? "LeetCode" : platform === "codeforces" ? "Codeforces" : "GitHub";
+      toast.success(`${label} synced`);
     },
     onError: (err) => toast.error(err instanceof Error ? err.message : "Sync failed"),
   });
@@ -155,7 +180,8 @@ function MobileMakeShell({ user }: { user: User }) {
       if (!hasAny) {
         return { cleared: true, status: {} as Record<string, { ok: boolean; error?: string }> };
       }
-      const syncRes = await syncFn({});
+      const githubToken = await getGitHubOAuthToken();
+      const syncRes = await syncFn({ data: githubToken ? { githubToken } : undefined });
       if (!syncRes.ok) throw new Error(syncRes.error || "Sync failed");
       return { cleared: false, status: syncRes.status ?? {} };
     },
@@ -191,6 +217,7 @@ function MobileMakeShell({ user }: { user: User }) {
           followers?: number;
           following?: number;
           top_repos?: LivePlatformDetail["topRepos"];
+          includes_private?: boolean;
         }
       | null
       | undefined;
@@ -206,6 +233,7 @@ function MobileMakeShell({ user }: { user: User }) {
       followers: extra?.followers ?? 0,
       following: extra?.following ?? 0,
       topRepos: Array.isArray(extra?.top_repos) ? extra.top_repos : undefined,
+      includesPrivate: Boolean(extra?.includes_private),
     };
   };
 
@@ -229,11 +257,13 @@ function MobileMakeShell({ user }: { user: User }) {
     if (statsQuery.isLoading || accountsQuery.isLoading || subsQuery.isLoading) return;
     if (needsBackfill) {
       autoSyncedRef.current = true;
-      void syncFn({}).then((res) => {
-        if (res.ok) {
-          void queryClient.invalidateQueries({ queryKey: ["coder"] });
-        }
-      });
+      void getGitHubOAuthToken().then((githubToken) =>
+        syncFn({ data: githubToken ? { githubToken } : undefined }).then((res) => {
+          if (res.ok) {
+            void queryClient.invalidateQueries({ queryKey: ["coder"] });
+          }
+        }),
+      );
     }
   }, [needsBackfill, statsQuery.isLoading, accountsQuery.isLoading, subsQuery.isLoading, syncFn, queryClient]);
 
@@ -310,6 +340,9 @@ function MobileMakeShell({ user }: { user: User }) {
         recentLogs={recentLogs}
         onSyncNow={async () => {
           await syncMutation.mutateAsync();
+        }}
+        onSyncPlatform={async (p) => {
+          await syncSingleMutation.mutateAsync(p);
         }}
         onSaveHandles={async (handles) => {
           await saveHandlesMutation.mutateAsync(handles);

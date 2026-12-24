@@ -8,6 +8,7 @@ import {
   syncPlatform,
   type AccountsRow,
 } from "@/lib/coding-sync.functions";
+import { getGitHubOAuthToken } from "@/lib/auth-session";
 
 const POLL_INTERVAL_MS = 2500;
 const POLL_TIMEOUT_MS = 30_000;
@@ -81,7 +82,8 @@ export function SyncStatusPanel({ userId }: Props) {
       const currentAt =
         accountsQuery.data?.last_sync_status?.[platform]?.at ?? null;
       baselinesRef.current[platform] = currentAt;
-      return (await syncFn({ data: { platform } })) as {
+      const githubToken = platform === "github" ? await getGitHubOAuthToken() : undefined;
+      return (await syncFn({ data: { platform, githubToken } })) as {
         ok: boolean;
         error?: string;
         platform: Platform;

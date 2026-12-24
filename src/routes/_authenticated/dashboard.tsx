@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { getGitHubOAuthToken } from "@/lib/auth-session";
 import { BottomNav } from "@/components/BottomNav";
 import { RangeTabs, normalizeRange } from "@/components/RangeTabs";
 import {
@@ -113,13 +114,21 @@ function Dashboard() {
 
   const syncMutation = useMutation({
     mutationFn: async () => {
-      const res = await syncFn({});
+      const githubToken = await getGitHubOAuthToken();
+      const res = await syncFn({ data: githubToken ? { githubToken } : undefined });
       if (!res.ok) throw new Error(res.error || "Sync failed");
       return res;
     },
-    onSuccess: () => {
+    onSuccess: (res) => {
       queryClient.invalidateQueries({ queryKey: ["coder"] });
-      toast.success("Synced platforms");
+      const failures = Object.entries(res.status ?? {}).filter(([, v]) => !v.ok);
+      if (failures.length > 0) {
+        toast.warning("Some platforms could not sync", {
+          description: failures.map(([p, v]) => `${p}: ${v.error}`).join(" · "),
+        });
+      } else {
+        toast.success("Synced platforms");
+      }
     },
     onError: (err) => toast.error(err instanceof Error ? err.message : "Sync failed"),
   });
