@@ -560,17 +560,22 @@ export function AuthCardShell({
           </div>
 
           <TiltCard3D
-            spotlightColor="rgba(37, 99, 235, 0.1)"
+            spotlightColor="rgba(214, 248, 90, 0.16)"
             maxTilt={4}
-            className="auth-enter-3d rounded-[22px] sm:rounded-[24px] border border-white/95 bg-white/88 p-3.5 sm:p-6 shadow-[0_26px_55px_-20px_rgba(37,99,235,0.2),0_12px_28px_-14px_rgba(15,23,42,0.14),0_0_0_1px_rgba(226,232,240,0.85)] backdrop-blur-xl"
+            className="auth-enter-3d rounded-[24px] border border-white/75 bg-[linear-gradient(155deg,rgba(255,255,255,0.68)_0%,rgba(247,254,231,0.48)_48%,rgba(239,246,255,0.64)_100%)] p-3.5 sm:p-6 shadow-[0_24px_60px_-22px_rgba(37,99,235,0.22),0_8px_24px_-12px_rgba(15,23,42,0.08),inset_0_1px_0_rgba(255,255,255,0.92)] ring-1 ring-[#2563EB]/[0.08] backdrop-blur-2xl"
             style={{ "--auth-delay": "130ms" } as CSSProperties}
           >
-            <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
+            {/* Soft internal lime & cobalt glass glow matching the page backdrop */}
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-[24px]">
+              <div className="absolute -left-10 -top-10 h-32 w-32 rounded-full bg-[#D6F85A]/22 blur-2xl" />
+              <div className="absolute -bottom-12 -right-10 h-36 w-36 rounded-full bg-[#2563EB]/12 blur-2xl" />
+            </div>
+            <div className="relative grid grid-cols-2 gap-2.5 sm:gap-3">
               <button
                 type="button"
                 onClick={onGithub}
                 disabled={disabled}
-                className="group flex h-[40px] sm:h-[46px] items-center justify-center gap-2 rounded-[12px] sm:rounded-[14px] border border-[#E2E8F0] bg-white px-3 text-[13px] sm:text-sm font-semibold text-[#0F172A] shadow-[0_3px_0_#E2E8F0] transition-all hover:-translate-y-0.5 hover:border-[#CBD5E1] hover:bg-[#F8FAFC] active:translate-y-[2px] active:shadow-[0_1px_0_#E2E8F0] disabled:cursor-not-allowed disabled:opacity-60"
+                className="group flex h-[40px] sm:h-[46px] items-center justify-center gap-2 rounded-[12px] sm:rounded-[14px] border border-white/85 bg-white/72 px-3 text-[13px] sm:text-sm font-semibold text-[#0F172A] shadow-[0_2px_10px_-3px_rgba(15,23,42,0.08),inset_0_1px_0_rgba(255,255,255,0.9)] backdrop-blur-md transition-all hover:-translate-y-0.5 hover:border-[#CBD5E1] hover:bg-white/95 active:translate-y-[2px] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {githubLoading ? (
                   <>
@@ -589,7 +594,7 @@ export function AuthCardShell({
                 type="button"
                 onClick={onGoogle}
                 disabled={disabled}
-                className="group flex h-[40px] sm:h-[46px] items-center justify-center gap-2 rounded-[12px] sm:rounded-[14px] border border-[#E2E8F0] bg-white px-3 text-[13px] sm:text-sm font-semibold text-[#0F172A] shadow-[0_3px_0_#E2E8F0] transition-all hover:-translate-y-0.5 hover:border-[#CBD5E1] hover:bg-[#F8FAFC] active:translate-y-[2px] active:shadow-[0_1px_0_#E2E8F0] disabled:cursor-not-allowed disabled:opacity-60"
+                className="group flex h-[40px] sm:h-[46px] items-center justify-center gap-2 rounded-[12px] sm:rounded-[14px] border border-white/85 bg-white/72 px-3 text-[13px] sm:text-sm font-semibold text-[#0F172A] shadow-[0_2px_10px_-3px_rgba(15,23,42,0.08),inset_0_1px_0_rgba(255,255,255,0.9)] backdrop-blur-md transition-all hover:-translate-y-0.5 hover:border-[#CBD5E1] hover:bg-white/95 active:translate-y-[2px] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {googleLoading ? (
                   <>
@@ -605,27 +610,27 @@ export function AuthCardShell({
               </button>
             </div>
 
-            <div className="my-3 sm:my-4 flex items-center gap-3">
-              <div className="h-px flex-grow bg-[#E2E8F0]" />
-              <span className="font-mono text-[9.5px] sm:text-[10px] font-semibold tracking-[0.14em] text-[#94A3B8] uppercase">
+            <div className="relative my-3 sm:my-4 flex items-center gap-3">
+              <div className="h-px flex-grow bg-slate-900/[0.08]" />
+              <span className="font-mono text-[9.5px] sm:text-[10px] font-semibold tracking-[0.14em] text-[#64748B] uppercase">
                 OR CONTINUE WITH EMAIL
               </span>
-              <div className="h-px flex-grow bg-[#E2E8F0]" />
+              <div className="h-px flex-grow bg-slate-900/[0.08]" />
             </div>
 
             {formError && (
               <div
                 role="alert"
-                className="mb-2.5 sm:mb-4 flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs sm:text-sm text-red-700"
+                className="relative mb-2.5 sm:mb-4 flex items-start gap-2 rounded-xl border border-red-200/90 bg-red-50/90 px-3 py-2 text-xs sm:text-sm text-red-700 backdrop-blur-sm"
               >
                 <AlertCircle className="mt-0.5 h-4 w-4 flex-shrink-0" />
                 <span>{formError}</span>
               </div>
             )}
 
-            {children}
+            <div className="relative">{children}</div>
 
-            {cardFooter && <div className="mt-2.5 sm:mt-4">{cardFooter}</div>}
+            {cardFooter && <div className="relative mt-2.5 sm:mt-4">{cardFooter}</div>}
           </TiltCard3D>
         </div>
 
@@ -709,14 +714,14 @@ export function AuthField({
           spellCheck={type === "email" || type === "password" ? false : undefined}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
-          className={`h-[41px] sm:h-[46px] w-full rounded-[12px] sm:rounded-[14px] border bg-[#F1F5F9] pl-10 sm:pl-11 ${
+          className={`h-[41px] sm:h-[46px] w-full rounded-[12px] sm:rounded-[14px] border bg-white/62 pl-10 sm:pl-11 backdrop-blur-md ${
             trailing || valid ? "pr-10 sm:pr-11" : "pr-3.5"
-          } text-[14px] sm:text-[15px] text-[#0F172A] placeholder:text-[#94A3B8] outline-none transition-all duration-200 focus:bg-white focus:shadow-[0_0_0_4px_rgba(37,99,235,0.08)] ${
+          } text-[14px] sm:text-[15px] text-[#0F172A] placeholder:text-[#64748B]/75 outline-none transition-all duration-200 focus:bg-white/95 focus:shadow-[0_0_0_4px_rgba(37,99,235,0.1)] ${
             error
               ? "border-red-400 focus:border-red-500"
               : valid
                 ? "border-emerald-300 focus:border-emerald-500"
-                : "border-[#E2E8F0] focus:border-[#2563EB]"
+                : "border-white/80 ring-1 ring-slate-900/[0.06] focus:border-[#2563EB]"
           }`}
         />
         {trailing ? (
