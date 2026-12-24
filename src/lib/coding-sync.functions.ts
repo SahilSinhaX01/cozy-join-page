@@ -1,19 +1,24 @@
 ﻿import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { isValidPlatformHandle, normalizePlatformHandle, type CodingPlatformKey } from "./handle-utils";
 
-const handleSchema = z
-  .string()
-  .trim()
-  .max(40)
-  .regex(/^[A-Za-z0-9_-]+$/i, "Only letters, numbers, dashes and underscores")
-  .optional()
-  .or(z.literal(""));
+const handleField = (platform: CodingPlatformKey) =>
+  z
+    .string()
+    .trim()
+    .max(200)
+    .optional()
+    .transform((val) => normalizePlatformHandle(val ?? "", platform))
+    .refine(
+      (val) => val === "" || isValidPlatformHandle(val),
+      "Enter a valid username (letters, numbers, _, -, or .) or profile URL",
+    );
 
 const saveSchema = z.object({
-  leetcode: handleSchema,
-  codeforces: handleSchema,
-  github: handleSchema,
+  leetcode: handleField("leetcode"),
+  codeforces: handleField("codeforces"),
+  github: handleField("github"),
 });
 
 export type AccountsRow = {
@@ -46,17 +51,51 @@ export const saveCoderAccounts = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((input) => saveSchema.parse(input))
   .handler(async ({ data, context }) => {
-    const payload = {
-      user_id: context.userId,
-      leetcode_handle: data.leetcode?.trim() || null,
-      codeforces_handle: data.codeforces?.trim() || null,
-      github_handle: data.github?.trim() || null,
+    const { supabase, userId } = context;
+    const { data: prev } = await supabase
+      .from("coder_accounts")
+      .select("leetcode_handle, codeforces_handle, github_handle")
+      .eq("user_id", userId)
+      .maybeSingle();
+
+    const nextLeetcode = data.leetcode || null;
+    const nextCodeforces = data.codeforces || null;
+    const nextGithub = data.github || null;
+
+    const changedPlatforms: CodingPlatformKey[] = [];
+    if ((prev?.leetcode_handle ?? null) !== nextLeetcode) changedPlatforms.push("leetcode");
+    if ((prev?.codeforces_handle ?? null) !== nextCodeforces) changedPlatforms.push("codeforces");
+    if ((prev?.github_handle ?? null) !== nextGithub) changedPlatforms.push("github");
+
+    const payload: Record<string, unknown> = {
+      user_id: userId,
+      leetcode_handle: nextLeetcode,
+      codeforces_handle: nextCodeforces,
+      github_handle: nextGithub,
     };
-    const { error } = await context.supabase
+
+    if (changedPlatforms.length > 0) {
+      payload.last_synced_at = null;
+      payload.last_sync_status = null;
+    }
+
+    const { error } = await supabase
       .from("coder_accounts")
       .upsert(payload, { onConflict: "user_id" });
     if (error) throw error;
-    return { ok: true };
+
+    if (changedPlatforms.length > 0) {
+      await Promise.all([
+        supabase.from("platform_stats").delete().eq("user_id", userId).in("platform", changedPlatforms),
+        supabase.from("submissions").delete().eq("user_id", userId).in("platform", changedPlatforms),
+        supabase.from("contests").delete().eq("user_id", userId).in("platform", changedPlatforms),
+      ]);
+      if (!nextLeetcode && !nextCodeforces && !nextGithub) {
+        await supabase.from("daily_activity").delete().eq("user_id", userId);
+      }
+    }
+
+    return { ok: true, changed: changedPlatforms.length > 0 };
   });
 
 export const syncAllPlatforms = createServerFn({ method: "POST" })
@@ -69,7 +108,9 @@ export const syncAllPlatforms = createServerFn({ method: "POST" })
       .eq("user_id", userId)
       .maybeSingle();
 
-    if (!acc) return { ok: false, error: "No linked accounts. Link at least one handle first." };
+    if (!acc || (!acc.leetcode_handle && !acc.codeforces_handle && !acc.github_handle)) {
+      return { ok: false, error: "No linked accounts. Link at least one handle first." };
+    }
 
     // 60s rate limit
     if (acc.last_synced_at) {

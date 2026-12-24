@@ -147,20 +147,35 @@ function MobileMakeShell({ user }: { user: User }) {
 
   const saveHandlesMutation = useMutation({
     mutationFn: async (handles: { leetcode: string; codeforces: string; github: string }) => {
+      const leetcode = handles.leetcode.trim();
+      const codeforces = handles.codeforces.trim();
+      const github = handles.github.trim();
       const res = await saveHandlesFn({
-        data: {
-          leetcode: handles.leetcode || "",
-          codeforces: handles.codeforces || "",
-          github: handles.github || "",
-        },
+        data: { leetcode, codeforces, github },
       });
       if (!res.ok) throw new Error("Failed to save handles");
-      await syncFn({});
-      return res;
+      const hasAny = Boolean(leetcode || codeforces || github);
+      if (!hasAny) {
+        return { cleared: true, status: {} as Record<string, { ok: boolean; error?: string }> };
+      }
+      const syncRes = await syncFn({});
+      if (!syncRes.ok) throw new Error(syncRes.error || "Sync failed");
+      return { cleared: false, status: syncRes.status ?? {} };
     },
-    onSuccess: () => {
+    onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: ["coder"] });
-      toast.success("Handles saved & synced");
+      if (result.cleared) {
+        toast.success("Handles cleared");
+        return;
+      }
+      const failures = Object.entries(result.status).filter(([, v]) => !v.ok);
+      if (failures.length > 0) {
+        toast.error("Some platforms failed to sync", {
+          description: failures.map(([p, v]) => `${p}: ${v.error}`).join(" · "),
+        });
+      } else {
+        toast.success("Handles saved & synced");
+      }
     },
     onError: (err) => toast.error(err instanceof Error ? err.message : "Failed to save handles"),
   });
@@ -226,9 +241,10 @@ function MobileMakeShell({ user }: { user: User }) {
   }, [needsBackfill, statsQuery.isLoading, accountsQuery.isLoading, subsQuery.isLoading, syncFn, queryClient]);
 
   const displayName =
-    (user.user_metadata?.full_name as string | undefined) ??
-    user.email?.split("@")[0] ??
-    "Sahil Sinha";
+    (user.user_metadata?.full_name as string | undefined) ||
+    (user.user_metadata?.name as string | undefined) ||
+    user.email?.split("@")[0] ||
+    "Coder";
   const avatarUrl = (user.user_metadata?.avatar_url as string | undefined) ?? null;
 
   const recentLogs = subs.map((s) => ({

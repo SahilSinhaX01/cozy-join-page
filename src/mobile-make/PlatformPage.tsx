@@ -23,6 +23,7 @@ import {
   GitFork,
   GitPullRequest,
   Globe,
+  Link2,
   NotebookPen,
   Plus,
   RefreshCw,
@@ -68,6 +69,7 @@ type Props = {
   logs: SolveLog[];
   contests?: ContestItem[];
   onSyncNow?: () => Promise<void>;
+  onConnect?: () => void;
   back: () => void;
   log: () => void;
   data: WorkspaceData;
@@ -742,6 +744,7 @@ export default function PlatformPage({
   logs,
   contests = [],
   onSyncNow,
+  onConnect,
   back,
   log,
   data,
@@ -995,10 +998,16 @@ export default function PlatformPage({
         <h1>{selected ? (repo ? "Repository" : p === 2 ? "Activity details" : "Problem details") : name}</h1>
         {selected ? (
           saveButton(selected, current?.title || selected)
-        ) : (
+        ) : handle ? (
           <a href={profileUrl} target="_blank" rel="noreferrer" aria-label={`Open ${name} profile`}>
             <ArrowUpRight size={19} />
           </a>
+        ) : onConnect ? (
+          <button type="button" onClick={onConnect} aria-label={`Connect ${name} handle`}>
+            <Link2 size={18} />
+          </button>
+        ) : (
+          <span aria-hidden="true" />
         )}
       </div>
 
@@ -1024,9 +1033,19 @@ export default function PlatformPage({
             <div className="pd-brand">
               {logo}
               <div>
-                <b>@{handle || "not-linked"}</b>
-                <small>{handle ? "Synced live data · All time" : "Account not linked"}</small>
+                <b>{handle ? `@${handle}` : "Not linked"}</b>
+                <small>{handle ? "Synced live data · All time" : "Connect your username to sync"}</small>
               </div>
+              {!handle && onConnect && (
+                <button
+                  type="button"
+                  onClick={onConnect}
+                  className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-white/20 px-3 py-1.5 text-xs font-bold text-white backdrop-blur-sm transition hover:bg-white/30"
+                >
+                  <Link2 size={13} />
+                  Connect
+                </button>
+              )}
             </div>
             <div className="pd-count">
               <strong>{number(total)}</strong>

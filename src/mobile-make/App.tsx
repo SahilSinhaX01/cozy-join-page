@@ -1,5 +1,6 @@
 import { lazy, Suspense, useLayoutEffect, useEffect, useRef, useState } from "react";
 import { catalog as eventCatalog, type Listing } from "./eventCatalog";
+import { isValidPlatformHandle, normalizePlatformHandle, type CodingPlatformKey } from "@/lib/handle-utils";
 import {
   Download,
   Zap,
@@ -2323,7 +2324,7 @@ function SupportCenter({ open }: { open: (title: string) => void }) {
     ? [
         [
           "अपना अकाउंट कैसे जोड़ूँ?",
-          "प्रोफ़ाइल में Developer portfolio के पास Manage चुनें। अपना यूज़रनेम डालें, पूरा लिंक नहीं। अभी लाइव सिंक उपलब्ध नहीं है।",
+          "प्रोफ़ाइल में Developer portfolio के पास Manage चुनें और अपना LeetCode, Codeforces या GitHub यूज़रनेम या प्रोफ़ाइल लिंक डालें। सेव करते ही लाइव डेटा सिंक हो जाता है।",
         ],
         [
           "फ़ोन पर अलर्ट कैसे जाँचूँ?",
@@ -2345,7 +2346,7 @@ function SupportCenter({ open }: { open: (title: string) => void }) {
     : [
         [
           "How do I connect a platform?",
-          "In Profile → Developer portfolio, select Manage and enter a username, not a full URL. This demo links to public profiles without syncing accounts.",
+          "In Profile → Developer portfolio, select Manage (or tap any unlinked platform) and enter your username or profile URL to connect and sync live activity.",
         ],
         [
           "How do I test an Indian mobile number?",
@@ -2486,6 +2487,96 @@ export default function App(live?: MobileMakeProps) {
     </main>
   );
 }
+const HANDLE_KEYS: CodingPlatformKey[] = ["leetcode", "codeforces", "github"];
+const HANDLE_PLACEHOLDERS = [
+  "username or leetcode.com/u/...",
+  "handle or codeforces.com/profile/...",
+  "username or github.com/...",
+];
+
+function PlatformHandlesForm({
+  initial,
+  onSave,
+}: {
+  initial: [string, string, string];
+  onSave: (handles: [string, string, string]) => Promise<void>;
+}) {
+  const [values, setValues] = useState<[string, string, string]>(initial);
+  const [errors, setErrors] = useState<string[]>(["", "", ""]);
+  const [saving, setSaving] = useState(false);
+  const [submitError, setSubmitError] = useState("");
+
+  useEffect(() => {
+    setValues(initial);
+    setErrors(["", "", ""]);
+    setSubmitError("");
+  }, [initial[0], initial[1], initial[2]]);
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    const normalized = values.map((v, i) => normalizePlatformHandle(v, HANDLE_KEYS[i])) as [
+      string,
+      string,
+      string,
+    ];
+    const nextErrors = normalized.map((h) =>
+      h && !isValidPlatformHandle(h) ? "Enter a valid username or profile URL" : "",
+    );
+    if (nextErrors.some(Boolean)) {
+      setErrors(nextErrors);
+      return;
+    }
+    setErrors(["", "", ""]);
+    setSubmitError("");
+    setSaving(true);
+    try {
+      await onSave(normalized);
+    } catch (err) {
+      setSubmitError(err instanceof Error ? err.message : "Could not save handles");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <form onSubmit={handleSubmit}>
+      <p>
+        Enter your usernames or profile URLs to connect LeetCode, Codeforces &amp; GitHub and sync
+        your live stats. Leave any field blank to skip or unlink.
+      </p>
+      {platforms.map((s, i) => (
+        <label key={s}>
+          {s}
+          <input
+            name={s}
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            maxLength={160}
+            placeholder={HANDLE_PLACEHOLDERS[i]}
+            value={values[i]}
+            onChange={(e) => {
+              const next = [...values] as [string, string, string];
+              next[i] = e.target.value;
+              setValues(next);
+              if (errors[i]) {
+                const nextErr = [...errors];
+                nextErr[i] = "";
+                setErrors(nextErr);
+              }
+            }}
+          />
+          {errors[i] && <small className="text-red-500">{errors[i]}</small>}
+        </label>
+      ))}
+      {submitError && <p className="text-xs font-medium text-red-500">{submitError}</p>}
+      <button className="primary" disabled={saving}>
+        {saving ? "Saving & syncing…" : "Save & sync handles"}
+      </button>
+    </form>
+  );
+}
+
 function Session({ end, live }: { end: (message: string) => void; live?: MobileMakeProps }) {
   const [prefs, setPrefs] = useState<Preferences>(() => {
     try {
@@ -2518,10 +2609,10 @@ function Session({ end, live }: { end: (message: string) => void; live?: MobileM
     [savedEvents, saveEvents] = useState<Listing[]>([]),
     [eventId, previewEvent] = useState(""),
     [profile, edit] = useState([
-      live?.displayName || "Sahil Sinha",
-      live?.handles?.leetcode || "SAHILSINHA_01",
-      live?.handles?.codeforces || "SAHILSINHA_01",
-      live?.handles?.github || "SahilSinhaX01",
+      live?.displayName || "Coder",
+      live?.handles?.leetcode ?? "",
+      live?.handles?.codeforces ?? "",
+      live?.handles?.github ?? "",
     ]),
     history = buildLiveHistory(live?.heatmap, live?.recentLogs, logs),
     plan = useGoals(history),
@@ -2538,9 +2629,9 @@ function Session({ end, live }: { end: (message: string) => void; live?: MobileM
     if (!live) return;
     edit((prev) => [
       live.displayName || prev[0],
-      live.handles?.leetcode || prev[1],
-      live.handles?.codeforces || prev[2],
-      live.handles?.github || prev[3],
+      live.handles?.leetcode ?? "",
+      live.handles?.codeforces ?? "",
+      live.handles?.github ?? "",
     ]);
   }, [live?.displayName, live?.handles?.leetcode, live?.handles?.codeforces, live?.handles?.github]);
   const [platform, setPlatform] = useState<number | null>(null);
@@ -2978,12 +3069,14 @@ function Session({ end, live }: { end: (message: string) => void; live?: MobileM
     identity.bio,
     prefs.includeLocation ? identity.location : "",
     prefs.includeStats
-      ? `${total} problems solved · ${totalContests} contests · ${streakNow}-day streak\n${earnedBadges.length} badges · Featured: ${featured.name}`
+      ? `${total} problems solved · ${totalContests} contests · ${streakNow}-day streak\n${earnedBadges.length} badges${earnedBadges.length > 0 ? ` · Featured: ${featured.name}` : ""}`
       : "",
     ...(prefs.includeLinks
-      ? platforms.map(
-          (name, i) => `${name}: ${profileUrls[i]}${encodeURIComponent(profile[i + 1])}`,
-        )
+      ? platforms
+          .map((name, i) =>
+            profile[i + 1] ? `${name}: ${profileUrls[i]}${encodeURIComponent(profile[i + 1])}` : "",
+          )
+          .filter(Boolean)
       : []),
     prefs.heatmap
       ? `Last 7 days: ${history
@@ -3048,7 +3141,7 @@ function Session({ end, live }: { end: (message: string) => void; live?: MobileM
       <section className="panel account-menu">
         {menuItem(UserRound, "Edit profile", "Photo, display name, bio & location")}
         {menuItem(Link2, "Platform handles", "LeetCode, Codeforces & GitHub")}
-        {menuItem(Award, "Featured badge", featured.name)}
+        {menuItem(Award, "Featured badge", earnedBadges.length > 0 ? featured.name : "No badge unlocked yet")}
       </section>
       <h2>Personalization</h2>
       <ModePicker dark={prefs.dark} change={(dark) => setPrefs({ ...prefs, dark })} />
@@ -3124,13 +3217,16 @@ function Session({ end, live }: { end: (message: string) => void; live?: MobileM
           ))}
         </div>
       </section>
-      <button className="feature-ribbon" onClick={() => open("Featured badge")}>
+      <button
+        className="feature-ribbon"
+        onClick={() => (earnedBadges.length > 0 ? open("Featured badge") : go(3))}
+      >
         {art(featured.id)}
         <span>
           <small>Featured badge</small>
-          <b>{featured.name}</b>
+          <b>{earnedBadges.length > 0 ? featured.name : "No badge unlocked yet"}</b>
         </span>
-        <span>Change</span>
+        <span>{earnedBadges.length > 0 ? "Change" : "Explore"}</span>
       </button>
       <div className="between account-title">
         <h2>Developer portfolio</h2>
@@ -3139,22 +3235,29 @@ function Session({ end, live }: { end: (message: string) => void; live?: MobileM
         </button>
       </div>
       <section className="panel portfolio-rows">
-        {platforms.map((name, i) => (
-          <button className="platform-row" key={name} onClick={() => showPlatform(i)}>
-            <span className="platform-mark">
-              <Logo p={i} />
-            </span>
-            <div className="platform-info">
-              <b>{name}</b>
-              <p>@{profile[i + 1]}</p>
-            </div>
-            <span className="profile-total">
-              <b>{stats[i].toLocaleString("en-US")}</b>
-              <small>{i === 2 ? "Contributions" : "Solved"}</small>
-            </span>
-            <ChevronRight size={16} />
-          </button>
-        ))}
+        {platforms.map((name, i) => {
+          const handle = profile[i + 1];
+          return (
+            <button
+              className="platform-row"
+              key={name}
+              onClick={() => (handle ? showPlatform(i) : open("Platform handles"))}
+            >
+              <span className="platform-mark">
+                <Logo p={i} />
+              </span>
+              <div className="platform-info">
+                <b>{name}</b>
+                <p>{handle ? `@${handle}` : "Not linked · Tap to connect"}</p>
+              </div>
+              <span className="profile-total">
+                <b>{stats[i].toLocaleString("en-US")}</b>
+                <small>{i === 2 ? "Contributions" : "Solved"}</small>
+              </span>
+              <ChevronRight size={16} />
+            </button>
+          );
+        })}
       </section>
       <div className="between account-title">
         <h2>Quick settings</h2>
@@ -3246,6 +3349,10 @@ function Session({ end, live }: { end: (message: string) => void; live?: MobileM
               logs={[...logs, ...(live?.recentLogs ?? [])]}
               contests={live?.contests}
               onSyncNow={live?.onSyncNow}
+              onConnect={() => {
+                setPlatform(null);
+                open("Platform handles");
+              }}
               detail={live?.platformDetails?.[platform]}
               data={workspace}
               setData={setWorkspace}
@@ -3302,31 +3409,68 @@ function Session({ end, live }: { end: (message: string) => void; live?: MobileM
             />
             <div className="between sectionTitle">
               <h2>My platforms</h2>
-              <button className="link" onClick={() => {
-                if (live?.onSyncNow) {
-                  void live.onSyncNow();
-                } else {
-                  open("Platform sync");
-                }
-              }}>
-                <RefreshCw size={14} /> Sync now
-              </button>
-            </div>
-            <div className="platform-list">
-              {platforms.map((name, i) => (
-                <button className="platform-row" key={name} onClick={() => showPlatform(i)}>
-                  <span className="platform-mark">
-                    <Logo p={i} />
-                  </span>
-                  <div className="platform-info">
-                    <b>{name}</b>
-                    <p>{i === 2 ? "Contributions" : "Problems solved"}</p>
-                  </div>
-                  <ActivityBars platform={i} data={sparkData[i]} />
-                  <strong>{stats[i].toLocaleString("en-US")}</strong>
-                  <ChevronRight size={16} />
+              {profile[1] || profile[2] || profile[3] ? (
+                <button
+                  className="link"
+                  onClick={() => {
+                    if (live?.onSyncNow) {
+                      void live.onSyncNow();
+                    } else {
+                      open("Platform sync");
+                    }
+                  }}
+                >
+                  <RefreshCw size={14} /> Sync now
                 </button>
-              ))}
+              ) : (
+                <button className="link" onClick={() => open("Platform handles")}>
+                  <Link2 size={14} /> Link accounts
+                </button>
+              )}
+            </div>
+            {!profile[1] && !profile[2] && !profile[3] && (
+              <section className="panel mb-3 flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <b className="block text-sm">Connect your coding accounts</b>
+                  <p className="mt-0.5 text-xs">
+                    Add your LeetCode, Codeforces, or GitHub handle to sync live stats.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className="primary shrink-0"
+                  onClick={() => open("Platform handles")}
+                >
+                  Connect
+                </button>
+              </section>
+            )}
+            <div className="platform-list">
+              {platforms.map((name, i) => {
+                const handle = profile[i + 1];
+                return (
+                  <button
+                    className="platform-row"
+                    key={name}
+                    onClick={() => (handle ? showPlatform(i) : open("Platform handles"))}
+                  >
+                    <span className="platform-mark">
+                      <Logo p={i} />
+                    </span>
+                    <div className="platform-info">
+                      <b>{name}</b>
+                      <p>
+                        {handle
+                          ? `@${handle} · ${i === 2 ? "Contributions" : "Problems solved"}`
+                          : "Not linked · Tap to connect"}
+                      </p>
+                    </div>
+                    <ActivityBars platform={i} data={sparkData[i]} />
+                    <strong>{stats[i].toLocaleString("en-US")}</strong>
+                    <ChevronRight size={16} />
+                  </button>
+                );
+              })}
             </div>
             <button className="totals" onClick={() => go(1)}>
               <span>
@@ -3619,16 +3763,12 @@ function Session({ end, live }: { end: (message: string) => void; live?: MobileM
           )}
           {modal === "Share profile" && <ShareProfile text={shareText} />}
           {modal === "Platform handles" && (
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                const fields = new FormData(e.currentTarget);
-                const nextHandles = platforms.map((s) =>
-                  String(fields.get(s)).trim().replace(/^@/, ""),
-                );
+            <PlatformHandlesForm
+              initial={[profile[1], profile[2], profile[3]]}
+              onSave={async (nextHandles) => {
                 edit([profile[0], ...nextHandles]);
                 if (live?.onSaveHandles) {
-                  void live.onSaveHandles({
+                  await live.onSaveHandles({
                     leetcode: nextHandles[0] ?? "",
                     codeforces: nextHandles[1] ?? "",
                     github: nextHandles[2] ?? "",
@@ -3636,28 +3776,7 @@ function Session({ end, live }: { end: (message: string) => void; live?: MobileM
                 }
                 open("");
               }}
-            >
-              <p>
-                These handles update your portfolio links. They don’t connect accounts or sync
-                activity.
-              </p>
-              {platforms.map((s, i) => (
-                <label key={s}>
-                  {s}
-                  <input
-                    required
-                    name={s}
-                    pattern="@?[A-Za-z0-9_][A-Za-z0-9_.\-]*"
-                    title="Enter a username, not a full URL"
-                    autoCapitalize="none"
-                    spellCheck={false}
-                    maxLength={48}
-                    defaultValue={profile[i + 1]}
-                  />
-                </label>
-              ))}
-              <button className="primary">Save handles</button>
-            </form>
+            />
           )}
           {modal === "Featured badge" && (
             <>
@@ -3749,7 +3868,7 @@ function Session({ end, live }: { end: (message: string) => void; live?: MobileM
                         targets: plan.targets,
                         quests: plan.quests,
                         badges: earnedBadges.map((b) => b.name),
-                        featured: featured.name,
+                        featured: earnedBadges.length > 0 ? featured.name : null,
                         favoriteBadges: rewards.favorites.map((id) => rewards.badges[id].name),
                         logs,
                       },
@@ -3787,10 +3906,16 @@ function Session({ end, live }: { end: (message: string) => void; live?: MobileM
                 This preview uses sample data. Live sync requires a connection to each platform.
               </p>
               {platforms.map((s, i) => (
-                <button key={s} className="row w-full" onClick={() => showPlatform(i)}>
+                <button
+                  key={s}
+                  className="row w-full"
+                  onClick={() => (profile[i + 1] ? showPlatform(i) : open("Platform handles"))}
+                >
                   <Logo p={i} />
                   {s}
-                  <small className="ml-auto">@{profile[i + 1]}</small>
+                  <small className="ml-auto">
+                    {profile[i + 1] ? `@${profile[i + 1]}` : "Not linked"}
+                  </small>
                 </button>
               ))}
               <button className="secondary w-full" onClick={() => open("Platform handles")}>

@@ -3,6 +3,7 @@ import { Code2, Github, Loader2, Terminal, X } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { saveCoderAccounts, syncAllPlatforms } from "@/lib/coding-sync.functions";
+import { isValidPlatformHandle, normalizePlatformHandle } from "@/lib/handle-utils";
 import { toast } from "sonner";
 
 type Props = {
@@ -14,8 +15,6 @@ type Props = {
     github: string;
   };
 };
-
-const HANDLE_RE = /^[A-Za-z0-9_-]{1,40}$/;
 
 export function LinkAccountsModal({ open, onClose, initial }: Props) {
   const [leetcode, setLeetcode] = useState(initial.leetcode);
@@ -48,20 +47,23 @@ export function LinkAccountsModal({ open, onClose, initial }: Props) {
 
   const mutation = useMutation({
     mutationFn: async (opts: { andSync: boolean }) => {
+      const lc = normalizePlatformHandle(leetcode, "leetcode");
+      const cf = normalizePlatformHandle(codeforces, "codeforces");
+      const gh = normalizePlatformHandle(github, "github");
       const errs: { [k: string]: string } = {};
       const validate = (v: string, k: string) => {
-        if (v && !HANDLE_RE.test(v)) errs[k] = "Only letters, numbers, _, -";
+        if (v && !isValidPlatformHandle(v)) errs[k] = "Enter a valid username or profile URL";
       };
-      validate(leetcode, "leetcode");
-      validate(codeforces, "codeforces");
-      validate(github, "github");
+      validate(lc, "leetcode");
+      validate(cf, "codeforces");
+      validate(gh, "github");
       if (Object.keys(errs).length) {
         setErrors(errs);
         throw new Error("Invalid handle");
       }
       setErrors({});
-      await save({ data: { leetcode, codeforces, github } });
-      if (opts.andSync) {
+      await save({ data: { leetcode: lc, codeforces: cf, github: gh } });
+      if (opts.andSync && (lc || cf || gh)) {
         const res = await sync({});
         if (!res.ok) throw new Error(res.error || "Sync failed");
         return res;
@@ -189,7 +191,7 @@ function HandleField({
         type="text"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        maxLength={40}
+        maxLength={160}
         placeholder={placeholder}
         className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-[#0b1220] shadow-xs outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
       />

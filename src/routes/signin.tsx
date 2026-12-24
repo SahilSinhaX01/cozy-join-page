@@ -379,7 +379,7 @@ function SignInPage() {
                   htmlFor="email"
                   className="ml-1 block font-body text-sm font-semibold text-on-surface-variant"
                 >
-                  Email or Username
+                  Email
                 </label>
                 <div className="group relative">
                   <User
