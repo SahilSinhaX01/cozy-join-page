@@ -565,10 +565,6 @@ export function AuthCardShell({
             className="auth-enter-3d rounded-[22px] sm:rounded-[24px] border border-white/95 bg-white/88 p-3.5 sm:p-6 shadow-[0_26px_55px_-20px_rgba(37,99,235,0.2),0_12px_28px_-14px_rgba(15,23,42,0.14),0_0_0_1px_rgba(226,232,240,0.85)] backdrop-blur-xl"
             style={{ "--auth-delay": "130ms" } as CSSProperties}
           >
-            <div
-              aria-hidden="true"
-              className="auth-prism-bar absolute inset-x-6 top-0 h-[3px] rounded-full bg-gradient-to-r from-[#D6F85A] via-[#2563EB] to-[#D6F85A]"
-            />
             <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
               <button
                 type="button"
