@@ -1,26 +1,37 @@
 import { describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import "@testing-library/jest-dom/vitest";
 import { extractAuthCallbackParams } from "@/lib/auth-callback";
 import { AuthCardShell, AuthField, OnboardingIntro, PasswordStrengthMeter } from "./AuthLayout";
 
 describe("OnboardingIntro", () => {
-  it("renders slide 1 matching Figma copy and advances through slides to continue", () => {
+  it("plays through all 4 kinetic beats and auto-transitions to Sign Up", () => {
+    vi.useFakeTimers();
     const onContinue = vi.fn();
     render(<OnboardingIntro onContinue={onContinue} />);
 
-    expect(screen.getByText(/01 \/ 03/i)).toBeInTheDocument();
-    expect(screen.getByText(/Small commits\./i)).toBeInTheDocument();
-    expect(screen.getByText(/Big gains\./i)).toBeInTheDocument();
+    expect(screen.getByText(/TRACK EVERY/i)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /^Next$/i }));
-    expect(screen.getByText(/02 \/ 03/i)).toBeInTheDocument();
+    act(() => {
+      vi.advanceTimersByTime(1500);
+    });
+    expect(screen.getByText(/SMALL COMMITS\./i)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /^Next$/i }));
-    expect(screen.getByText(/03 \/ 03/i)).toBeInTheDocument();
+    act(() => {
+      vi.advanceTimersByTime(1750);
+    });
+    expect(screen.getByText(/ALL PLATFORMS\./i)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /Get started/i }));
+    act(() => {
+      vi.advanceTimersByTime(1850);
+    });
+    expect(screen.getByText(/YOUR NEXT COMMIT STARTS HERE/i)).toBeInTheDocument();
+
+    act(() => {
+      vi.advanceTimersByTime(1250);
+    });
     expect(onContinue).toHaveBeenCalledTimes(1);
+    vi.useRealTimers();
   });
 
   it("lets the user skip directly", () => {

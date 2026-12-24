@@ -1,5 +1,19 @@
-import { useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { AlertCircle, ArrowLeft, ArrowRight, CheckCircle2, Github, Loader2, X, Zap } from "lucide-react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import {
+  AlertCircle,
+  ArrowLeft,
+  ArrowRight,
+  CheckCircle2,
+  Code2,
+  Flame,
+  Github,
+  Loader2,
+  Sparkles,
+  Terminal,
+  Trophy,
+  X,
+  Zap,
+} from "lucide-react";
 
 type BrandHeaderProps = {
   dark?: boolean;
@@ -110,187 +124,280 @@ function TiltCard3D({
   );
 }
 
-const SLIDES = [
-  {
-    step: "01",
-    eyebrow: "01 / 03  ·  THE DAILY COMMIT",
-    badgeTitle: "FIRST COMMIT",
-    badgeSub: "Start here",
-    titleLine1: "Small commits.",
-    titleLine2: "Big gains.",
-    subtitle: "Turn daily coding practice into a habit you can see. One commit at a time.",
-    cta: "Next",
-    activeCells: new Set(["0-10", "1-10", "2-6", "3-9", "4-8", "4-11"]),
-    softCells: new Set(["5-6"]),
-  },
-  {
-    step: "02",
-    eyebrow: "02 / 03  ·  UNIFIED PLATFORMS",
-    badgeTitle: "LIVE SYNC",
-    badgeSub: "3 platforms",
-    titleLine1: "All platforms.",
-    titleLine2: "One feed.",
-    subtitle: "Connect LeetCode, Codeforces, and GitHub to track every solve and commit live.",
-    cta: "Next",
-    activeCells: new Set(["1-3", "1-10", "2-6", "2-10", "3-5", "3-9", "4-8", "4-11", "5-7"]),
-    softCells: new Set(["0-10", "5-6"]),
-  },
-  {
-    step: "03",
-    eyebrow: "03 / 03  ·  STREAKS & BADGES",
-    badgeTitle: "STREAK ACTIVE",
-    badgeSub: "Keep going",
-    titleLine1: "Build streaks.",
-    titleLine2: "Earn badges.",
-    subtitle: "Hit daily quests, keep your streak alive, and unlock milestone badges.",
-    cta: "Get started",
-    activeCells: new Set(["0-8", "0-10", "1-7", "1-10", "2-6", "2-9", "3-6", "3-9", "4-8", "4-10", "4-11", "5-9"]),
-    softCells: new Set(["5-6", "5-11"]),
-  },
-];
+const INTRO_BEAT_MS = [1450, 1700, 1800, 1250] as const;
 
 export function OnboardingIntro({ onContinue }: { onContinue: () => void }) {
-  const [slideIdx, setSlideIdx] = useState(0);
-  const [boostedCell, setBoostedCell] = useState<string | null>(null);
-  const slide = SLIDES[slideIdx];
+  const [beat, setBeat] = useState(0);
+  const [exiting, setExiting] = useState(false);
+  const onContinueRef = useRef(onContinue);
+  onContinueRef.current = onContinue;
 
-  function handleNext() {
-    if (slideIdx < SLIDES.length - 1) {
-      setSlideIdx((prev) => prev + 1);
-      return;
+  useEffect(() => {
+    const timers: number[] = [];
+    let elapsed = 0;
+
+    for (let i = 0; i < INTRO_BEAT_MS.length - 1; i++) {
+      elapsed += INTRO_BEAT_MS[i];
+      const nextBeat = i + 1;
+      timers.push(window.setTimeout(() => setBeat(nextBeat), elapsed));
     }
-    onContinue();
-  }
+
+    const totalMs = INTRO_BEAT_MS.reduce((sum, ms) => sum + ms, 0);
+    timers.push(
+      window.setTimeout(() => {
+        setExiting(true);
+      }, totalMs - 260),
+    );
+    timers.push(
+      window.setTimeout(() => {
+        onContinueRef.current();
+      }, totalMs),
+    );
+
+    return () => {
+      timers.forEach((id) => window.clearTimeout(id));
+    };
+  }, []);
+
+  const isLimeCanvas = beat === 0 || beat === 3;
 
   return (
-    <main className="relative min-h-dvh w-full overflow-hidden bg-[#060B18] text-white font-body flex flex-col">
-      {/* Ambient 3D aura */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="auth-orb-drift absolute -top-24 -right-24 h-72 w-72 rounded-full bg-[#2563EB]/20 blur-[90px]" />
+    <main
+      className={`relative min-h-dvh w-full overflow-hidden font-body transition-colors duration-300 ${
+        isLimeCanvas ? "bg-[#D6F85A] text-[#060B18]" : "bg-white text-[#0F172A]"
+      } ${exiting ? "opacity-0 scale-[1.02] transition-all duration-300" : "opacity-100"}`}
+      aria-label="GitFit intro animation"
+    >
+      {/* Top timeline progress bar */}
+      <div
+        aria-hidden="true"
+        className={`fixed left-0 right-0 top-0 z-30 h-1 ${
+          isLimeCanvas ? "bg-black/10" : "bg-slate-200/80"
+        }`}
+      >
         <div
-          className="auth-orb-drift absolute -bottom-24 -left-20 h-72 w-72 rounded-full bg-[#D6F85A]/10 blur-[100px]"
-          style={{ animationDelay: "-5s" }}
+          className={`intro-progress-bar h-full ${
+            isLimeCanvas ? "bg-[#060B18]" : "bg-[#1D4ED8]"
+          }`}
         />
       </div>
 
-      <div className="relative z-10 mx-auto flex min-h-dvh w-full max-w-[430px] flex-col justify-between px-6 py-7">
-        <BrandHeader
-          dark
-          rightAction={{
-            label: "Skip",
-            onClick: onContinue,
-          }}
-        />
-
-        {/* Interactive 3D activity preview card */}
-        <TiltCard3D
-          spotlightColor="rgba(214, 248, 90, 0.1)"
-          maxTilt={5.5}
-          className="auth-enter-3d my-6 rounded-[24px] border border-[#1E293B] bg-[#0D1426]/95 p-5 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.8)]"
-          style={{ "--auth-delay": "70ms" } as CSSProperties}
-        >
-          <div className="mb-4 flex items-center gap-2">
-            <span className="h-2 w-2 rounded-full bg-[#D6F85A] animate-pulse" />
-            <span className="font-mono text-[10px] font-semibold tracking-[0.16em] text-[#7C8BA5] uppercase">
-              GITFIT / ACTIVITY
-            </span>
-          </div>
-
-          <div className="relative py-2">
-            <div className="grid grid-cols-12 gap-1.5">
-              {Array.from({ length: 6 }).map((_, row) =>
-                Array.from({ length: 12 }).map((__, col) => {
-                  const key = `${row}-${col}`;
-                  const isActive = slide.activeCells.has(key) || boostedCell === key;
-                  const isSoft = slide.softCells.has(key);
-                  return (
-                    <button
-                      key={key}
-                      type="button"
-                      tabIndex={-1}
-                      aria-label={`Activity cell ${row + 1}-${col + 1}`}
-                      onClick={() => setBoostedCell((cur) => (cur === key ? null : key))}
-                      style={{
-                        animationDelay: isActive ? `${((row + col) % 6) * 220}ms` : undefined,
-                      }}
-                      className={`aspect-square rounded-[4px] transition-all duration-300 hover:scale-110 active:scale-90 ${
-                        isActive
-                          ? "auth-cell-pulse bg-[#2563EB] shadow-[0_0_12px_rgba(37,99,235,0.65)]"
-                          : isSoft
-                            ? "bg-[#93C5FD] shadow-[0_0_10px_rgba(147,197,253,0.45)]"
-                            : "bg-[#17223B] hover:bg-[#223357]"
-                      }`}
-                    />
-                  );
-                }),
-              )}
-            </div>
-
-            {/* Floating 3D badge overlay */}
-            <div className="auth-float-3d pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 rounded-2xl border border-[#2A3958] bg-[#10192D]/95 px-3.5 py-2.5 shadow-[0_22px_45px_-12px_rgba(0,0,0,0.85)] backdrop-blur-md">
-              <div className="flex items-center gap-3">
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#B8D4FE] font-display text-sm font-extrabold text-[#060B18] shadow-inner">
-                  {slide.step}
-                </span>
-                <div>
-                  <p className="font-mono text-[10px] font-semibold tracking-[0.12em] text-[#93B4E8] uppercase">
-                    {slide.badgeTitle}
-                  </p>
-                  <p className="text-sm font-bold text-white leading-tight mt-0.5">
-                    {slide.badgeSub}
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <p className="mt-5 font-mono text-[10px] font-semibold tracking-[0.16em] text-[#64748B] uppercase">
-            YOUR CODING PRACTICE
-          </p>
-        </TiltCard3D>
-
-        {/* Bottom hero copy + pagination + primary 3D lime CTA */}
-        <section
-          className="auth-enter-3d space-y-5"
-          style={{ "--auth-delay": "140ms" } as CSSProperties}
-        >
-          <div key={slide.step} className="auth-enter-3d">
-            <p className="font-mono text-[11px] font-bold tracking-[0.14em] text-[#D6F85A] uppercase">
-              {slide.eyebrow}
-            </p>
-            <h1 className="mt-2.5 font-display text-[38px] font-extrabold leading-[1.06] tracking-tight text-white">
-              {slide.titleLine1}
-              <br />
-              {slide.titleLine2}
-            </h1>
-            <p className="mt-3 text-[15px] leading-relaxed text-[#8B98B1]">{slide.subtitle}</p>
-          </div>
-
-          <div className="flex items-center gap-1.5 pt-1" role="tablist" aria-label="Onboarding slides">
-            {SLIDES.map((s, idx) => (
-              <button
-                key={s.step}
-                type="button"
-                role="tab"
-                aria-selected={idx === slideIdx}
-                aria-label={`Slide ${idx + 1}`}
-                onClick={() => setSlideIdx(idx)}
-                className={`h-1.5 rounded-full transition-all duration-300 ${
-                  idx === slideIdx ? "w-6 bg-[#D6F85A]" : "w-1.5 bg-[#2A364F] hover:bg-[#475569]"
-                }`}
-              />
-            ))}
-          </div>
-
-          <button
-            type="button"
-            onClick={handleNext}
-            className="auth-sheen-btn group flex h-[54px] w-full items-center justify-center gap-2 rounded-[16px] bg-[#D6F85A] font-display text-[15px] font-extrabold text-[#060B18] shadow-[0_5px_0_#A3C433,0_14px_28px_-10px_rgba(214,248,90,0.45)] transition-all hover:-translate-y-0.5 hover:bg-[#DCF96E] active:translate-y-[3px] active:shadow-[0_2px_0_#A3C433]"
+      {/* Top Skip / Replay controls */}
+      <div className="relative z-20 mx-auto flex w-full max-w-[430px] items-center justify-between px-6 pt-6">
+        <div className="flex items-center gap-2">
+          <span
+            className={`flex h-8 w-8 items-center justify-center rounded-[10px] shadow-xs ${
+              isLimeCanvas ? "bg-[#060B18] text-[#D6F85A]" : "bg-[#D6F85A] text-[#060B18]"
+            }`}
           >
-            <span>{slide.cta}</span>
-            <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
-          </button>
-        </section>
+            <Zap className="h-4 w-4 fill-current" />
+          </span>
+          <span className="font-display text-base font-extrabold tracking-tight">GitFit</span>
+        </div>
+
+        <button
+          type="button"
+          onClick={onContinue}
+          className={`inline-flex items-center gap-1 rounded-full px-3.5 py-1.5 text-xs font-bold transition-all hover:scale-105 active:scale-95 ${
+            isLimeCanvas
+              ? "bg-[#060B18]/10 text-[#060B18] hover:bg-[#060B18]/20"
+              : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+          }`}
+        >
+          <span>Skip</span>
+          <ArrowRight className="h-3.5 w-3.5" />
+        </button>
+      </div>
+
+      {/* 4-beat Kinetic Showcase Container */}
+      <div className="relative z-10 mx-auto flex min-h-[calc(100dvh-76px)] w-full max-w-[430px] flex-col items-center justify-center px-6 pb-10">
+        {beat === 0 && (
+          <div key="beat-0" className="relative flex w-full flex-col items-center text-center">
+            <div className="relative mb-7 flex items-center justify-center">
+              <div className="intro-pop-spring flex h-24 w-24 items-center justify-center rounded-[28px] bg-[#060B18] text-[#D6F85A] shadow-[0_18px_40px_-10px_rgba(6,11,24,0.45)]">
+                <Zap className="h-12 w-12 fill-current" />
+              </div>
+
+              {/* Floating 3D platform sticker chips */}
+              <span
+                className="intro-sticker-bob absolute -left-16 -top-3 inline-flex items-center gap-1 rounded-full bg-white px-3 py-1.5 text-[11px] font-extrabold text-[#0F172A] shadow-lg"
+                style={{ animationDelay: "0ms" }}
+              >
+                <Terminal className="h-3.5 w-3.5 text-amber-500" />
+                LeetCode
+              </span>
+              <span
+                className="intro-sticker-bob absolute -right-20 top-2 inline-flex items-center gap-1 rounded-full bg-white px-3 py-1.5 text-[11px] font-extrabold text-[#0F172A] shadow-lg"
+                style={{ animationDelay: "280ms" }}
+              >
+                <Code2 className="h-3.5 w-3.5 text-[#2563EB]" />
+                Codeforces
+              </span>
+              <span
+                className="intro-sticker-bob absolute -bottom-4 -right-12 inline-flex items-center gap-1 rounded-full bg-[#060B18] px-3 py-1.5 text-[11px] font-extrabold text-white shadow-lg"
+                style={{ animationDelay: "520ms" }}
+              >
+                <Github className="h-3.5 w-3.5" />
+                GitHub
+              </span>
+            </div>
+
+            <p
+              className="intro-pop-spring font-mono text-[11px] font-bold tracking-[0.22em] uppercase text-[#060B18]/70"
+              style={{ "--intro-delay": "90ms" } as CSSProperties}
+            >
+              INTRODUCING GITFIT
+            </p>
+            <h1
+              className="intro-pop-spring mt-2 font-display text-[44px] font-black leading-[0.98] tracking-tight text-[#060B18]"
+              style={{ "--intro-delay": "170ms" } as CSSProperties}
+            >
+              TRACK EVERY
+              <br />
+              COMMIT.
+            </h1>
+          </div>
+        )}
+
+        {beat === 1 && (
+          <div key="beat-1" className="relative flex w-full flex-col items-center text-center py-10">
+            {/* Floating 3D achievement stickers */}
+            <div
+              className="intro-sticker-bob absolute right-2 top-0 flex items-center gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-3.5 py-2 shadow-[0_12px_28px_-10px_rgba(245,158,11,0.45)]"
+              style={{ animationDelay: "0ms" }}
+            >
+              <Flame className="h-5 w-5 fill-amber-500 text-amber-500" />
+              <span className="text-xs font-extrabold text-amber-950">7-Day Streak</span>
+            </div>
+
+            <div
+              className="intro-sticker-bob absolute bottom-0 left-1 flex items-center gap-2 rounded-2xl border border-blue-200 bg-blue-50 px-3.5 py-2 shadow-[0_12px_28px_-10px_rgba(37,99,235,0.4)]"
+              style={{ animationDelay: "260ms" }}
+            >
+              <Trophy className="h-5 w-5 text-[#2563EB]" />
+              <span className="text-xs font-extrabold text-slate-900">Contest Rank</span>
+            </div>
+
+            <div
+              className="intro-sticker-bob absolute -bottom-2 right-3 flex items-center gap-1.5 rounded-2xl border border-lime-300 bg-[#D6F85A] px-3 py-1.5 shadow-md"
+              style={{ animationDelay: "460ms" }}
+            >
+              <Sparkles className="h-4 w-4 text-[#060B18]" />
+              <span className="text-xs font-black text-[#060B18]">+140 XP</span>
+            </div>
+
+            <p
+              className="intro-pop-spring font-mono text-[11px] font-bold tracking-[0.2em] uppercase text-[#2563EB]"
+              style={{ "--intro-delay": "40ms" } as CSSProperties}
+            >
+              BUILD THE HABIT
+            </p>
+            <h1
+              className="intro-pop-spring mt-2 font-display text-[42px] font-black leading-[1.0] tracking-tight text-[#0F172A]"
+              style={{ "--intro-delay": "120ms" } as CSSProperties}
+            >
+              SMALL COMMITS.
+              <br />
+              BIG GAINS.
+            </h1>
+            <p
+              className="intro-pop-spring mt-3 max-w-[280px] text-sm font-medium text-[#64748B]"
+              style={{ "--intro-delay": "220ms" } as CSSProperties}
+            >
+              Every solve, contest, and contribution synced into one daily streak.
+            </p>
+          </div>
+        )}
+
+        {beat === 2 && (
+          <div key="beat-2" className="w-full space-y-5">
+            <div className="relative text-center">
+              <span className="intro-sticker-bob inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-100 text-amber-600 shadow-md">
+                <Trophy className="h-6 w-6" />
+              </span>
+              <h1
+                className="intro-pop-spring mt-3 font-display text-[32px] font-black leading-[1.02] tracking-tight text-[#0F172A]"
+                style={{ "--intro-delay": "60ms" } as CSSProperties}
+              >
+                ALL PLATFORMS.
+                <br />
+                ONE FEED.
+              </h1>
+            </div>
+
+            <div className="space-y-2.5">
+              {[
+                {
+                  rank: "01",
+                  name: "LeetCode",
+                  desc: "Live solves & difficulty breakdown",
+                  badge: "Synced",
+                  tone: "bg-amber-50 text-amber-600 border-amber-200",
+                },
+                {
+                  rank: "02",
+                  name: "Codeforces",
+                  desc: "Contest rating & climb history",
+                  badge: "Live",
+                  tone: "bg-blue-50 text-[#2563EB] border-blue-200",
+                },
+                {
+                  rank: "03",
+                  name: "GitHub",
+                  desc: "Daily commits & contribution heatmaps",
+                  badge: "Active",
+                  tone: "bg-slate-100 text-slate-900 border-slate-200",
+                },
+              ].map((item, idx) => (
+                <div
+                  key={item.name}
+                  className="intro-row-rise flex items-center gap-3 rounded-2xl border border-[#E2E8F0] bg-white p-3.5 shadow-[0_10px_24px_-14px_rgba(15,23,42,0.18)]"
+                  style={{ "--intro-delay": `${140 + idx * 120}ms` } as CSSProperties}
+                >
+                  <span
+                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border font-mono text-xs font-extrabold ${item.tone}`}
+                  >
+                    {item.rank}
+                  </span>
+                  <div className="min-w-0 flex-1 text-left">
+                    <p className="font-display text-sm font-extrabold text-[#0F172A]">{item.name}</p>
+                    <p className="truncate text-xs text-[#64748B]">{item.desc}</p>
+                  </div>
+                  <span className="rounded-full bg-[#D6F85A] px-2.5 py-1 font-mono text-[10px] font-bold uppercase text-[#060B18]">
+                    {item.badge}
+                  </span>
+                </div>
+              ))}
+            </div>
+
+            <div
+              className="intro-pop-spring mx-auto flex w-fit items-center gap-2 rounded-full bg-[#060B18] px-4 py-2 text-xs font-bold text-white shadow-lg"
+              style={{ "--intro-delay": "520ms" } as CSSProperties}
+            >
+              <span className="h-2 w-2 rounded-full bg-[#D6F85A] animate-pulse" />
+              <span>Ready in seconds</span>
+            </div>
+          </div>
+        )}
+
+        {beat === 3 && (
+          <div key="beat-3" className="flex flex-col items-center text-center">
+            <div className="intro-pop-spring flex items-center gap-3.5">
+              <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[#060B18] text-[#D6F85A] shadow-[0_14px_30px_-8px_rgba(6,11,24,0.45)]">
+                <Zap className="h-8 w-8 fill-current" />
+              </span>
+              <span className="font-display text-[48px] font-black tracking-tight text-[#060B18]">
+                GitFit
+              </span>
+            </div>
+            <p
+              className="intro-pop-spring mt-4 font-mono text-xs font-bold tracking-[0.2em] uppercase text-[#060B18]/75"
+              style={{ "--intro-delay": "160ms" } as CSSProperties}
+            >
+              YOUR NEXT COMMIT STARTS HERE
+            </p>
+          </div>
+        )}
       </div>
     </main>
   );
