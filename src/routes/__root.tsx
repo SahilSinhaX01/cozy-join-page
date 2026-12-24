@@ -128,18 +128,52 @@ function RootComponent() {
 
   useEffect(() => {
     let cancelled = false;
+    let removeCapacitorListener: (() => void) | undefined;
     (async () => {
-      const { supabase } = await import("@/integrations/supabase/client");
+      const [{ supabase }, { completeAuthFromCallback, extractAuthCallbackParams }] =
+        await Promise.all([
+          import("@/integrations/supabase/client"),
+          import("@/lib/auth-callback"),
+        ]);
       if (cancelled) return;
       const { data: sub } = supabase.auth.onAuthStateChange((event) => {
         if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
+        if (event === "SIGNED_IN" || event === "SIGNED_OUT") {
+          queryClient.clear();
+        } else {
+          queryClient.invalidateQueries();
+        }
         router.invalidate();
-        if (event !== "SIGNED_OUT") queryClient.invalidateQueries();
       });
       (window as unknown as { __supaSub?: { unsubscribe: () => void } }).__supaSub = sub.subscription;
+
+      const isCapacitor = Boolean((window as { Capacitor?: unknown }).Capacitor);
+      if (isCapacitor) {
+        try {
+          const { App } = await import("@capacitor/app");
+          if (cancelled) return;
+          const listener = await App.addListener("appUrlOpen", async ({ url }) => {
+            if (!url) return;
+            const params = extractAuthCallbackParams(url);
+            if (params.code || params.accessToken || params.error) {
+              const result = await completeAuthFromCallback(params);
+              if (result.signedIn) {
+                queryClient.clear();
+                void router.navigate({ to: "/dashboard", replace: true });
+              }
+            }
+          });
+          removeCapacitorListener = () => {
+            void listener.remove();
+          };
+        } catch {
+          // Ignore if Capacitor App bridge is unavailable
+        }
+      }
     })();
     return () => {
       cancelled = true;
+      removeCapacitorListener?.();
       const w = window as unknown as { __supaSub?: { unsubscribe: () => void } };
       w.__supaSub?.unsubscribe();
       w.__supaSub = undefined;

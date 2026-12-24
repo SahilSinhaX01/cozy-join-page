@@ -2,6 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { ArrowLeft, MailCheck, RefreshCw, Zap } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { completeAuthFromCallback, extractAuthCallbackParams } from "@/lib/auth-callback";
 import { toast } from "sonner";
 
 type Search = { email?: string };
@@ -39,12 +40,23 @@ function VerifyEmailPage() {
     let cancelled = false;
 
     async function check() {
+      if (typeof window !== "undefined") {
+        const params = extractAuthCallbackParams(window.location.href);
+        if (params.code || (params.accessToken && params.refreshToken)) {
+          window.history.replaceState(null, "", window.location.pathname + window.location.search.replace(/[?&](code|state)=[^&]*/g, ""));
+          const res = await completeAuthFromCallback(params);
+          if (!cancelled && res.signedIn) {
+            navigate({ to: "/dashboard", replace: true });
+            return;
+          }
+        }
+      }
       // refreshSession picks up a newly-confirmed email on the server side.
       await supabase.auth.refreshSession().catch(() => {});
       const { data } = await supabase.auth.getUser();
       if (cancelled) return;
       if (data.user?.email_confirmed_at) {
-        navigate({ to: "/dashboard" });
+        navigate({ to: "/dashboard", replace: true });
       }
     }
 
