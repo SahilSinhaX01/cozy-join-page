@@ -10,6 +10,7 @@ import {
   validatePassword,
 } from "@/lib/auth-errors";
 import { getAuthRedirectUrl } from "@/lib/auth-redirect";
+import { clearLocalAuthSession, getSafeClientSession, isRefreshTokenError } from "@/lib/auth-session";
 import {
   completeAuthFromCallback,
   extractAuthCallbackParams,
@@ -41,8 +42,8 @@ export const Route = createFileRoute("/")({
   validateSearch: zodValidator(signupSearchSchema),
   beforeLoad: async () => {
     if (typeof window === "undefined") return;
-    const { data } = await supabase.auth.getSession();
-    if (data.session) {
+    const session = await getSafeClientSession();
+    if (session) {
       throw redirect({ to: "/dashboard" });
     }
   },
@@ -106,8 +107,8 @@ function SignUpPage() {
   useEffect(() => {
     let active = true;
 
-    supabase.auth.getSession().then(({ data }) => {
-      if (active && data.session) {
+    getSafeClientSession().then((session) => {
+      if (active && session) {
         navigate({ to: "/dashboard", replace: true });
       }
     });
@@ -181,7 +182,8 @@ function SignUpPage() {
     const cleanName = fullName.trim();
 
     setLoading(true);
-    const { data, error } = await supabase.auth.signUp({
+    await getSafeClientSession();
+    let { data, error } = await supabase.auth.signUp({
       email: cleanEmail,
       password,
       options: {
@@ -189,6 +191,17 @@ function SignUpPage() {
         data: { full_name: cleanName },
       },
     });
+    if (error && isRefreshTokenError(error)) {
+      await clearLocalAuthSession();
+      ({ data, error } = await supabase.auth.signUp({
+        email: cleanEmail,
+        password,
+        options: {
+          emailRedirectTo: getAuthRedirectUrl().replace("/signin", "/verify-email"),
+          data: { full_name: cleanName },
+        },
+      }));
+    }
     setLoading(false);
 
     if (error) {

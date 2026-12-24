@@ -130,12 +130,14 @@ function RootComponent() {
     let cancelled = false;
     let removeCapacitorListener: (() => void) | undefined;
     (async () => {
-      const [{ supabase }, { completeAuthFromCallback, extractAuthCallbackParams }] =
+      const [{ supabase }, { completeAuthFromCallback, extractAuthCallbackParams }, { getSafeClientSession }] =
         await Promise.all([
           import("@/integrations/supabase/client"),
           import("@/lib/auth-callback"),
+          import("@/lib/auth-session"),
         ]);
       if (cancelled) return;
+      void getSafeClientSession();
       const { data: sub } = supabase.auth.onAuthStateChange((event) => {
         if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
         if (event === "SIGNED_IN" || event === "SIGNED_OUT") {

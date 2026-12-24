@@ -1,5 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import { getAuthRedirectUrl } from "@/lib/auth-redirect";
+import { clearLocalAuthSession, getSafeClientSession, isRefreshTokenError } from "@/lib/auth-session";
 
 export type AuthCallbackParams = {
   code: string | null;
@@ -51,7 +52,10 @@ export async function completeAuthFromCallback(
 
   if (params.code) {
     const { data, error } = await supabase.auth.exchangeCodeForSession(params.code);
-    if (error) return { signedIn: false, errorMessage: error.message };
+    if (error) {
+      if (isRefreshTokenError(error)) await clearLocalAuthSession();
+      return { signedIn: false, errorMessage: error.message };
+    }
     return { signedIn: Boolean(data.session) };
   }
 
@@ -60,7 +64,10 @@ export async function completeAuthFromCallback(
       access_token: params.accessToken,
       refresh_token: params.refreshToken,
     });
-    if (error) return { signedIn: false, errorMessage: error.message };
+    if (error) {
+      if (isRefreshTokenError(error)) await clearLocalAuthSession();
+      return { signedIn: false, errorMessage: error.message };
+    }
     return { signedIn: Boolean(data.session) };
   }
 
@@ -68,6 +75,7 @@ export async function completeAuthFromCallback(
 }
 
 export async function signInWithOAuthProvider(provider: "google" | "github") {
+  await getSafeClientSession();
   const isCapacitor = typeof window !== "undefined" && Boolean((window as { Capacitor?: unknown }).Capacitor);
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider,

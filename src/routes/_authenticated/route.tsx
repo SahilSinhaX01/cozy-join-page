@@ -7,6 +7,7 @@ import { z } from "zod";
 import { toast } from "sonner";
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
+import { clearLocalAuthSession, verifySafeAuthenticatedUser } from "@/lib/auth-session";
 import { BadgeUnlockNotifier } from "@/components/BadgeUnlockNotifier";
 import MobileMakeApp, { type LiveContest, type LivePlatformDetail } from "@/mobile-make/App";
 import {
@@ -38,15 +39,11 @@ export const Route = createFileRoute("/_authenticated")({
     middlewares: [retainSearchParams(["range", "focus"])],
   },
   beforeLoad: async () => {
-    const { data: sessionData } = await supabase.auth.getSession();
-    if (!sessionData.session) {
+    const user = await verifySafeAuthenticatedUser();
+    if (!user) {
       throw redirect({ to: "/signin" });
     }
-    const { data, error } = await supabase.auth.getUser();
-    if (error || !data.user) {
-      throw redirect({ to: "/signin" });
-    }
-    return { user: data.user };
+    return { user };
   },
   component: AuthenticatedLayout,
 });
@@ -282,7 +279,8 @@ function MobileMakeShell({ user }: { user: User }) {
   async function handleSignOut() {
     await queryClient.cancelQueries();
     queryClient.clear();
-    await supabase.auth.signOut();
+    await supabase.auth.signOut().catch(() => {});
+    await clearLocalAuthSession();
     navigate({ to: "/signin", replace: true });
   }
 

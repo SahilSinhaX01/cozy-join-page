@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { ArrowLeft, MailCheck, RefreshCw, Zap } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { completeAuthFromCallback, extractAuthCallbackParams } from "@/lib/auth-callback";
+import { clearLocalAuthSession, getSafeClientSession, isRefreshTokenError } from "@/lib/auth-session";
 import { toast } from "sonner";
 
 type Search = { email?: string };
@@ -51,8 +52,17 @@ function VerifyEmailPage() {
           }
         }
       }
-      // refreshSession picks up a newly-confirmed email on the server side.
-      await supabase.auth.refreshSession().catch(() => {});
+      // refreshSession picks up a newly-confirmed email only when a valid session exists.
+      const existingSession = await getSafeClientSession();
+      if (existingSession?.refresh_token) {
+        const { error: refreshErr } = await supabase.auth.refreshSession().catch((err) => ({
+          error: err,
+        }));
+        if (refreshErr && isRefreshTokenError(refreshErr)) {
+          await clearLocalAuthSession();
+          return;
+        }
+      }
       const { data } = await supabase.auth.getUser();
       if (cancelled) return;
       if (data.user?.email_confirmed_at) {

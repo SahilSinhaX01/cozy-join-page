@@ -4,6 +4,7 @@ import { ArrowRight, Eye, EyeOff, Loader2, Lock, Mail } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { authErrorInfo, validateEmail, type AuthErrorInfo } from "@/lib/auth-errors";
+import { clearLocalAuthSession, getSafeClientSession, isRefreshTokenError } from "@/lib/auth-session";
 import {
   completeAuthFromCallback,
   extractAuthCallbackParams,
@@ -47,8 +48,8 @@ export const Route = createFileRoute("/signin")({
   validateSearch: zodValidator(signinSearchSchema),
   beforeLoad: async () => {
     if (typeof window === "undefined") return;
-    const { data } = await supabase.auth.getSession();
-    if (data.session) {
+    const session = await getSafeClientSession();
+    if (session) {
       throw redirect({ to: "/dashboard" });
     }
   },
@@ -82,8 +83,8 @@ function SignInPage() {
   useEffect(() => {
     let active = true;
 
-    supabase.auth.getSession().then(({ data }) => {
-      if (active && data.session) {
+    getSafeClientSession().then((session) => {
+      if (active && session) {
         navigate({ to: "/dashboard", replace: true });
       }
     });
@@ -150,10 +151,18 @@ function SignInPage() {
     if (!validate()) return;
 
     setLoading(true);
-    const { error } = await supabase.auth.signInWithPassword({
+    await getSafeClientSession();
+    let { error } = await supabase.auth.signInWithPassword({
       email: email.trim().toLowerCase(),
       password,
     });
+    if (error && isRefreshTokenError(error)) {
+      await clearLocalAuthSession();
+      ({ error } = await supabase.auth.signInWithPassword({
+        email: email.trim().toLowerCase(),
+        password,
+      }));
+    }
     setLoading(false);
 
     if (error) {

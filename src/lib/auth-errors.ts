@@ -22,6 +22,16 @@ export function authErrorInfo(message?: string | null): AuthErrorInfo {
       description: "Double-check your details, or reset your password if you've forgotten it.",
       hint: "reset",
     };
+  if (
+    m.includes("invalid refresh token") ||
+    m.includes("refresh token not found") ||
+    m.includes("refresh_token_not_found")
+  )
+    return {
+      title: "Session expired",
+      description: "Your saved session expired. Please sign in again.",
+      hint: "retry",
+    };
   if (m.includes("email not confirmed"))
     return {
       title: "Verify your email first",
