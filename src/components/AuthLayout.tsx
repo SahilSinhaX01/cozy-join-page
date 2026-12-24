@@ -423,53 +423,68 @@ export function AuthCardShell({
   tagline,
 }: AuthCardShellProps) {
   const bgCells = [
-    "bg-[#2563EB]/20",
-    "bg-slate-200/50",
-    "bg-[#D6F85A]/45",
-    "bg-slate-200/40",
-    "bg-[#2563EB]/15",
-    "bg-slate-200/50",
-    "bg-slate-200/40",
-    "bg-[#D6F85A]/35",
     "bg-[#2563EB]/25",
+    "bg-slate-200/55",
+    "bg-[#D6F85A]/55",
+    "bg-slate-200/40",
+    "bg-[#2563EB]/18",
     "bg-slate-200/50",
     "bg-slate-200/40",
-    "bg-[#93C5FD]/35",
+    "bg-[#D6F85A]/45",
+    "bg-[#2563EB]/30",
+    "bg-slate-200/50",
+    "bg-slate-200/40",
+    "bg-[#93C5FD]/45",
   ];
 
   return (
-    <main className="relative min-h-dvh w-full overflow-hidden bg-gradient-to-br from-[#F7FEE7]/80 via-[#F8FAFC] to-[#EFF6FF] text-[#0F172A] font-body">
-      {/* Dynamic 3D ambient lighting + animated commit grid + floating intro stickers */}
+    <main className="relative min-h-dvh w-full overflow-x-hidden overflow-y-auto bg-[radial-gradient(circle_at_12%_8%,rgba(214,248,90,0.34),transparent_42%),radial-gradient(circle_at_88%_22%,rgba(37,99,235,0.16),transparent_46%),radial-gradient(circle_at_50%_96%,rgba(147,197,253,0.28),transparent_48%),linear-gradient(160deg,#F7FEE7_0%,#F8FAFC_46%,#EFF6FF_100%)] text-[#0F172A] font-body">
+      {/* Dynamic 3D ambient lighting + animated commit grids + floating intro stickers */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="auth-orb-drift absolute -top-24 -left-20 h-80 w-80 rounded-full bg-[#D6F85A]/35 blur-[85px]" />
+        <div className="auth-orb-drift absolute -top-24 -left-20 h-80 w-80 rounded-full bg-[#D6F85A]/45 blur-[85px]" />
         <div
-          className="auth-orb-drift absolute top-1/4 -right-24 h-80 w-80 rounded-full bg-[#2563EB]/15 blur-[95px]"
+          className="auth-orb-drift absolute top-1/4 -right-24 h-80 w-80 rounded-full bg-[#2563EB]/20 blur-[95px]"
           style={{ animationDelay: "-4s" }}
         />
         <div
-          className="auth-orb-drift absolute -bottom-24 left-1/3 h-72 w-72 rounded-full bg-[#93C5FD]/30 blur-[90px]"
+          className="auth-orb-drift absolute -bottom-24 left-1/3 h-72 w-72 rounded-full bg-[#93C5FD]/38 blur-[90px]"
           style={{ animationDelay: "-7s" }}
         />
 
-        {/* Subtle animated commit matrix across top backdrop */}
-        <div className="absolute inset-x-0 top-0 mx-auto grid max-w-[520px] grid-cols-12 gap-2 px-4 pt-4 opacity-55 [mask-image:linear-gradient(to_bottom,black_10%,transparent_95%)]">
-          {Array.from({ length: 36 }).map((_, idx) => {
+        {/* Animated GitFit commit heatmap matrix across upper backdrop */}
+        <div className="absolute inset-x-0 top-0 mx-auto grid max-w-[540px] grid-cols-12 gap-2 px-4 pt-3 opacity-70 [mask-image:linear-gradient(to_bottom,black_14%,transparent_95%)]">
+          {Array.from({ length: 48 }).map((_, idx) => {
             const cls = bgCells[idx % bgCells.length];
             const isColored = cls.includes("2563EB") || cls.includes("D6F85A") || cls.includes("93C5FD");
             return (
               <span
-                key={idx}
+                key={`top-${idx}`}
                 className={`aspect-square rounded-[4px] ${cls} ${isColored ? "auth-cell-pulse" : ""}`}
-                style={isColored ? { animationDelay: `${(idx % 6) * 320}ms` } : undefined}
+                style={isColored ? { animationDelay: `${(idx % 6) * 280}ms` } : undefined}
               />
             );
           })}
         </div>
 
-        {/* Floating 3D sticker pills echoing the GitFit intro reel */}
+        {/* Soft mirrored commit matrix glow across bottom backdrop */}
+        <div className="absolute inset-x-0 bottom-0 mx-auto grid max-w-[540px] grid-cols-12 gap-2 px-4 pb-3 opacity-55 [mask-image:linear-gradient(to_top,black_12%,transparent_95%)]">
+          {Array.from({ length: 24 }).map((_, idx) => {
+            const cls = bgCells[(idx + 5) % bgCells.length];
+            const isColored = cls.includes("2563EB") || cls.includes("D6F85A") || cls.includes("93C5FD");
+            return (
+              <span
+                key={`bot-${idx}`}
+                className={`aspect-square rounded-[4px] ${cls} ${isColored ? "auth-cell-pulse" : ""}`}
+                style={isColored ? { animationDelay: `${((idx + 2) % 6) * 320}ms` } : undefined}
+              />
+            );
+          })}
+        </div>
+
+        {/* Floating 3D intro sticker elements framing the auth card cleanly */}
         <div className="mx-auto relative h-full max-w-[560px]">
           <div
-            className="intro-sticker-bob absolute right-4 top-12 sm:top-20 flex items-center gap-1.5 rounded-2xl border border-amber-200/90 bg-white/90 px-2.5 py-1 sm:px-3 sm:py-1.5 shadow-[0_12px_26px_-10px_rgba(245,158,11,0.35)] backdrop-blur-md"
+            className="intro-sticker-bob absolute right-4 top-12 sm:top-20 flex items-center gap-1.5 rounded-2xl border border-amber-200/95 bg-white/95 px-2.5 py-1 sm:px-3 sm:py-1.5 shadow-[0_14px_30px_-10px_rgba(245,158,11,0.38)] backdrop-blur-md"
             style={{ animationDelay: "0ms" }}
           >
             <Flame className="h-3.5 w-3.5 sm:h-4 sm:w-4 fill-amber-500 text-amber-500" />
@@ -477,19 +492,45 @@ export function AuthCardShell({
           </div>
 
           <div
-            className="intro-sticker-bob hidden sm:flex absolute left-3 bottom-16 items-center gap-1.5 rounded-2xl border border-lime-300/90 bg-[#D6F85A]/95 px-3 py-1.5 shadow-[0_12px_26px_-10px_rgba(163,196,51,0.45)]"
-            style={{ animationDelay: "380ms" }}
+            className="intro-sticker-bob absolute left-4 bottom-[74px] sm:bottom-20 flex items-center gap-1.5 rounded-2xl border border-lime-300/95 bg-[#D6F85A]/95 px-2.5 py-1 sm:px-3 sm:py-1.5 shadow-[0_14px_30px_-10px_rgba(163,196,51,0.48)]"
+            style={{ animationDelay: "320ms" }}
           >
             <Sparkles className="h-3.5 w-3.5 text-[#060B18]" />
-            <span className="text-[11px] font-black text-[#060B18]">+140 XP</span>
+            <span className="text-[10px] sm:text-[11px] font-black text-[#060B18]">+140 XP</span>
           </div>
 
           <div
-            className="intro-sticker-bob hidden sm:flex absolute right-4 bottom-24 items-center gap-1.5 rounded-2xl border border-blue-200/90 bg-white/90 px-3 py-1.5 shadow-[0_12px_26px_-10px_rgba(37,99,235,0.35)] backdrop-blur-md"
-            style={{ animationDelay: "650ms" }}
+            className="intro-sticker-bob absolute right-4 bottom-[74px] sm:bottom-20 flex items-center gap-1.5 rounded-2xl border border-blue-200/95 bg-white/95 px-2.5 py-1 sm:px-3 sm:py-1.5 shadow-[0_14px_30px_-10px_rgba(37,99,235,0.38)] backdrop-blur-md"
+            style={{ animationDelay: "640ms" }}
           >
-            <Trophy className="h-4 w-4 text-[#2563EB]" />
-            <span className="text-[11px] font-extrabold text-slate-800">Synced Live</span>
+            <Trophy className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-[#2563EB]" />
+            <span className="text-[10px] sm:text-[11px] font-extrabold text-slate-800">Synced Live</span>
+          </div>
+
+          {/* Floating dark mini platform cluster on wide desktop margins */}
+          <div
+            className="auth-float-3d hidden md:flex absolute -left-24 top-1/2 -translate-y-1/2 items-center gap-2 rounded-2xl border border-[#2A3958] bg-[#0D1426]/95 px-3 py-2 text-white shadow-[0_18px_38px_-12px_rgba(6,11,24,0.65)]"
+          >
+            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#D6F85A] text-[#060B18]">
+              <Terminal className="h-3.5 w-3.5" />
+            </span>
+            <div className="text-left leading-tight">
+              <p className="font-mono text-[9px] font-bold uppercase tracking-wider text-[#93C5FD]">3 PLATFORMS</p>
+              <p className="text-[11px] font-bold text-white">LC · CF · GH</p>
+            </div>
+          </div>
+
+          <div
+            className="auth-float-3d hidden md:flex absolute -right-24 top-[42%] items-center gap-2 rounded-2xl border border-white/90 bg-white/95 px-3 py-2 shadow-[0_18px_38px_-12px_rgba(37,99,235,0.28)] backdrop-blur-md"
+            style={{ animationDelay: "-2.2s" }}
+          >
+            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#EFF6FF] text-[#2563EB]">
+              <Code2 className="h-4 w-4" />
+            </span>
+            <div className="text-left leading-tight">
+              <p className="font-mono text-[9px] font-bold uppercase tracking-wider text-[#2563EB]">STREAK</p>
+              <p className="text-[11px] font-extrabold text-[#0F172A]">Auto-tracked</p>
+            </div>
           </div>
         </div>
       </div>
@@ -519,14 +560,14 @@ export function AuthCardShell({
           </div>
 
           <TiltCard3D
-            spotlightColor="rgba(37, 99, 235, 0.08)"
-            maxTilt={3.5}
-            className="auth-enter-3d rounded-[22px] sm:rounded-[24px] border border-white/90 bg-white/90 p-3.5 sm:p-6 shadow-[0_22px_50px_-20px_rgba(15,23,42,0.16),0_0_0_1px_rgba(226,232,240,0.85)] backdrop-blur-xl"
+            spotlightColor="rgba(37, 99, 235, 0.1)"
+            maxTilt={4}
+            className="auth-enter-3d rounded-[22px] sm:rounded-[24px] border border-white/95 bg-white/88 p-3.5 sm:p-6 shadow-[0_26px_55px_-20px_rgba(37,99,235,0.2),0_12px_28px_-14px_rgba(15,23,42,0.14),0_0_0_1px_rgba(226,232,240,0.85)] backdrop-blur-xl"
             style={{ "--auth-delay": "130ms" } as CSSProperties}
           >
             <div
               aria-hidden="true"
-              className="absolute inset-x-6 top-0 h-[3px] rounded-full bg-gradient-to-r from-[#D6F85A] via-[#2563EB] to-[#60A5FA]"
+              className="auth-prism-bar absolute inset-x-6 top-0 h-[3px] rounded-full bg-gradient-to-r from-[#D6F85A] via-[#2563EB] to-[#D6F85A]"
             />
             <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
               <button
