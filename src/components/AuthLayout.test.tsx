@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import "@testing-library/jest-dom/vitest";
 import { extractAuthCallbackParams } from "@/lib/auth-callback";
-import { AuthCardShell, AuthField, OnboardingIntro } from "./AuthLayout";
+import { AuthCardShell, AuthField, OnboardingIntro, PasswordStrengthMeter } from "./AuthLayout";
 
 describe("OnboardingIntro", () => {
   it("renders slide 1 matching Figma copy and advances through slides to continue", () => {
@@ -78,5 +78,18 @@ describe("extractAuthCallbackParams", () => {
     );
     expect(implicit.accessToken).toBe("tok1");
     expect(implicit.refreshToken).toBe("ref1");
+  });
+});
+
+describe("PasswordStrengthMeter", () => {
+  it("shows helper copy when empty and strength labels as password grows", () => {
+    const { rerender } = render(<PasswordStrengthMeter password="" />);
+    expect(screen.getByText(/Use at least 6 characters/i)).toBeInTheDocument();
+
+    rerender(<PasswordStrengthMeter password="abc" />);
+    expect(screen.getByText(/Too short/i)).toBeInTheDocument();
+
+    rerender(<PasswordStrengthMeter password="GitFitRocks1!" />);
+    expect(screen.getByText(/Strong/i)).toBeInTheDocument();
   });
 });

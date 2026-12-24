@@ -320,7 +320,7 @@ function SignInPage() {
           <button
             type="submit"
             disabled={loading || googleLoading || githubLoading}
-            className="flex h-[52px] w-full items-center justify-center gap-2 rounded-[14px] bg-[#1D4ED8] font-display text-[15px] font-bold text-white shadow-[0_8px_20px_-8px_rgba(29,78,216,0.55)] transition hover:bg-[#1E40AF] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-65"
+            className="auth-sheen-btn group flex h-[52px] w-full items-center justify-center gap-2 rounded-[14px] bg-[#1D4ED8] font-display text-[15px] font-bold text-white shadow-[0_5px_0_#1E3A8A,0_14px_28px_-10px_rgba(29,78,216,0.55)] transition-all hover:-translate-y-0.5 hover:bg-[#1E40AF] active:translate-y-[3px] active:shadow-[0_2px_0_#1E3A8A] disabled:cursor-not-allowed disabled:opacity-65"
           >
             {loading ? (
               <>
@@ -330,7 +330,7 @@ function SignInPage() {
             ) : (
               <>
                 <span>Sign in</span>
-                <ArrowRight className="h-4 w-4" />
+                <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
               </>
             )}
           </button>
